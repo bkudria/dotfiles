@@ -19,6 +19,10 @@ export VISUAL='emacs-client-frame'
 ## Claude Code
 export ANTHROPIC_MODEL="claude-fable-5"
 
+# Claude Code snapshots this shell's options for its Bash tool, and the
+# `environment` module's NO_CLOBBER makes its `>` redirects fail on existing files.
+[[ -n $CLAUDECODE ]] && setopt CLOBBER
+
 # Aliases - only the unique ones not covered by other modules
 less() {
     local mode=light
