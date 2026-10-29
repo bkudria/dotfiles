@@ -12,8 +12,8 @@
 #   --chattable           Add "Chat about this" option (exits with code 2)
 #   --options-file FILE   Read options from file (one per line, UTF-8)
 #
-# Options can also be piped via stdin (one per line). Stdin options are
-# appended to any positional args and --options-file entries.
+# Options can also be piped via stdin (one per line). Stdin is read only
+# when no positional args or --options-file entries were given.
 #
 # Examples:
 #   ask-choose.sh "Red" "Green" "Blue"
@@ -85,8 +85,9 @@ if [[ -n "$options_file" ]]; then
     done < "$options_file"
 fi
 
-# Load options from stdin if piped
-if [[ ! -t 0 ]]; then
+# Load options from stdin only when none were given: stdin can be a non-TTY
+# that never reaches EOF, so reading it unconditionally can block forever.
+if [[ ${#options[@]} -eq 0 && ! -t 0 ]]; then
     while IFS= read -r line || [[ -n "$line" ]]; do
         [[ -n "$line" ]] && options+=("$line")
     done
