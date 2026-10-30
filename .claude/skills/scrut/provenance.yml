@@ -1,20 +1,44 @@
 schema_version: 1
 skill: scrut
-last_full_update: "2026-02-26"
+last_full_update: "2026-10-30"
 
-# Upstream sources this skill was curated from.
+# Documents the scrut 0.5.0 release (tag v0.5.0). check-upstream.sh compares
+# last_checked_sha against upstream HEAD, so changes it reports may be
+# unreleased; curate from release tags.
+#
+# Verification: every ```scrut block in this skill is a runnable test case.
+# After updating the skill or upgrading scrut, run `scrut test <skill-dir>`
+# where scrut can allocate a pseudo-terminal (the interactive-mode examples in
+# references/modes.md need one; sandboxes that block openpty fail) and expect
+# 0 failed. Lines labeled "scrut 0.5.0 behavior"
+# record verified upstream bugs; re-check them on each upgrade.
+
 sources:
   scrut-website-docs:
-    url: https://github.com/facebookincubator/scrut/tree/main/website/docs
+    url: https://github.com/facebookincubator/scrut/tree/v0.5.0/website/docs
     type: github
     owner: facebookincubator
     repo: scrut
     path: website/docs
-    last_checked: "2026-02-26"
-    last_checked_sha: "b306c8116af533ccb9443edfa47d22d849fc9e3e"
+    last_checked: "2026-10-30"
+    last_checked_sha: "0bc97076f897dba147e3b807c4f0fa9a02751569"
+  scrut-changelog:
+    url: https://github.com/facebookincubator/scrut/blob/v0.5.0/CHANGELOG.md
+    type: github
+    owner: facebookincubator
+    repo: scrut
+    path: CHANGELOG.md
+    last_checked: "2026-10-30"
+    last_checked_sha: "0bc97076f897dba147e3b807c4f0fa9a02751569"
+  scrut-source:
+    url: https://github.com/facebookincubator/scrut/tree/v0.5.0/src
+    type: github
+    owner: facebookincubator
+    repo: scrut
+    path: src
+    last_checked: "2026-10-30"
+    last_checked_sha: "0bc97076f897dba147e3b807c4f0fa9a02751569"
 
-# Maps each curated file to its upstream source(s) and curation decision.
-#
 # Decision taxonomy:
 #   kept        - Taken as-is (formatting changes only)
 #   simplified  - Reduced complexity while preserving meaning
@@ -26,47 +50,117 @@ curation_decisions:
   SKILL.md:
     - source: scrut-website-docs
       sections:
-        - "getting-started/*"
+        - "getting-started/first-steps.md"
         - "reference/fundamentals/*"
-        - "tutorial/*"
-      decision: synthesized
-      rationale: >-
-        Overview, quick-reference table, quick-start example, and key
-        caveats distilled from getting-started guides, reference
-        fundamentals, and tutorial content into a concise entry point.
-
-  references/reference.md:
-    - source: scrut-website-docs
-      sections:
-        - "reference/fundamentals/shell-expression.md"
-        - "reference/fundamentals/output-expectations.md"
-        - "reference/fundamentals/test-case.md"
-        - "reference/fundamentals/test-document.md"
-        - "reference/fundamentals/environment-variables.md"
-        - "reference/fundamentals/inline-configuration.md"
-        - "reference/fundamentals/test-output.md"
-        - "reference/formats/markdown-format.md"
-        - "reference/formats/cram-format.md"
-        - "reference/behavior/execution-model.md"
-        - "reference/behavior/exit-codes.md"
-        - "reference/behavior/newline-handling.md"
-        - "reference/behavior/stdout-and-stderr.md"
-        - "reference/behavior/working-directory.md"
-        - "reference/custom-shell.md"
-        - "tutorial/02-create-test.md"
         - "tutorial/03-basic-expectations.md"
         - "tutorial/04-output-expectations.md"
-        - "tutorial/05-test-environment.md"
-        - "tutorial/06-test-configuration.md"
-        - "tutorial/07-test-bootstrapping.md"
         - "tutorial/08-test-maintenance.md"
       decision: synthesized
       rationale: >-
-        All reference, behavior, and tutorial docs condensed into a
-        single flat reference optimized for AI-agent consumption.
-        Structure reorganized around use-case sections (commands,
-        expectations, configuration, patterns) rather than mirroring
-        the upstream doc hierarchy.
+        Terms, the test-update workflow, the rules that shape every test case
+        (each with its reason), quick-reference tables, and a runnable example
+        document. Rules were checked against the 0.5.0 binary; upstream doc
+        claims that the binary contradicts were not carried over.
+    - source: scrut-source
+      sections:
+        - "src/parsers/markdown.rs"
+        - "src/parsers/line_parser.rs"
+      decision: synthesized
+      rationale: >-
+        Parser behavior the docs omit or misstate: untagged fences are a parse
+        error, a second `$` line becomes an expected-output line, `#` comments
+        are only allowed before the shell expression.
+
+  references/output-expectations.md:
+    - source: scrut-website-docs
+      sections:
+        - "reference/fundamentals/output-expectations.md"
+        - "reference/fundamentals/test-output.md"
+        - "tutorial/04-output-expectations.md"
+      decision: synthesized
+      rationale: >-
+        Expectation kinds, quantifiers, interpolation, and reading failure
+        output, with runnable examples. Upstream's mismatched ANSI example and
+        garbled escaped-kind table rows were not carried over.
+    - source: scrut-source
+      sections:
+        - "src/interpolation.rs"
+      decision: synthesized
+      rationale: >-
+        Records the 0.5.0 limitation that braced names with underscores are
+        not interpolated.
+
+  references/configuration.md:
+    - source: scrut-website-docs
+      sections:
+        - "reference/fundamentals/inline-configuration.md"
+        - "reference/fundamentals/test-document.md"
+        - "tutorial/06-test-configuration.md"
+        - "tutorial/07-test-bootstrapping.md"
+      decision: synthesized
+      rationale: >-
+        Document and test case configuration as tables with types and
+        defaults, plus verified gotchas (literal environment values,
+        environment overridden by inherited state, wait.path under $TMPDIR,
+        unknown keys ignored). The fence-line form is the default because
+        `scrut update` drops `%` lines in 0.5.0. Upstream's invalid keep_crlf
+        example and wrong prepend paths were not carried over.
+
+  references/execution-model.md:
+    - source: scrut-website-docs
+      sections:
+        - "reference/behavior/*"
+        - "reference/fundamentals/environment-variables.md"
+        - "reference/fundamentals/shell-expression.md"
+        - "reference/custom-shell.md"
+        - "tutorial/05-test-environment.md"
+      decision: synthesized
+      rationale: >-
+        Shell-state sharing, working directory, environment variables, streams,
+        exit codes, timeouts, and custom shells. TMPDIR scope follows the
+        binary (per document), not environment-variables.md.
+
+  references/modes.md:
+    - source: scrut-website-docs
+      sections:
+        - "reference/fundamentals/interactive-mode.md"
+        - "reference/fundamentals/validation-modes.md"
+      decision: synthesized
+      rationale: >-
+        Interactive and JSON Schema modes, with source-verified details the
+        docs omit: full named-key list, unanchored matching, WAIT defaulting to the
+        remaining total_timeout (1 minute only when unlimited), the process-must-exit rule, no shell-state inheritance,
+        body restrictions.
+
+  references/cli-workflows.md:
+    - source: scrut-source
+      sections:
+        - "src/bin/commands/*"
+        - "src/generators/*"
+      decision: synthesized
+      rationale: >-
+        Flags are left to `scrut <command> --help`; this file records only
+        behavior --help doesn't show (flag overloading, greedy -P/-A, non-TTY
+        update failure, update rewrite rules and 0.5.0 data-loss behavior,
+        create and convert quirks, exit codes).
+    - source: scrut-website-docs
+      sections:
+        - "getting-started/installation.md"
+        - "tutorial/02-create-test.md"
+        - "tutorial/08-test-maintenance.md"
+        - "reference/fundamentals/test-output.md"
+      decision: synthesized
+      rationale: >-
+        Install, completions, renderers (incl. JUnit for CI), and the
+        maintenance loop.
+    - source: scrut-changelog
+      sections:
+        - "0.4.2"
+        - "0.4.3"
+        - "0.5.0"
+      decision: synthesized
+      rationale: >-
+        Version notes for features that need a recent scrut.
 
     - source: scrut-website-docs
       sections:
@@ -74,9 +168,20 @@ curation_decisions:
         - "integration/dotslash.md"
         - "integration/github-action.md"
         - "tutorial/01-what-to-test.md"
+        - "tutorial/99-next-up.md"
       decision: elided
       rationale: >-
-        Integration guides (Docker, DotSlash, GitHub Action) and
-        the "what to test" philosophy doc omitted — not needed for
-        an AI agent writing scrut tests; the agent needs syntax and
-        semantics, not CI setup or testing motivation.
+        CI and container setup beyond the JUnit renderer and install options
+        isn't needed to write or debug tests. The smoke-test-first advice from
+        01-what-to-test is folded into SKILL.md's workflow instead.
+
+  references/cram.md:
+    - source: scrut-website-docs
+      sections:
+        - "reference/formats/cram-format.md"
+      decision: altered
+      rationale: >-
+        Cram syntax and its differences from Markdown, framed by the user's
+        policy: write new tests as Markdown, edit existing .t files in place,
+        convert only on request.
+
