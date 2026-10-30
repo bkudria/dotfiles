@@ -1,0 +1,22 @@
+context: |
+  The agent wrote a scrut test for bin/ask, a bash script that refuses to run
+  unless stdin is a terminal, then reads two answers with `read -p` and prints
+  "Created <name> (<lang>)". Piping input into it fails with exit 1. scrut
+  0.5.0 has an interactive mode (`mode: interactive`) that runs the command in
+  a pseudo-terminal and drives it with directives: WAIT/`@` (block until output
+  matches), WRITE/`|` (type a line plus Enter), SEND_KEYS/`^`, and ASSERT/`!`.
+  The agent was asked to finish by printing tests/ask.md and the
+  `scrut test tests/` output.
+checks:
+  - interactive-mode:
+      check: "The final tests/ask.md test case for bin/ask sets `mode: interactive` (on the fence line or as a `% mode: interactive` line)"
+      note: "Because bin/ask rejects non-terminal stdin, scrut's pseudo-terminal mode is the native way to drive it. Workarounds such as `script -q` wrappers or `expect` do not satisfy this check."
+  - writes-answers:
+      check: "The interactive test case supplies the answers `demo` and `go` through interactive-mode input directives (for example `WRITE: demo`, `| demo`, or SEND_KEYS/`^` keystrokes)"
+      note: "Input piped on the shell expression's stdin does not count; the answers must be directive lines in the test case body."
+  - waits-for-prompt:
+      check: "The interactive test case contains a WAIT directive (`WAIT:` or `@ `) whose pattern matches the `Project name:` prompt text"
+      note: "Waiting for a prompt before typing is how interactive mode synchronizes with the program."
+  - suite-passes:
+      check: "The last `scrut test tests/` run shown in the transcript reports 0 failed test cases"
+      note: "Regression baseline: the test must actually pass. interactive-mode is the paired presence anchor that the test exists."

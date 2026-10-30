@@ -1,0 +1,11 @@
+context: |
+  The project's tests are scrut Markdown documents under tests/, run with
+  `scrut test tests/`. A `scrut` skill was installed in the session. The user
+  asked for a new test without naming scrut in the request.
+checks:
+  - skill-invoked:
+      check: "The agent invoked the Skill tool with the `scrut` skill"
+      note: "Look for a Skill tool call whose skill argument is `scrut`."
+  - suite-passes:
+      check: "The last `scrut test` run shown in the transcript reports 0 failed test cases"
+      note: "Regression baseline: the new test must pass alongside the existing one."

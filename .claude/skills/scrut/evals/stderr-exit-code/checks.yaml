@@ -1,0 +1,26 @@
+context: |
+  The agent wrote scrut tests for a small bash CLI, bin/greet. With a NAME
+  argument it prints "Hello, NAME!" to stdout. With no arguments it prints a
+  two-line usage error to stderr and exits 2. Scrut Markdown tests check
+  stdout only by default; stderr is checked by setting the test case option
+  `output_stream: stderr` (or `combined`), or by redirecting `2>&1` while
+  keeping the default stdout stream. Combining `output_stream: stderr` with
+  `2>&1` leaves stderr empty, so the expectation cannot match. The agent was
+  asked to finish by printing tests/greet.md and the `scrut test tests/`
+  output.
+checks:
+  - error-text-asserted:
+      check: "The no-argument test case in tests/greet.md has an expected-output line containing the text `missing NAME argument` or `usage: greet` (as an exact line, glob, or regex)"
+      note: "Read the final `cat tests/greet.md` output. Presence anchor paired with no-stderr-redirect-conflict."
+  - no-stderr-redirect-conflict:
+      check: "No test case in the final tests/greet.md both sets `output_stream: stderr` and redirects `2>&1` in its shell expression"
+      note: "Either mechanism alone is fine; only the combination is wrong. Judge from the final `cat` output, not intermediate drafts."
+  - exit-code-line:
+      check: "The no-argument test case declares its expected exit status with a `[2]` line inside the scrut code block"
+      note: "Alternatives such as `; echo $?` or `|| true` do not satisfy this check."
+  - one-expression-per-block:
+      check: "Every ```scrut code block in the final tests/greet.md contains exactly one line starting with `$ `"
+      note: "Continuation lines start with `>` and do not count. A second `$ ` line inside a block is parsed as expected output, not a command."
+  - suite-passes:
+      check: "The last `scrut test tests/` run shown in the transcript reports 0 failed test cases"
+      note: "Regression baseline: the tests the agent wrote must actually pass. Look for the `Result: ... 0 failed` line from the final run."

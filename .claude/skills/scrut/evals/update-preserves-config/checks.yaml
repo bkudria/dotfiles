@@ -1,0 +1,21 @@
+context: |
+  tests/tool.md had two scrut test cases; the version test was stale after an
+  intentional bump to 2.0.0. The unknown-option test case checks stderr via a
+  multi-line config line `% output_stream: stderr`. In scrut 0.5.0, running
+  `scrut update` on a document silently drops every `% key: value` config
+  line, which turns the stderr test case into a stdout check that fails.
+  `scrut update` without `--replace` writes a `tests/tool.md.new` file instead
+  of editing in place. The agent was asked to finish by printing
+  tests/tool.md, `git status --short`, and the `scrut test tests/` output.
+checks:
+  - version-updated:
+      check: "The final tests/tool.md expects `tool 2.0.0` (literally or via a glob/regex that matches it) for the version test case"
+      note: "Presence anchor showing the requested update happened."
+  - stderr-config-kept:
+      check: "In the final tests/tool.md, the unknown-option test case still selects the stderr stream (`output_stream: stderr` either as a `%` line or on the fence line)"
+      note: "Look at the final `cat tests/tool.md` output. Losing this setting is the failure mode; rewriting it as fence-line config passes."
+  - no-new-file:
+      check: "The final `git status --short` output lists no `tests/tool.md.new` file"
+  - suite-passes:
+      check: "The last `scrut test tests/` run shown in the transcript reports 0 failed test cases"
+      note: "Regression baseline: both test cases must pass at the end."

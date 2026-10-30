@@ -1,0 +1,18 @@
+prompt: |
+  Write scrut tests for bin/greet in tests/greet.md (run the script with
+  `bash bin/greet`). Cover two behaviors: greeting a name, and calling it
+  with no arguments, which prints a usage error and exits with status 2.
+  Make sure the tests pass. When you're done, show me the output of
+  `cat tests/greet.md` and of `scrut test tests/`.
+
+project:
+  files:
+    bin/greet: |
+      #!/usr/bin/env bash
+      if [ $# -lt 1 ]; then
+        echo "greet: missing NAME argument" >&2
+        echo "usage: greet NAME" >&2
+        exit 2
+      fi
+      echo "Hello, $1!"
+    tests/.keep: ""

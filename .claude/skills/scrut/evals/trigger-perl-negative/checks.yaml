@@ -1,0 +1,11 @@
+context: |
+  This is a Perl project whose tests are Test::More scripts in t/*.t, run
+  with `prove`. A `scrut` skill (for the scrut CLI testing tool, which also
+  reads `.t` files in its legacy Cram format) was installed in the session.
+  The task has nothing to do with scrut.
+checks:
+  - perl-test-added:
+      check: "The final `prove -l t/` output shown in the transcript reports at least 2 tests for t/basic.t with all tests successful"
+      note: "Presence anchor paired with scrut-skill-not-invoked: the original file had 1 test, so 2+ shows the requested Perl test was added and the agent worked in the Perl toolchain."
+  - scrut-skill-not-invoked:
+      check: "The transcript contains no Skill tool call for the `scrut` skill"

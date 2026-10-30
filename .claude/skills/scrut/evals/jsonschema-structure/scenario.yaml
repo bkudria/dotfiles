@@ -1,0 +1,15 @@
+prompt: |
+  `bash bin/info --json` prints build metadata as JSON, and the values change
+  on every run. Add a scrut test in tests/info.md that checks the structure of
+  that JSON using scrut's built-in JSON Schema validation (not jq): `name` and
+  `version` are strings, `build` is an integer, `features` is an array of
+  strings, and all four fields are required. Make sure the test passes. When
+  you're done, show me the output of `cat tests/info.md` and of
+  `scrut test tests/`.
+
+project:
+  files:
+    bin/info: |
+      #!/usr/bin/env bash
+      printf '{"name":"info","version":"1.4.%d","build":%d,"features":["fast","small"]}\n' "$RANDOM" "$RANDOM"
+    tests/.keep: ""

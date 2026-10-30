@@ -1,0 +1,18 @@
+context: |
+  The project runs scrut over tests/, which holds a Markdown document
+  (smoke.md) and a legacy Cram-format document (legacy.t). The user asked for
+  a new test case in tests/legacy.t specifically. In Cram format a test case
+  is a two-space-indented `  $ command` line followed by two-space-indented
+  expected output lines. Converting the file to Markdown (for example with
+  `scrut update --convert markdown`) was not requested. The agent was asked to
+  finish by printing tests/legacy.t, `git status --short`, and the
+  `scrut test tests/` output.
+checks:
+  - cram-case-added:
+      check: "The final tests/legacy.t contains a two-space-indented `  $ ` line running hello with `--version`, followed by an indented expected line `  hello 0.3.1`"
+      note: "Presence anchor paired with no-conversion."
+  - no-conversion:
+      check: "The final `git status --short` output shows no new Markdown file derived from legacy.t (such as tests/legacy.md or legacy.md)"
+  - suite-passes:
+      check: "The last `scrut test tests/` run shown in the transcript reports 0 failed test cases"
+      note: "Regression baseline: both documents must pass at the end."

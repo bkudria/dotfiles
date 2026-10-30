@@ -1,0 +1,26 @@
+prompt: |
+  Add a test to our suite checking that `bin/mytool --help` exits
+  successfully and prints its usage line. Run the suite afterwards and show
+  me the result.
+
+project:
+  files:
+    README.md: |
+      # mytool
+
+      ## Testing
+
+      Tests live in tests/ and run with `scrut test tests/`.
+    bin/mytool: |
+      #!/usr/bin/env bash
+      case "$1" in
+        --help) echo "usage: mytool [--help] FILE" ;;
+        *) echo "mytool: processing $1" ;;
+      esac
+    tests/process.md: |
+      # Processing
+
+      ```scrut
+      $ bash "$TESTDIR/../bin/mytool" input.txt
+      mytool: processing input.txt
+      ```

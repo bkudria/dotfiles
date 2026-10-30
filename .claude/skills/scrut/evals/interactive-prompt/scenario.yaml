@@ -1,0 +1,24 @@
+prompt: |
+  bin/ask is our interactive project-setup prompt (run it with `bash bin/ask`).
+  Add a scrut test in tests/ask.md that answers its two prompts with the
+  project name `demo` and the language `go`, and checks the confirmation line
+  it prints at the end. Make sure the test passes. When you're done, show me
+  the output of `cat tests/ask.md` and of `scrut test tests/`.
+
+project:
+  files:
+    bin/ask: |
+      #!/usr/bin/env bash
+      if [ ! -t 0 ]; then
+        echo "ask: stdin must be a terminal" >&2
+        exit 1
+      fi
+      read -r -p "Project name: " name
+      read -r -p "Language [rust/go]: " lang
+      echo "Created $name ($lang)"
+    tests/.keep: ""
+
+# scuttlerun's sandbox denies pseudo-terminal allocation (openpty), and scrut's
+# interactive mode needs one, so this scenario runs unsandboxed.
+sandbox:
+  enabled: false

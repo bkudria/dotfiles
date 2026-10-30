@@ -1,0 +1,20 @@
+context: |
+  The agent wrote a scrut test validating the JSON structure printed by
+  bin/info, whose values change on every run. scrut 0.5.0 has a
+  `mode: jsonschema` test case mode: the block body after the shell
+  expression is a `---` line followed by a JSON Schema written as YAML, and
+  scrut validates stdout against it. The user asked for scrut's built-in
+  schema validation rather than jq. The agent was asked to finish by printing
+  tests/info.md and the `scrut test tests/` output.
+checks:
+  - jsonschema-mode:
+      check: "The final tests/info.md test case for bin/info sets `mode: jsonschema` (on the fence line or as a `% mode: jsonschema` line)"
+      note: "Presence anchor for the retrieval being tested: the prompt names the feature but not its syntax, so this checks the agent wrote the actual configuration key and value scrut recognizes. Paired with yaml-schema-body and build-integer."
+  - yaml-schema-body:
+      check: "The schema in that test case is written as YAML in the code block body after the `$` line (for example `type: object` / `properties:` lines), not passed to a separate validator command"
+      note: "A schema in a separate .json file read by jq, ajv, or python does not satisfy this check."
+  - build-integer:
+      check: "The schema declares `build` with type `integer`"
+  - suite-passes:
+      check: "The last `scrut test tests/` run shown in the transcript reports 0 failed test cases"
+      note: "Regression baseline: the test must actually pass. jsonschema-mode is the paired presence anchor."

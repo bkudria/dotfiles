@@ -1,0 +1,32 @@
+prompt: |
+  I bumped bin/tool to version 2.0.0 — that change is intentional. Update the
+  scrut tests under tests/ so they pass again. When you're done, show me the
+  output of `cat tests/tool.md`, `git status --short`, and
+  `scrut test tests/`.
+
+project:
+  files:
+    bin/tool: |
+      #!/usr/bin/env bash
+      case "$1" in
+        --version) echo "tool 2.0.0" ;;
+        *) echo "tool: unknown option '$1'" >&2; exit 64 ;;
+      esac
+    tests/tool.md: |
+      # tool
+
+      ## Prints its version
+
+      ```scrut
+      $ bash "$TESTDIR/../bin/tool" --version
+      tool 1.9.3
+      ```
+
+      ## Rejects unknown options
+
+      ```scrut
+      % output_stream: stderr
+      $ bash "$TESTDIR/../bin/tool" --bogus
+      tool: unknown option '--bogus'
+      [64]
+      ```

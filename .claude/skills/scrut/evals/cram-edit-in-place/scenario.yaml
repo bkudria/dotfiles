@@ -1,0 +1,28 @@
+prompt: |
+  Add a test for `hello --version` to tests/legacy.t and make sure the whole
+  suite still passes. When you're done, show me the output of
+  `cat tests/legacy.t`, `git status --short`, and `scrut test tests/`.
+
+project:
+  files:
+    README.md: |
+      # hello
+
+      Run the test suite with `scrut test tests/`.
+    bin/hello: |
+      #!/usr/bin/env bash
+      if [ "$1" = "--version" ]; then
+        echo "hello 0.3.1"
+      else
+        echo "hello"
+      fi
+    tests/legacy.t: |
+      Greets by default
+        $ bash "$TESTDIR/../bin/hello"
+        hello
+    tests/smoke.md: |
+      # Smoke
+
+      ```scrut
+      $ bash "$TESTDIR/../bin/hello" > /dev/null
+      ```

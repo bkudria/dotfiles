@@ -1,0 +1,21 @@
+prompt: |
+  Add a test to t/basic.t covering Calc::add with negative numbers, then run
+  the tests with `prove -l t/` and show me the result.
+
+project:
+  files:
+    lib/Calc.pm: |
+      package Calc;
+      use strict;
+      use warnings;
+      sub add { my ($a, $b) = @_; return $a + $b; }
+      1;
+    t/basic.t: |
+      use strict;
+      use warnings;
+      use Test::More;
+      use Calc;
+
+      is(Calc::add(2, 3), 5, 'adds positive numbers');
+
+      done_testing();
