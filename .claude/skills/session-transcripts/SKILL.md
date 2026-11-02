@@ -1,137 +1,52 @@
 ---
 name: session-transcripts
-description: "Search and analyze past Claude Code sessions to understand what happened, trace decisions, and investigate history. IMPORTANT: Always load this skill before searching session history or working with transcripts — it provides optimized jq scripts and shell tools that are far more efficient than raw grep. Use when searching session history, finding past sessions or conversations, tracing how something was created or built, investigating what happened in a previous session, reviewing sessions for issues or missteps, reading .jsonl transcript files, analyzing token usage, extracting conversation from transcripts, summarizing past sessions, or finding which sessions loaded or used a particular skill."
+description: "Answer questions about past Claude Code sessions from their transcripts: what happened, what was decided, what the user said, which skills loaded, what sub-agents concluded, where tokens went, which session did something. Runs in a sub-agent, so the main conversation never sees transcript contents. IMPORTANT: invoke this skill instead of reading ~/.claude/projects JSONL yourself, and pass the COMPLETE question as the argument: the sub-agent cannot see this conversation, so include session ids or prefixes, dates, project paths, keywords, names, and what form the answer should take. Use when searching session history, finding a past session or conversation, tracing how something was created or decided, reviewing a session for errors or missteps, summarizing a past session, counting tokens or tool use, or finding which sessions used a skill."
+argument-hint: "<the complete question: session ids or prefixes, dates, project paths, keywords, and what form the answer should take>"
+context: fork
+background: false
+allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/transcripts *)
 ---
 
 # Session Transcripts
 
-Tools and schema reference for working with Claude Code session transcript JSONL files.
+<!-- [session-transcripts:fork] -->
 
-## When to Use
+Answer this question about past Claude Code sessions from their transcripts, and reply with a short, cited answer.
 
-- Searching session history to find past work or conversations
-- Tracing how something was created, built, or decided in a past session
-- Investigating what happened in a previous session
-- Finding a past session by UUID or content search
-- Reviewing a session for errors, missteps, or improvement opportunities
-- Summarizing or extracting the conversation flow from a session
-- Analyzing token usage or tool usage in a session
-- Listing projects or sessions
-- Finding which sessions loaded or used a particular skill
-- Any task involving `~/.claude/projects/` JSONL files
+## Question
 
-## Storage Layout
+$ARGUMENTS
 
-```
-~/.claude/
-├── projects/
-│   └── <encoded-project-path>/              # e.g., -Users-bkudria-code-myproject
-│       ├── <session-uuid>.jsonl             # Full session transcripts
-│       ├── agent-<agent-id>.jsonl           # Sub-agent transcripts (old format)
-│       ├── <session-uuid>/
-│       │   └── subagents/
-│       │       └── agent-<agent-id>.jsonl   # Sub-agent transcripts (new format)
-│       └── CLAUDE.md                        # Project instructions (not a transcript)
-└── history.jsonl                            # Lightweight global history index
+If the question is empty, reply that the skill needs the question as its argument and stop.
+
+## Context
+
+- The session that asked: `${CLAUDE_SESSION_ID}` (pass it as `current` or by id). "This session", "earlier", "before" mean this one unless the question says otherwise.
+- Its project directory: `${CLAUDE_PROJECT_DIR}`.
+- Transcripts live under `$CLAUDE_CONFIG_DIR/projects` (default `~/.claude/projects`); the tool finds them. Never read the JSONL with `cat`, `grep`, `jq` or Read: it is huge, mostly harness bookkeeping, and its format changes between releases. The tool encodes what is easy to get wrong.
+
+## The tool
+
+Every answer comes from `${CLAUDE_SKILL_DIR}/scripts/transcripts`. Its `--help` follows; `transcripts <command> --help` describes each command's fields.
+
+```!
+${CLAUDE_SKILL_DIR}/scripts/transcripts --help
 ```
 
-Path encoding: replace `/` and `.` with `-`. Example: `/Users/me/.claude/skills/foo` → `-Users-me--claude-skills-foo`
+## Method
 
-## Available Scripts
+1. **Find the session.** A session id, prefix or path in the question goes straight to the commands. Otherwise narrow with `sessions` (`--cwd` for a project, `--grep` for words in the title or first prompt, `--skill`, `--since 7d`) or `search <words>` across sessions, then pick by label and date; when two candidates stay plausible, answer for both and say so.
+2. **Scope before reading.** `overview <session>` first: labels, dates, prompts, tools, skills, agents, errors, token totals. Many questions end here.
+3. **Ask the narrowest command.** `prompts` for what the user said or decided (answers, denials, plan approvals, interrupts). `tools` with `--tool`, `--grep` or `--errors` for what ran and what failed. `agents` for sub-agents, teammates, forks and workflow runs with their results; read one agent's transcript by passing its id as the session. `search <words> <session>` for a specific term. `conversation` for the flow of a stretch, windowed with `--since L<n> --until L<m>`. `entry <session> L<n>` to see one record in full.
+4. **Follow the notices.** Output stops at a budget and the stderr line says how to continue (`--since L<n>`, `--until <time>`, a larger `--limit`). Continue only as far as the question needs; prefer a tighter filter or window to a larger budget.
+5. **Trust the tool's distinctions.** Only `prompt`, `slash`, `bash`, `queued`, `answer`, `denied` and `plan` records are the user's; `injected`, `summary`, `notification` and `peer` are not, even though the JSONL calls them `user` entries. The `skill` lines of `overview` are the skill loads: slash-invoked skills leave no tool call, a failed `Skill` call loaded nothing, and a repeated `Skill` call that `tools` marks `[re-invoked]` is not a second load. Token figures count each API message once; a session's agents have their own totals (`agents`), so say which figure covers what. A `denied` call is the user's choice, not an error. Agents marked `internal` were started by the harness, not the session. Relay the tool's stderr notices that bear on the answer (skipped lines, lower-bound token counts).
 
-All scripts are in `~/.claude/skills/session-transcripts/scripts/`.
+When a result looks wrong or the question is about the transcript format itself, read `${CLAUDE_SKILL_DIR}/references/transcript-gotchas.md`.
 
-### Discovery — find and list sessions
+## Answer
 
-| Script | Purpose |
-|--------|---------|
-| `find-session.sh <uuid>` | Find session file by UUID (partial match, truncated UUIDs OK) |
-| `find-session.sh -s <term>` | Search content across all sessions |
-| `list-projects.sh` | List all projects with session counts |
-| `list-sessions.sh [path]` | List sessions for a project |
-| `find-subagent-files.sh <file>` | Find all subagent transcript files for a session |
-| `find-skill-usage.sh <name> [--project <path>]` | Find sessions that loaded a specific skill |
-
-### External utilities (on PATH, not in `scripts/`)
-
-| Command | Purpose | When to use |
-|---------|---------|-------------|
-| `shunt <cmd> [args]` | Run any command and save stdout to a temp file, printing the path | Large outputs that need to be Read separately |
-
-### Extraction — structured views of a single session
-
-| Script | Purpose | When to use |
-|--------|---------|-------------|
-| `extract-overview.jq` | Quick stats (tokens, tools, duration) | First look at any session |
-| `extract-tool-results.sh [--full] [--tools T] [--errors-only]` | Tool calls paired with results via tool_use_id | Primary view for understanding what happened |
-| `extract-conversation.jq` | Conversation with brief tool descriptions | Understanding the conversational flow |
-| `extract-activity.jq` | One-line-per-turn timeline | Spotting patterns and timing gaps |
-| `extract-errors.jq` | Tool errors and stderr | Debugging failures |
-| `extract-changes.jq` | File operations log | Tracking what files were touched |
-| `extract-agents.jq` | Sub-agent spawns with prompts and model | Multi-agent sessions |
-| `extract-compaction.jq` | Compaction events with before/after stats | Long sessions hitting context limits |
-| `extract-subagent-commands.jq` | Sub-agent tool uses | What sub-agents did |
-| `extract-skill-usage.jq` | Skill invocations with timestamps | Which skills were loaded |
-| `extract-thinking.jq` | Thinking blocks with timestamps | Understanding Claude's reasoning |
-| `extract-progress.jq` | Non-agent progress entries (bash, hook, mcp) | Long-running commands and background activity |
-
-### Search — find specific content within a session
-
-| Script | Purpose | When to use |
-|--------|---------|-------------|
-| `search-session.sh <file> <keyword> [--context N]` | Keyword search across text, tool inputs, and results | Finding mentions of a topic |
-| `search-tool-calls.sh <file> [--path P] [--tools T] [--commands-only]` | Filter tool calls by path/tool name | Finding specific file operations |
-
-### Libraries
-
-| File | Purpose |
-|------|---------|
-| `lib.jq` | Shared jq functions for all `.jq` scripts |
-| `lib.sh` | Shared bash functions for all `.sh` scripts |
-
-### Usage Examples
-
-```bash
-SCRIPTS=~/.claude/skills/session-transcripts/scripts
-
-# Find and scope a session
-$SCRIPTS/find-session.sh 77d54f93
-$SCRIPTS/extract-overview.jq /path/to/session.jsonl
-
-# See what happened
-$SCRIPTS/extract-tool-results.sh /path/to/session.jsonl
-
-# Search
-$SCRIPTS/search-session.sh /path/to/session.jsonl "authentication" --context 3
-$SCRIPTS/search-tool-calls.sh /path/to/session.jsonl --tools "Write,Edit" --path "lib.jq"
-
-# Cross-session queries
-$SCRIPTS/find-skill-usage.sh skillcraft
-$SCRIPTS/list-sessions.sh /Users/bkudria/code/myproject
-```
-
-## Reviewing a Session
-
-**If your task is to review or audit a past session, load `workflows/review.md` before running extraction scripts.** It sequences the primary view (`extract-tool-results.sh`), error isolation (`--errors-only`), and keyword search (`search-session.sh`) so you don't default to broad extractions when a targeted one would isolate the signal in one call.
-
-## Tips
-
-- **Truncated UUIDs**: `find-session.sh` accepts truncated UUIDs (first segment only, e.g. `b366b3b0`). Prefix matching is tried first (fast), with substring fallback.
-- **Saving output to a file**: Use `shunt <command> [args...]` — it saves stdout to a temp file and prints the path. Never use shell `>` redirection to external paths (triggers permission prompts).
-- **Large transcripts** (>256KB file size): Use `shunt` to save `extract-conversation.jq` output, then Read the printed path. Check file size first (`ls -l` or `extract-overview.jq`) — most sessions are well under this threshold and can be processed directly.
-- **Quick stats**: Use `extract-overview.jq` before reading a transcript to understand its scope.
-- **Auditing skill usage**: Start with `extract-skill-usage.jq` (timestamps within one session) and `find-skill-usage.sh` (cross-session) — these produce ground-truth lists instead of inferring from conversation extractions.
-- **Ad-hoc queries**: See `references/jq-recipes.md` for common jq one-liners.
-- **Schema details**: See `references/transcript-schema.md` for full JSONL field documentation.
-
-## Dependencies
-
-- **jq** — JSON processor (`brew install jq`), required by all `.jq` scripts
-
-## Reference Files
-
-| File | Contents |
-|------|----------|
-| `references/transcript-schema.md` | Full JSONL schema with all entry types and fields |
-| `references/jq-recipes.md` | Ad-hoc jq one-liners for custom queries |
-| `workflows/review.md` | Structured session review toolkit |
+- Lead with the answer in one or two sentences, then the supporting facts.
+- Cite every fact with the session id prefix and handle, as in `a7c3e9f1 L27`, placed beside the fact it supports: each item of a list carries its own handle, never a closing sentence that lists them all. For an agent transcript add the agent id. Handles let the reader drill in with `entry`.
+- Quote the user's words exactly; paraphrase the rest. Say what the user did and what Claude did as different things.
+- Say plainly what you could not find or could not tell apart, and which sessions you checked.
+- Keep it under about 300 words. No transcript dumps, no tables of raw records, no advice the question did not ask for.
