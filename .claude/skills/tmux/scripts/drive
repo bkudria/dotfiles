@@ -1,0 +1,276 @@
+#!/bin/bash
+# Usage: drive <verb> [options] ...
+# Runs an interactive program in a private tmux server and drives it: start it, send it text and keys,
+# stop it. `drive --help` documents every verb.
+
+DEFAULT_SIZE=120x40
+HISTORY_LIMIT=50000
+NAME_PATTERN='^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$'
+SIZE_PATTERN='^[1-9][0-9]*x[1-9][0-9]*$'
+STATE_ROOT="${TMUX_TMPDIR:-/tmp}/drive-$UID"
+# The pane's own values must win over the caller's: TERM names tmux's terminal, and TMUX/TMUX_PANE
+# lead a program's tmux calls to this server rather than the caller's.
+PANE_OWNED_VARS=' TERM TMUX TMUX_PANE '
+UNEXPORTABLE_VARS=' _ BASHOPTS SHELLOPTS UID EUID PPID '
+
+help_intro() {
+  cat <<'EOF'
+drive: run an interactive program in a private tmux server and drive it like a person at a keyboard.
+
+Usage: drive <verb> [options] ...
+       drive <verb> --help
+
+Every session lives on the tmux server named "drive" (tmux -L drive), never the default server.
+EOF
+}
+
+help_start() {
+  cat <<EOF
+  drive start [--name N] [--size WxH] [--cwd DIR] [--] CMD [ARG...]
+    Launch CMD in a new detached session and print the session name.
+    --name N    letters, digits, '_' and '-', up to 64, not starting with '-'.
+                Default: drive-<epoch>-<pid>-<random>. A taken name fails; start never
+                replaces a session.
+    --size WxH  terminal size (default $DEFAULT_SIZE)
+    --cwd DIR   working directory, which must exist (default: the current one)
+    CMD gets the caller's whole environment plus DRIVE_SESSION=<name>; TERM, TMUX and
+    TMUX_PANE are tmux's own. To hide a variable: env -u VAR drive start ...
+    The pane stays after CMD exits, so its last screen and exit status stay readable.
+    Output is recorded raw to STATE/output.log. Prints "watch: tmux -L drive attach -t NAME"
+    on stderr.
+EOF
+}
+
+help_type() {
+  cat <<'EOF'
+  drive type NAME TEXT
+    Send TEXT byte for byte, as if typed. Nothing in it is interpreted: a leading '-', ';',
+    '$', '#{...}' and UTF-8 arrive as written. A newline is sent as Enter (CR); send a raw
+    LF with: drive key NAME C-j
+EOF
+}
+
+help_key() {
+  cat <<'EOF'
+  drive key NAME KEY...
+    Send tmux key names in order, e.g. Enter Escape Tab BSpace Space Up Down Left Right
+    Home End PageUp PageDown F1..F12 C-c C-d M-x. tmux sends an unknown name as literal
+    text instead of rejecting it; use type for text.
+EOF
+}
+
+help_stop() {
+  cat <<'EOF'
+  drive stop NAME
+    Kill the session and remove its state. Succeeds when the session is already gone.
+EOF
+}
+
+help_outro() {
+  cat <<'EOF'
+State: ${TMUX_TMPDIR:-/tmp}/drive-$UID/NAME/, removed by stop.
+
+Exit status:
+  0  success
+  1  runtime error: no such session, name taken, tmux failed
+  2  usage error
+EOF
+}
+
+full_help() {
+  help_intro
+  local verb
+  for verb in start type key stop; do
+    echo
+    "help_$verb"
+  done
+  echo
+  help_outro
+}
+
+usage_error() {
+  echo "drive: $*" >&2
+  echo "Try 'drive --help'." >&2
+  exit 2
+}
+
+die() {
+  echo "drive: $*" >&2
+  exit 1
+}
+
+tm() { tmux -u -L drive -f /dev/null "$@"; }
+
+session_exists() { tm has-session -t "=$1" 2>/dev/null; }
+
+check_name() {
+  [[ $1 =~ $NAME_PATTERN ]] || usage_error "invalid session name '$1'"
+}
+
+state_dir() { echo "$STATE_ROOT/$1"; }
+
+generated_name() { echo "drive-$(date +%s)-$$-$RANDOM"; }
+
+# claim_state NAME: create NAME's state directory, which is what reserves the name. Fails (status 1)
+# when a live session holds the name; replaces a directory no session owns.
+claim_state() {
+  local dir
+  dir=$(state_dir "$1")
+  { mkdir -p "$STATE_ROOT" && chmod 700 "$STATE_ROOT"; } || die "cannot create $STATE_ROOT"
+  for _ in 1 2 3; do
+    mkdir -m 700 "$dir" 2>/dev/null && return 0
+    session_exists "$1" && return 1
+    rm -rf "$dir"
+  done
+  die "cannot create $dir"
+}
+
+# write_launcher FILE CWD NAME CMD...: a bash script that recreates the caller's environment, changes
+# to CWD and execs CMD. Everything the user supplied travels in this file, so none of it is parsed by
+# tmux, whose command parser treats a trailing ';' in any argument as a separator.
+write_launcher() {
+  local file=$1 cwd=$2 name=$3 var
+  shift 3
+  {
+    printf 'pane_owned=%q\n' "$PANE_OWNED_VARS"
+    cat <<'EOF'
+for var in $(compgen -e); do
+  case $pane_owned in *" $var "*) ;; *) unset -v "$var" ;; esac
+done 2>/dev/null
+unset -v pane_owned var
+EOF
+    for var in $(compgen -e); do
+      case "$PANE_OWNED_VARS$UNEXPORTABLE_VARS" in *" $var "*) continue ;; esac
+      printf 'export %s=%q\n' "$var" "${!var}"
+    done
+    printf 'export DRIVE_SESSION=%q\n' "$name"
+    printf 'cd -- %q || exit\n' "$cwd"
+    printf 'exec'
+    printf ' %q' "$@"
+    echo
+  } > "$file"
+}
+
+shell_quote() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
+
+cmd_start() {
+  local name='' size=$DEFAULT_SIZE cwd=$PWD
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --name | --size | --cwd)
+        [ $# -ge 2 ] || usage_error "start: $1 needs a value"
+        case $1 in
+          --name) name=$2 ;;
+          --size) size=$2 ;;
+          --cwd) cwd=$2 ;;
+        esac
+        shift 2
+        ;;
+      --) shift; break ;;
+      -*) usage_error "start: unknown option '$1'" ;;
+      *) break ;;
+    esac
+  done
+  [ $# -gt 0 ] || usage_error "start: missing command"
+  [ -z "$name" ] || check_name "$name"
+  [[ $size =~ $SIZE_PATTERN ]] || usage_error "start: --size must be WIDTHxHEIGHT, got '$size'"
+  [ -d "$cwd" ] || usage_error "start: --cwd '$cwd' is not a directory"
+  case $cwd in /*) ;; *) cwd=$PWD/$cwd ;; esac
+
+  local requested=$name
+  while :; do
+    [ -n "$requested" ] || name=$(generated_name)
+    if claim_state "$name"; then
+      launch "$name" "$size" "$cwd" "$@" && break
+      session_exists "$name" || exit 1
+    fi
+    [ -z "$requested" ] || die "session '$name' already exists"
+  done
+  echo "$name"
+  echo "watch: tmux -L drive attach -t $name" >&2
+}
+
+# launch NAME SIZE CWD CMD...: one tmux invocation, so the options are in force before the program
+# prints anything and the pane is kept even if the program exits at once. Removes the claimed state
+# directory on failure; exits when tmux failed for a reason other than the name being taken.
+launch() {
+  local name=$1 size=$2 cwd=$3 dir err
+  shift 3
+  dir=$(state_dir "$name")
+  write_launcher "$dir/run" "$cwd" "$name" "$@"
+  echo 0 > "$dir/anchor"
+  if err=$(tm set -g history-limit "$HISTORY_LIMIT" \; \
+      set -g remain-on-exit on \; \
+      set -g remain-on-exit-format '' \; \
+      new-session -d -s "$name" -x "${size%x*}" -y "${size#*x}" -- /bin/bash "$dir/run" \; \
+      pipe-pane -o -t "=$name:" "cat >> $(shell_quote "$dir/output.log")" 2>&1); then
+    return 0
+  fi
+  rm -rf "$dir"
+  session_exists "$name" && return 1
+  die "tmux: $err"
+}
+
+require_session() {
+  session_exists "$1" || die "no session '$1'"
+}
+
+cmd_type() {
+  [ $# -ge 1 ] || usage_error "type: missing session name"
+  [ $# -ge 2 ] || usage_error "type: missing text"
+  [ $# -le 2 ] || usage_error "type: too many arguments"
+  check_name "$1"
+  [ -n "$2" ] || usage_error "type: empty text"
+  require_session "$1"
+  local text=${2//$'\n'/$'\r'}
+  # Hex keeps every byte intact: as a send-keys argument, text ending in ';' or starting with '-'
+  # would be parsed by tmux.
+  # shellcheck disable=SC2046 # one argument per byte
+  tm send-keys -t "=$1:" -H $(printf %s "$text" | od -An -tx1) || exit 1
+}
+
+cmd_key() {
+  [ $# -ge 1 ] || usage_error "key: missing session name"
+  [ $# -ge 2 ] || usage_error "key: missing key"
+  check_name "$1"
+  local name=$1 key
+  shift
+  for key in "$@"; do
+    case $key in
+      *\;) usage_error "key: '$key' ends in ';', which tmux would drop; use type for text" ;;
+    esac
+  done
+  require_session "$name"
+  tm send-keys -t "=$name:" -- "$@" || exit 1
+}
+
+cmd_stop() {
+  [ $# -ge 1 ] || usage_error "stop: missing session name"
+  [ $# -le 1 ] || usage_error "stop: too many arguments"
+  check_name "$1"
+  if session_exists "$1"; then
+    tm kill-session -t "=$1" 2>/dev/null
+  fi
+  rm -rf "$(state_dir "$1")"
+}
+
+main() {
+  if [ $# -eq 0 ]; then
+    full_help >&2
+    exit 2
+  fi
+  local verb=$1
+  shift
+  case $verb in
+    -h | --help) full_help ;;
+    start | type | key | stop)
+      case ${1-} in
+        -h | --help) "help_$verb" ;;
+        *) "cmd_$verb" "$@" ;;
+      esac
+      ;;
+    *) usage_error "unknown verb '$verb'" ;;
+  esac
+}
+
+main "$@"

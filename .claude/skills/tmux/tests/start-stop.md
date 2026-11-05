@@ -1,0 +1,265 @@
+---
+prepend: [setup.md]
+append: [teardown.md]
+---
+
+# start and stop
+
+`start` launches a program in a new detached session on the private `drive` server and prints the session name; `stop` ends it. Cases inspect the result with tmux itself (`drv`), so they do not depend on the other verbs.
+
+## Bare tmux from the test shell reaches no server
+
+```scrut {fail_fast: true}
+$ tmux display-message -p reached-a-server 2>/dev/null; echo "exit=$?"
+exit=1
+```
+
+## start prints a generated name for a live session
+
+```scrut
+$ n=$(within 10 $DRIVE start -- sh -c 'echo hi; sleep 30' 2>/dev/null); echo "$n"; drv has-session -t "=$n" && echo alive
+drive-*-*-* (glob)
+alive
+```
+
+## The server lives under the caller's TMUX_TMPDIR
+
+Tests rely on this for isolation: a server anywhere else could be the user's.
+
+```scrut
+$ drv display -p -t "=$n:" '#{socket_path}' | sed "s|^$TMPDIR|TMPDIR|; s|^/private$TMPDIR|TMPDIR|"
+TMPDIR/tmux-*/drive (glob)
+```
+
+## stderr tells a person how to watch
+
+```scrut
+$ within 10 $DRIVE start --name watched -- sleep 30 2>&1 >/dev/null
+watch: tmux -L drive attach -t watched
+```
+
+## --name names the session
+
+```scrut
+$ within 10 $DRIVE start --name s1 -- sh -c 'echo first-s1; sleep 30' 2>/dev/null && until_screen s1 first-s1
+s1
+```
+
+## A taken name fails and leaves the first session and its state alone
+
+```scrut
+$ within 10 $DRIVE start --name s1 -- sh -c 'echo second; sleep 30' 2>&1; echo "exit=$?"
+> drv has-session -t =s1 && echo "s1 alive"; grep -c first-s1 "$STATE_ROOT/s1/output.log"
+drive: session 's1' already exists
+exit=1
+s1 alive
+1
+```
+
+## The state directory is private
+
+```scrut
+$ mode_of "$STATE_ROOT/s1"
+700
+```
+
+## --size sets the terminal size
+
+```scrut
+$ within 10 $DRIVE start --name sized --size 100x30 -- sleep 30 2>/dev/null >/dev/null; drv display -p -t =sized: '#{window_width}x#{window_height}'
+100x30
+```
+
+## The default size is 120x40
+
+```scrut
+$ drv display -p -t =s1: '#{window_width}x#{window_height}'
+120x40
+```
+
+## A malformed --size is a usage error
+
+```scrut
+$ within 10 $DRIVE start --size 10 -- true 2>&1
+drive: start: --size must be WIDTHxHEIGHT, got '10'
+Try 'drive --help'.
+[2]
+```
+
+## --cwd sets the working directory, even with a ';' in it
+
+A `;` at the end of a tmux argument is a command separator, so a path like this must never reach the tmux command line.
+
+```scrut
+$ mkdir -p 'odd dir;' && within 10 $DRIVE start --name cwd --cwd 'odd dir;' -- sh -c 'pwd; sleep 30' 2>/dev/null >/dev/null && until_screen cwd 'odd dir;$' && echo found
+found
+```
+
+## A missing --cwd directory is a usage error
+
+```scrut
+$ within 10 $DRIVE start --cwd no-such-dir -- true 2>&1
+drive: start: --cwd 'no-such-dir' is not a directory
+Try 'drive --help'.
+[2]
+```
+
+## A command word ending in ';' reaches the program intact
+
+```scrut
+$ within 10 $DRIVE start --name semi -- sh -c 'echo "<$1>"; sleep 30' sh 'semi;' 2>/dev/null >/dev/null && until_screen semi '<semi;>' && echo found
+found
+```
+
+## The program sees DRIVE_SESSION
+
+```scrut
+$ within 10 $DRIVE start --name envtest -- sh -c 'echo "[$DRIVE_SESSION]"; sleep 30' 2>/dev/null >/dev/null && until_screen envtest '\[envtest\]' && echo found
+found
+```
+
+## The program gets the caller's environment as of this start
+
+tmux gives every pane the environment of whichever client launched the server, so these starts run on a server of their own that a caller with `FOO=a` launches: the later starts must see their own caller's value, or none.
+
+```scrut
+$ (export TMUX_TMPDIR="$TMPDIR/env"; STATE_ROOT="$TMUX_TMPDIR/drive-$UID"; mkdir -p "$TMUX_TMPDIR"
+>  FOO=a within 10 $DRIVE start --name foo-a -- sh -c 'echo "FOO=[${FOO-unset}]"; sleep 30' 2>/dev/null >/dev/null
+>  FOO=b within 10 $DRIVE start --name foo-b -- sh -c 'echo "FOO=[${FOO-unset}]"; sleep 30' 2>/dev/null >/dev/null
+>  within 10 env -u FOO $DRIVE start --name foo-none -- sh -c 'echo "FOO=[${FOO-unset}]"; sleep 30' 2>/dev/null >/dev/null
+>  for s in foo-a foo-b foo-none; do until_screen $s 'FOO=' && drv capture-pane -p -t =$s: | grep FOO=; done
+>  for s in foo-a foo-b foo-none; do within 10 $DRIVE stop $s; done; leftovers)
+FOO=[a]
+FOO=[b]
+FOO=[unset]
+clean
+```
+
+## Values with spaces, quotes and newlines arrive exactly
+
+```scrut
+$ ODD="it's a \"b\";
+> c" within 10 $DRIVE start --name odd -- sh -c 'printf "%s|" "$ODD"; echo; sleep 30' 2>/dev/null >/dev/null && until_screen odd '|' && drv capture-pane -p -t =odd: | sed '/^$/d'
+it's a "b";
+c|
+```
+
+## TMUX inside the pane points at the private server, whatever the caller's TMUX says
+
+A program that runs `tmux wait-for` must reach the server drive started, not the one the caller sits in.
+
+```scrut
+$ TMUX=/elsewhere/default,1,0 within 10 $DRIVE start --name nested -- sh -c 'echo "[$TMUX]"; sleep 30' 2>/dev/null >/dev/null && until_screen nested '\[' && drv capture-pane -p -t =nested: | grep -o '\[.*/drive,'
+[*/drive, (glob)
+```
+
+## history-limit is raised before any output arrives
+
+```scrut
+$ drv display -p -t =s1: '#{history_limit}'
+50000
+```
+
+## A program that exits at once keeps its pane, output and exit status
+
+tmux would otherwise write a `Pane is dead` line into the pane, which can push the first output line out of the visible area.
+
+```scrut
+$ for i in 1 2 3; do
+>   within 10 $DRIVE start --name quick$i -- sh -c 'echo first; exit 7' 2>/dev/null >/dev/null && until_dead quick$i
+>   drv capture-pane -p -S - -t =quick$i: | grep -c -e first -e 'Pane is dead'
+> done
+dead status=7
+1
+dead status=7
+1
+dead status=7
+1
+```
+
+## Output is recorded raw to output.log
+
+```scrut
+$ grep -c $'^first\r$' "$STATE_ROOT/quick1/output.log"
+1
+```
+
+## start writes a zero anchor
+
+```scrut
+$ cat "$STATE_ROOT/s1/anchor"
+0
+```
+
+## A stale state directory for a name with no session is replaced
+
+```scrut
+$ mkdir -p -m 700 "$STATE_ROOT/stale" && echo old-output > "$STATE_ROOT/stale/output.log" && echo 99 > "$STATE_ROOT/stale/anchor"
+> within 10 $DRIVE start --name stale -- sh -c 'echo new-output; sleep 30' 2>/dev/null && until_screen stale new-output
+> grep -c old-output "$STATE_ROOT/stale/output.log"; cat "$STATE_ROOT/stale/anchor"
+stale
+0
+0
+```
+
+## An invalid session name is a usage error in every verb, before anything is touched
+
+```scrut
+$ mkdir -p sentinel-dir && touch "$STATE_ROOT/../sentinel" && for args in 'start --name a.b -- true' 'stop ../sentinel' 'type ../x hi' 'key -x Enter' 'stop a:b'; do
+>   within 10 $DRIVE $args 2>&1 | head -n 1
+> done; ls "$STATE_ROOT/../sentinel"
+drive: invalid session name 'a.b'
+drive: invalid session name '../sentinel'
+drive: invalid session name '../x'
+drive: invalid session name '-x'
+drive: invalid session name 'a:b'
+*/sentinel (glob)
+```
+
+## stop ends the session and removes its state
+
+```scrut
+$ within 10 $DRIVE stop s1; echo "exit=$?"; drv has-session -t =s1 2>/dev/null || echo gone; ls "$STATE_ROOT/s1" 2>/dev/null || echo "no state"
+exit=0
+gone
+no state
+```
+
+## stop on a gone or never-started session succeeds
+
+```scrut
+$ within 10 $DRIVE stop s1; echo "exit=$?"; within 10 $DRIVE stop never-existed; echo "exit=$?"
+exit=0
+exit=0
+```
+
+## stop leaves other sessions alone
+
+```scrut
+$ within 10 $DRIVE stop sized && drv has-session -t =sized 2>/dev/null || echo "sized gone"; drv has-session -t =watched && echo "watched alive"
+sized gone
+watched alive
+```
+
+## stop removes the state of a dead pane too
+
+```scrut
+$ within 10 $DRIVE stop quick1 && ls "$STATE_ROOT/quick1" 2>/dev/null || echo "no state"
+no state
+```
+
+## After the last stop nothing is left, and start works again
+
+tmux exits when its last session ends but leaves the socket file behind; the next start must replace it.
+
+```scrut
+$ for s in $(drv ls -F '#S'); do within 10 $DRIVE stop $s; done; leftovers; ls "$TMPDIR"/tmux-*/drive >/dev/null && echo "socket file remains"
+clean
+socket file remains
+```
+
+```scrut
+$ within 10 $DRIVE start --name again -- sleep 30 2>/dev/null && within 10 $DRIVE stop again && leftovers
+again
+clean
+```
