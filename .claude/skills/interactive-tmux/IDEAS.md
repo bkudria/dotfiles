@@ -45,21 +45,18 @@ here is ordered by priority.
   is `set-environment -g`, server-wide, so two Claude Code sessions in one
   tmux server share one slot; key it by a pane option on `$TMUX_PANE` instead,
   derivable inside advanced-ask's scripts since their auto-detection relies on
-  it. (b) run-interactive.sh's delegation path checks only that the pointer
-  file exists, never pane liveness (run-interaction.sh does), so a stale slot
-  makes every call fail instead of self-healing: reap pointers whose pane is
-  gone. (c) Fail fast on an empty `split-window` result. (d) The SKILL.md
+  it. (b) Fail fast on an empty `split-window` result. (c) The SKILL.md
   reference table's "eval rationale" row refers to bash `eval`, not an eval
-  suite; rename it. (e) Outside tmux, create_session writes the pointer file,
+  suite; rename it. (d) Outside tmux, create_session writes the pointer file,
   directory and FIFO before its first tmux call, and errexit is off inside the
   `$(...)` that calls it, so the failing tmux calls do not stop it:
   start-interaction.sh exits 1 only at its own set-environment and leaves the
-  residue behind (tests/errors.md pins this). (f) In a landscape window the
+  residue behind (tests/errors.md pins this). (e) In a landscape window the
   computed height never applies: `-l` is passed only in portrait and
   `resize-pane -y` is a silent no-op on a side-by-side pane, so gum gets a
   full-height pane with a `--height` meant for a short one; the 5-row floor in
   gum-sizing.sh is unreachable, since padding alone is 6 (tests/sizing.md pins
-  both). (g) A run-interaction.sh caller whose command is cut short, because
+  both). (f) A run-interaction.sh caller whose command is cut short, because
   the interaction ended under it, prints nothing and exits 0, as if the
   command had succeeded with no output: the runner's EXIT trap signals `-done`
   without writing an exit code (tests/ending.md pins this). Rejected on
