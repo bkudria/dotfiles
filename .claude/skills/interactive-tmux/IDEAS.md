@@ -41,35 +41,31 @@ here is ordered by priority.
 ## interactive-tmux
 
 - **Self-healing lifecycle.** Each fix starts from a failing case in tests/,
-  which today pins current behaviour only. (a) destroy_session writes
-  `__EXIT__` into the FIFO with a plain redirect after only a `-p` check; when
-  the runner has already died the open blocks forever and the trailing `||
-  true` cannot help. This is the root cause of the leak the one-off path's
-  EXIT trap cannot prevent (bash runs that trap on SIGTERM; only SIGKILL or a
-  hang inside destroy_session leaks): kill the pane first, then close the
-  FIFO, or guard the write with the runner's PID. A stale
-  `/tmp/interaction-13667-9090.dir` from 2026-10-31 is the evidence. (b) The
-  active-interaction slot is `set-environment -g`, server-wide, so two Claude
-  Code sessions in one tmux server share one slot; key it by a pane option on
-  `$TMUX_PANE` instead, derivable inside advanced-ask's scripts since their
-  auto-detection relies on it. (c) run-interactive.sh's delegation path checks
-  only that the pointer file exists, never pane liveness (run-interaction.sh
-  does), so a stale slot makes every call fail instead of self-healing: reap
-  pointers whose pane is gone. (d) Fail fast on an empty `split-window`
-  result. (e) The SKILL.md reference table's "eval rationale" row refers to
-  bash `eval`, not an eval suite; rename it. (f) Outside tmux, create_session
-  writes the pointer file, directory and FIFO before its first tmux call, and
-  errexit is off inside the `$(...)` that calls it, so the failing tmux calls
-  do not stop it: start-interaction.sh exits 1 only at its own set-environment
-  and leaves the residue behind (tests/errors.md pins this). (g) In a
-  landscape window the computed height never applies: `-l` is passed only in
-  portrait and `resize-pane -y` is a silent no-op on a side-by-side pane, so
-  gum gets a full-height pane with a `--height` meant for a short one; the
-  5-row floor in gum-sizing.sh is unreachable, since padding alone is 6
-  (tests/sizing.md pins both). Rejected on review: an owner-PID file with
-  dead-owner reaping (heuristic for subshell callers) and timeouts on the
-  `-done` wait (a human taking minutes is correct; timeouts belong in the
-  driver).
+  which otherwise pins current behaviour only. (a) The active-interaction slot
+  is `set-environment -g`, server-wide, so two Claude Code sessions in one
+  tmux server share one slot; key it by a pane option on `$TMUX_PANE` instead,
+  derivable inside advanced-ask's scripts since their auto-detection relies on
+  it. (b) run-interactive.sh's delegation path checks only that the pointer
+  file exists, never pane liveness (run-interaction.sh does), so a stale slot
+  makes every call fail instead of self-healing: reap pointers whose pane is
+  gone. (c) Fail fast on an empty `split-window` result. (d) The SKILL.md
+  reference table's "eval rationale" row refers to bash `eval`, not an eval
+  suite; rename it. (e) Outside tmux, create_session writes the pointer file,
+  directory and FIFO before its first tmux call, and errexit is off inside the
+  `$(...)` that calls it, so the failing tmux calls do not stop it:
+  start-interaction.sh exits 1 only at its own set-environment and leaves the
+  residue behind (tests/errors.md pins this). (f) In a landscape window the
+  computed height never applies: `-l` is passed only in portrait and
+  `resize-pane -y` is a silent no-op on a side-by-side pane, so gum gets a
+  full-height pane with a `--height` meant for a short one; the 5-row floor in
+  gum-sizing.sh is unreachable, since padding alone is 6 (tests/sizing.md pins
+  both). (g) A run-interaction.sh caller whose command is cut short, because
+  the interaction ended under it, prints nothing and exits 0, as if the
+  command had succeeded with no output: the runner's EXIT trap signals `-done`
+  without writing an exit code (tests/ending.md pins this). Rejected on
+  review: an owner-PID file with dead-owner reaping (heuristic for subshell
+  callers) and timeouts on the `-done` wait (a human taking minutes is
+  correct; timeouts belong in the driver).
 ## tmux skill (driver primitives)
 
 - **A real wait verb.** The probe's driver had a `wait` that polled every two
