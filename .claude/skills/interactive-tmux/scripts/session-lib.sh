@@ -32,6 +32,17 @@ set_active_interaction() {
     caller_pane_option set-option "$INTERACTION_OPTION" "$1"
 }
 
+# Run a tmux command that opening a pane depends on. On failure, print one
+# line naming this tool and tmux's first complaint, and return 1.
+pane_step() {
+    local output
+    if ! output=$(tmux "$@" 2>&1); then
+        echo "interactive-tmux: could not open a pane: ${output%%$'\n'*}" >&2
+        return 1
+    fi
+    printf '%s\n' "$output"
+}
+
 # Create a new interactive session: tmux pane + runner loop + FIFO.
 # Args: [size_flag] - optional tmux split-window size flag (e.g. "-l 15")
 # Stdout: session ID
@@ -42,6 +53,16 @@ create_session() {
     # Generate unique ID ($BASHPID is the actual subshell PID, unlike $$ which is inherited)
     local id="interaction-${BASHPID:-$$}-$RANDOM"
 
+    # Determine split direction from terminal aspect ratio
+    local width height char_ratio=2 split_flag
+    width=$(pane_step display-message -p '#{pane_width}') || return 1
+    height=$(pane_step display-message -p '#{pane_height}') || return 1
+    if [ "$width" -gt $((height * char_ratio)) ]; then
+        split_flag="-h"
+    else
+        split_flag="-v"
+    fi
+
     # Create temp dir and pointer
     local dir
     dir=$(mktemp -d)
@@ -49,16 +70,6 @@ create_session() {
 
     # Create command FIFO
     mkfifo "$dir/cmd_fifo"
-
-    # Determine split direction from terminal aspect ratio
-    local width height char_ratio=2 split_flag
-    width=$(tmux display-message -p '#{pane_width}')
-    height=$(tmux display-message -p '#{pane_height}')
-    if [ "$width" -gt $((height * char_ratio)) ]; then
-        split_flag="-h"
-    else
-        split_flag="-v"
-    fi
 
     # Write runner script
     cat > "$dir/runner.sh" << 'RUNNER_EOF'
@@ -102,7 +113,10 @@ RUNNER_EOF
     # Create the pane
     local pane
     # shellcheck disable=SC2086
-    pane=$(tmux split-window $split_flag $size_flag -P -F '#{pane_id} #{pane_pid}' "$dir/runner.sh" "$dir" "$id")
+    if ! pane=$(pane_step split-window $split_flag $size_flag -P -F '#{pane_id} #{pane_pid}' "$dir/runner.sh" "$dir" "$id"); then
+        rm -rf "$dir" "/tmp/$id.dir"
+        return 1
+    fi
     echo "${pane% *}" > "$dir/pane_id"
     echo "${pane#* }" > "$dir/runner_pid"
 

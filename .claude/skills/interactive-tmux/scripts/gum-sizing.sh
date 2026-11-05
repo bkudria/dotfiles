@@ -17,12 +17,12 @@ calculate_gum_sizing() {
     local args=("$@")
     local cmd="${args[0]}"
     local subcmd="${args[1]:-}"
-    local window_height
-    window_height=$(tmux display-message -p '#{window_height}')
-
     if [[ "$(basename "$cmd")" != "gum" ]]; then
         return 1
     fi
+
+    local window_height
+    window_height=$(tmux display-message -p '#{window_height}' 2>/dev/null) || return 1
 
     # Reset outputs
     gum_height=""

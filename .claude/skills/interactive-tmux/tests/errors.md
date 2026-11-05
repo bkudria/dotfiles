@@ -5,7 +5,7 @@ append: [teardown.md]
 
 # Error paths
 
-The scripts check their arguments before they talk to tmux, so these cases run them straight from the test shell rather than inside a pane. Each case captures stderr, where the scripts write their messages, except the last, which discards tmux's connection errors and looks at the files left behind instead.
+The scripts check their arguments before they talk to tmux, so these cases run them straight from the test shell rather than inside a pane. Each case captures stderr, where the scripts write their messages. The last group runs inside a session too small for a second pane.
 
 ## Bare tmux from the test shell reaches no server
 
@@ -57,20 +57,48 @@ $ "$IT_SCRIPTS/end-interaction.sh" interaction-0-0 2>&1; echo "exit=$?"
 exit=0
 ```
 
-## start-interaction.sh outside tmux fails after writing its files
+## Outside tmux, opening a pane fails at once and leaves nothing behind
 
-Current behaviour: the pointer file, the temp directory, its fifo and runner script are written before the first tmux call, and the failing tmux calls inside `create_session` do not stop it, because it runs in a command substitution where `errexit` is off. The script prints no id and exits 1 only at its own `set-option` call, leaving the pointer file and the directory behind, with a blank `pane_id`. stderr carries one connection error per tmux call and a bash complaint about the empty pane width. This case lists the pointer files before and after, so the residue is pinned, and removes what the start added. An interaction that another process on the host starts in the same instant would show up in the same diff; its `pane_id` names a pane, so the loop leaves it alone.
+`start-interaction.sh` and a one-off `run-interactive.sh` call both stop at the first tmux call that fails, print one line naming the tool and tmux's own reason, and exit 1 without printing an id or leaving a pointer file or session directory behind.
 
 ```scrut
-$ ls /tmp/interaction-*.dir > before 2>/dev/null; out=$("$IT_SCRIPTS/start-interaction.sh" 2>/dev/null); echo "exit=$? out=[$out]"
-> ls /tmp/interaction-*.dir 2>/dev/null | comm -13 before - | while read -r p; do
->   dir=$(cat "$p")
->   [ -f "$dir/pane_id" ] && [ -z "$(cat "$dir/pane_id")" ] || continue
->   echo "pointer left: ${p#/tmp/}"
->   echo "directory left with: $(ls "$dir" | xargs)"
->   rm -rf "$dir" "$p"
-> done
-exit=1 out=[]
-pointer left: interaction-\d+-\d+\.dir (regex)
-directory left with: cmd_fifo pane_id runner.sh runner_pid
+$ snapshot_pointers outside; out=$("$IT_SCRIPTS/start-interaction.sh" 2> start.err); echo "start: exit=$? out=[$out]"; cat start.err
+> out=$("$IT_SCRIPTS/run-interactive.sh" gum choose a b 2> one-off.err); echo "one-off: exit=$? out=[$out]"; cat one-off.err
+> leaked outside
+start: exit=1 out=[]
+interactive-tmux: could not open a pane: error connecting to * (glob)
+one-off: exit=1 out=[]
+interactive-tmux: could not open a pane: error connecting to * (glob)
+no new pointer files
+```
+
+## A window with no room for another pane
+
+The script runs in a detached 2x2 session, where tmux cannot split the only pane in either direction. It tries to start an interaction and then a one-off command, each bounded by `within`, which kills the call after five seconds so that a hang shows up as exit 142 instead of stalling the suite.
+
+```scrut
+$ printf 'scripts=%q\n' "$IT_SCRIPTS" > cramped.sh && cat >> cramped.sh <<'SH'
+> within() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+> out=$(within 5 "$scripts/start-interaction.sh" 2> start.err); echo "start: exit=$? out=[$out]"; cat start.err
+> echo "slot=[$(tmux show-options -pqv -t "$TMUX_PANE" @interactive-tmux-interaction)]"
+> out=$(within 5 "$scripts/run-interactive.sh" gum choose a b 2> one-off.err); echo "one-off: exit=$? out=[$out]"; cat one-off.err
+> echo "panes=$(tmux display-message -p '#{window_panes}')"
+> SH
+```
+
+```scrut
+$ in_session cramped 2 2 "bash '$PWD/cramped.sh'"
+```
+
+Both calls fail at once with tmux's reason, the caller's pane names no interaction, the window keeps its single pane and no pointer file is left behind.
+
+```scrut {wait: {timeout: 15s, path: cramped.code}}
+$ result cramped; leaked cramped
+code=0 out=[start: exit=1 out=[]
+interactive-tmux: could not open a pane: *no space for a new pane (glob)
+slot=[]
+one-off: exit=1 out=[]
+interactive-tmux: could not open a pane: *no space for a new pane (glob)
+panes=1]
+no new pointer files
 ```

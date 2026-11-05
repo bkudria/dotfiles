@@ -42,7 +42,7 @@ For `gum choose` and `gum filter` commands, the sizing logic dynamically calcula
 3. **Calculate desired height**: `visual_lines + padding` (padding = 6 lines for header, help line, prompt, and margins).
 4. **Clamp**: Enforce a minimum of 5 lines and a maximum of 80% of `#{window_height}`.
 
-For other gum subcommands (`confirm`, `input`, `write`, `file`, `table`, `spin`), fixed or percentage-based pane heights are used.
+For other gum subcommands (`confirm`, `input`, `write`, `file`, `table`, `spin`), fixed or percentage-based pane heights are used. Commands other than gum get no sizing, and neither does gum when tmux cannot report the window height; opening the pane then reports the tmux failure.
 
 ### gum --height Conversion
 
@@ -63,9 +63,9 @@ After calculating `gum_height`, `inject_gum_height` inserts `--height <N>` into 
 ### create_session
 
 1. Generate a unique session ID: `interaction-${BASHPID}-$RANDOM`
-2. Create a temp directory and register it at `/tmp/<id>.dir`
-3. Create a FIFO at `<dir>/cmd_fifo` for command dispatch
-4. Detect terminal orientation: landscape (width > height * 2) splits horizontally (`-h`), portrait splits vertically (`-v`)
+2. Detect terminal orientation: landscape (width > height * 2) splits horizontally (`-h`), portrait splits vertically (`-v`). These are the first tmux calls, made before anything is written, so outside tmux the call fails here with nothing to clean up
+3. Create a temp directory and register it at `/tmp/<id>.dir`
+4. Create a FIFO at `<dir>/cmd_fifo` for command dispatch
 5. Write `runner.sh` into the temp directory -- this script:
    - Sets `INTERACTIVE_TMUX_PANE=1` (enables Path 1 nesting prevention)
    - Signals readiness via `tmux wait-for -S <id>-ready`
@@ -75,9 +75,11 @@ After calculating `gum_height`, `inject_gum_height` inserts `--height <N>` into 
    - Writes stdout to `<dir>/result` and exit code to `<dir>/exit_code`
    - Signals completion via `tmux wait-for -S <id>-done`
    - Has an EXIT trap to signal `-done` if the pane dies unexpectedly
-6. Open the tmux pane via `tmux split-window`, passing the runner script
+6. Open the tmux pane via `tmux split-window`, passing the runner script. If tmux refuses, for example because the window has no room for another pane, remove the temp directory and pointer file
 7. Store the pane ID at `<dir>/pane_id` and the runner's pid (its pane's process, which leads its own process group) at `<dir>/runner_pid`
 8. Wait for the runner's ready signal
+
+When a tmux call in steps 2 or 6 fails, `create_session` prints one line, `interactive-tmux: could not open a pane: <tmux's first error line>`, and returns 1, so `start-interaction.sh` and a one-off `run-interactive.sh` exit 1 at once instead of waiting for a runner that never started.
 
 ### destroy_session
 
