@@ -19,10 +19,4 @@ fi
 
 interaction_id="$1"
 
-# Only unset ACTIVE_INTERACTION_ID if it matches this session's ID
-active=$(tmux show-environment -g ACTIVE_INTERACTION_ID 2>/dev/null | cut -d= -f2- || echo "")
-if [[ "$active" == "$interaction_id" ]]; then
-    tmux set-environment -g -u ACTIVE_INTERACTION_ID 2>/dev/null || true
-fi
-
-destroy_session "$interaction_id"
+release_session "$interaction_id"

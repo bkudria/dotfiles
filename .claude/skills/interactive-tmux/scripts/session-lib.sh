@@ -1,7 +1,8 @@
 #!/bin/bash
 # session-lib.sh - Shared session lifecycle (create/destroy pane + runner)
 #
-# Source this file to get: create_session, destroy_session
+# Source this file to get: create_session, destroy_session, release_session,
+# session_alive, runner_alive
 #
 # Usage:
 #   source "$(dirname "${BASH_SOURCE[0]}")/session-lib.sh"
@@ -103,11 +104,9 @@ destroy_session() {
 
     # End the runner's whole process group, not just its pane: bash defers a
     # hangup until its foreground command returns, so a prompt nobody answers
-    # would keep the runner alive. The command check guards against a reused pid.
-    local pid
-    pid=$(cat "$dir/runner_pid" 2>/dev/null || true)
-    if [[ -n "$pid" && "$(ps -o command= -p "$pid" 2>/dev/null)" == *"$dir/runner.sh"* ]]; then
-        kill -TERM -- "-$pid" 2>/dev/null || true
+    # would keep the runner alive.
+    if runner_alive "$dir"; then
+        kill -TERM -- "-$(cat "$dir/runner_pid")" 2>/dev/null || true
     fi
 
     # Kill the pane
@@ -122,4 +121,36 @@ destroy_session() {
     rm -rf "$dir" 2>/dev/null || true
 
     return 0
+}
+
+# Clear the active-interaction slot if it names <id>, then destroy the session.
+# Args: <id>
+release_session() {
+    local id="$1" active
+    active=$(tmux show-environment -g ACTIVE_INTERACTION_ID 2>/dev/null | cut -d= -f2- || true)
+    if [[ "$active" == "$id" ]]; then
+        tmux set-environment -g -u ACTIVE_INTERACTION_ID 2>/dev/null || true
+    fi
+    destroy_session "$id"
+}
+
+# Succeeds when session <id> can still run commands: its pane exists and its
+# runner is running. A pane alone is not enough, since remain-on-exit keeps a
+# pane open after its process dies.
+# Args: <id>
+session_alive() {
+    local id="$1" dir
+    [[ -f "/tmp/$id.dir" ]] || return 1
+    dir=$(cat "/tmp/$id.dir")
+    [[ -d "$dir" ]] && runner_alive "$dir" &&
+        tmux list-panes -t "$(cat "$dir/pane_id")" &>/dev/null
+}
+
+# Succeeds when <dir>'s runner is still running. Matching the command line
+# guards against the pid having been reused by another process.
+# Args: <dir>
+runner_alive() {
+    local dir="$1" pid
+    pid=$(cat "$dir/runner_pid" 2>/dev/null || true)
+    [[ -n "$pid" && "$(ps -o command= -p "$pid" 2>/dev/null)" == *"$dir/runner.sh"* ]]
 }

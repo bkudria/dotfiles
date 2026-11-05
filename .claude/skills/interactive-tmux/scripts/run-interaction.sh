@@ -15,6 +15,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/gum-sizing.sh"
+source "$SCRIPT_DIR/session-lib.sh"
 
 if [[ $# -lt 2 ]]; then
     echo "Usage: run-interaction.sh <interaction-id> <command> [args...]" >&2
@@ -37,13 +38,11 @@ if [[ ! -d "$interaction_dir" ]]; then
     exit 1
 fi
 
-# Check pane liveness before sending commands
-if [[ -f "$interaction_dir/pane_id" ]]; then
-    pane_id=$(cat "$interaction_dir/pane_id")
-    if ! tmux list-panes -t "$pane_id" &>/dev/null; then
-        echo "Error: Interaction pane '$pane_id' is no longer alive" >&2
-        exit 1
-    fi
+pane_id=$(cat "$interaction_dir/pane_id" 2>/dev/null || true)
+if ! session_alive "$interaction_id"; then
+    release_session "$interaction_id"
+    echo "Error: Interaction pane '$pane_id' is no longer alive" >&2
+    exit 1
 fi
 
 # Dynamic sizing for gum commands: resize pane + inject --height

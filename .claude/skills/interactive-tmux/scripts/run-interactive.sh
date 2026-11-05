@@ -45,8 +45,12 @@ fi
 # Path 2: Active interaction delegation
 active_interaction=$(tmux show-environment -g ACTIVE_INTERACTION_ID 2>/dev/null | cut -d= -f2- || echo "")
 
-if [[ -n "$active_interaction" && -f "/tmp/$active_interaction.dir" ]]; then
-    exec "$SCRIPT_DIR/run-interaction.sh" "$active_interaction" "$@"
+if [[ -n "$active_interaction" ]]; then
+    if session_alive "$active_interaction"; then
+        exec "$SCRIPT_DIR/run-interaction.sh" "$active_interaction" "$@"
+    fi
+    release_session "$active_interaction"
+    echo "interactive-tmux: interaction $active_interaction was gone; cleaned it up" >&2
 fi
 
 # Path 3: One-off command via unified session lifecycle
