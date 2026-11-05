@@ -55,10 +55,6 @@ while true; do
         break  # FIFO EOF
     fi
 
-    if [[ "$cmd" == "__EXIT__" ]]; then
-        break
-    fi
-
     clear
 
     set +e
@@ -79,12 +75,11 @@ RUNNER_EOF
     chmod +x "$dir/runner.sh"
 
     # Create the pane
+    local pane
     # shellcheck disable=SC2086
-    local pane_id
-    pane_id=$(tmux split-window $split_flag $size_flag -P -F '#{pane_id}' "$dir/runner.sh" "$dir" "$id")
-
-    # Store pane ID inside the session dir
-    echo "$pane_id" > "$dir/pane_id"
+    pane=$(tmux split-window $split_flag $size_flag -P -F '#{pane_id} #{pane_pid}' "$dir/runner.sh" "$dir" "$id")
+    echo "${pane% *}" > "$dir/pane_id"
+    echo "${pane#* }" > "$dir/runner_pid"
 
     # Wait for the runner to be ready
     tmux wait-for "${id}-ready"
@@ -92,7 +87,7 @@ RUNNER_EOF
     echo "$id"
 }
 
-# Destroy a session: signal runner to exit, kill pane, clean up files.
+# Destroy a session: end the runner, kill pane, clean up files.
 # Args: <id>
 # Returns 0 always (idempotent).
 destroy_session() {
@@ -106,9 +101,13 @@ destroy_session() {
     local dir
     dir=$(cat "/tmp/$id.dir")
 
-    # Signal runner to exit
-    if [[ -p "$dir/cmd_fifo" ]]; then
-        echo "__EXIT__" > "$dir/cmd_fifo" 2>/dev/null || true
+    # End the runner's whole process group, not just its pane: bash defers a
+    # hangup until its foreground command returns, so a prompt nobody answers
+    # would keep the runner alive. The command check guards against a reused pid.
+    local pid
+    pid=$(cat "$dir/runner_pid" 2>/dev/null || true)
+    if [[ -n "$pid" && "$(ps -o command= -p "$pid" 2>/dev/null)" == *"$dir/runner.sh"* ]]; then
+        kill -TERM -- "-$pid" 2>/dev/null || true
     fi
 
     # Kill the pane

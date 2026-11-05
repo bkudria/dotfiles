@@ -75,12 +75,12 @@ After calculating `gum_height`, `inject_gum_height` inserts `--height <N>` into 
    - Signals completion via `tmux wait-for -S <id>-done`
    - Has an EXIT trap to signal `-done` if the pane dies unexpectedly
 6. Open the tmux pane via `tmux split-window`, passing the runner script
-7. Store the pane ID at `<dir>/pane_id`
+7. Store the pane ID at `<dir>/pane_id` and the runner's pid (its pane's process, which leads its own process group) at `<dir>/runner_pid`
 8. Wait for the runner's ready signal
 
 ### destroy_session
 
-1. Send `__EXIT__` to the FIFO to signal the runner to exit its loop
+1. Send TERM to the runner's process group (the pid in `<dir>/runner_pid`, checked to still be this session's `runner.sh`). This ends the command it is running too: closing the pane alone would not, because bash defers a hangup until its foreground command returns. The runner's EXIT trap signals `-done`, which releases a waiting `run-interaction.sh`.
 2. Kill the tmux pane via `tmux kill-pane -t <pane_id>`
 3. Remove `/tmp/<id>.dir` and the temp directory
 

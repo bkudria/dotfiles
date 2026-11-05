@@ -72,5 +72,5 @@ $ ls /tmp/interaction-*.dir > before 2>/dev/null; out=$("$IT_SCRIPTS/start-inter
 > done
 exit=1 out=[]
 pointer left: interaction-\d+-\d+\.dir (regex)
-directory left with: cmd_fifo pane_id runner.sh
+directory left with: cmd_fifo pane_id runner.sh runner_pid
 ```
