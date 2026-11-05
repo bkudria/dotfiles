@@ -18,7 +18,8 @@ source "$SCRIPT_DIR/session-lib.sh"
 
 id=$(create_session)
 
-# Set active interaction in tmux environment so run-interactive.sh auto-detects it
-tmux set-environment -g ACTIVE_INTERACTION_ID "$id"
+# Record the interaction on the caller's pane so run-interactive.sh calls from
+# this pane reuse it
+set_active_interaction "$id"
 
 echo "$id"

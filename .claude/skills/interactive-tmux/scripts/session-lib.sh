@@ -2,12 +2,35 @@
 # session-lib.sh - Shared session lifecycle (create/destroy pane + runner)
 #
 # Source this file to get: create_session, destroy_session, release_session,
-# session_alive, runner_alive
+# session_alive, runner_alive, active_interaction, set_active_interaction
 #
 # Usage:
 #   source "$(dirname "${BASH_SOURCE[0]}")/session-lib.sh"
 #   id=$(create_session "-l 15")   # optional size_flag
 #   destroy_session "$id"
+
+# The pane option naming the caller's active interaction. It lives on the
+# caller's pane, not the server, so each Claude Code session in one tmux
+# server keeps its own interaction.
+INTERACTION_OPTION=@interactive-tmux-interaction
+
+# Run a pane-option command against the caller's pane. Without -t, tmux picks
+# the window's active pane, which becomes the interaction pane once it opens.
+caller_pane_option() {
+    local command="$1"
+    shift
+    tmux "$command" -p ${TMUX_PANE:+-t "$TMUX_PANE"} "$@"
+}
+
+# Print the id of the caller's active interaction, or nothing.
+active_interaction() {
+    caller_pane_option show-options -qv "$INTERACTION_OPTION" 2>/dev/null || true
+}
+
+# Record <id> as the caller's active interaction.
+set_active_interaction() {
+    caller_pane_option set-option "$INTERACTION_OPTION" "$1"
+}
 
 # Create a new interactive session: tmux pane + runner loop + FIFO.
 # Args: [size_flag] - optional tmux split-window size flag (e.g. "-l 15")
@@ -123,13 +146,13 @@ destroy_session() {
     return 0
 }
 
-# Clear the active-interaction slot if it names <id>, then destroy the session.
+# Clear the caller's active interaction if it is <id>, then destroy the
+# session.
 # Args: <id>
 release_session() {
-    local id="$1" active
-    active=$(tmux show-environment -g ACTIVE_INTERACTION_ID 2>/dev/null | cut -d= -f2- || true)
-    if [[ "$active" == "$id" ]]; then
-        tmux set-environment -g -u ACTIVE_INTERACTION_ID 2>/dev/null || true
+    local id="$1"
+    if [[ "$(active_interaction)" == "$id" ]]; then
+        caller_pane_option set-option -u "$INTERACTION_OPTION" 2>/dev/null || true
     fi
     destroy_session "$id"
 }

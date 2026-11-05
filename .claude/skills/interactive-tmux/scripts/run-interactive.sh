@@ -43,7 +43,7 @@ if [[ "${INTERACTIVE_TMUX_PANE:-}" == "1" ]]; then
 fi
 
 # Path 2: Active interaction delegation
-active_interaction=$(tmux show-environment -g ACTIVE_INTERACTION_ID 2>/dev/null | cut -d= -f2- || echo "")
+active_interaction=$(active_interaction)
 
 if [[ -n "$active_interaction" ]]; then
     if session_alive "$active_interaction"; then

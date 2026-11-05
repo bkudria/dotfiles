@@ -16,11 +16,11 @@ Instead of creating a nested pane, this path:
 
 The `INTERACTIVE_TMUX_PANE=1` variable is set by `runner.sh` (written by `session-lib.sh`) when the pane is created.
 
-### Path 2: Active Interaction Delegation (ACTIVE_INTERACTION_ID)
+### Path 2: Active Interaction Delegation (@interactive-tmux-interaction)
 
-When a persistent interaction is active (started via `start-interaction.sh`), the tmux global environment variable `ACTIVE_INTERACTION_ID` holds the interaction ID.
+When a persistent interaction is active (started via `start-interaction.sh`), the pane option `@interactive-tmux-interaction` on the caller's pane (`$TMUX_PANE`) holds the interaction ID. The slot lives on the caller's pane rather than in the server's global environment, so each Claude Code session in one tmux server has its own: a call from another pane never reaches this interaction, where its command would share one FIFO and one result file with this caller's. The scripts target `$TMUX_PANE` explicitly, because tmux would otherwise resolve the window's active pane, which is the interaction pane once it opens. The option disappears with the caller's pane. Subagents of one Claude Code session share its pane and therefore its slot.
 
-This path checks for that variable and, if the interaction is still alive (`session_alive`: its pane exists and its runner is running), delegates to `run-interaction.sh` with the active interaction ID. This allows any script that calls `run-interactive.sh` to transparently reuse the existing pane. If the interaction is gone, for example because a human closed its pane or its agent never ended it, the call releases it (`release_session`), prints one line on stderr saying so, and continues as a one-off (Path 3), so a stale slot never breaks later calls.
+This path reads that option and, if the interaction is still alive (`session_alive`: its pane exists and its runner is running), delegates to `run-interaction.sh` with the active interaction ID. This allows any script that calls `run-interactive.sh` to transparently reuse the existing pane. If the interaction is gone, for example because a human closed its pane or its agent never ended it, the call releases it (`release_session`), prints one line on stderr saying so, and continues as a one-off (Path 3), so a stale slot never breaks later calls.
 
 ### Path 3: One-Off Session Creation
 
@@ -94,11 +94,11 @@ The runner script uses `eval "$cmd"` to execute commands received via the FIFO. 
 
 Persistent interactions allow multiple commands to share a single pane:
 
-1. **Start**: `start-interaction.sh` calls `create_session` and sets `ACTIVE_INTERACTION_ID` in the tmux global environment
-2. **Run commands**: Each call to `run-interactive.sh` detects `ACTIVE_INTERACTION_ID` (Path 2) and delegates to `run-interaction.sh`, which:
+1. **Start**: `start-interaction.sh` calls `create_session` and records the id in the caller's pane option `@interactive-tmux-interaction`
+2. **Run commands**: Each call to `run-interactive.sh` from the same pane finds the option (Path 2) and delegates to `run-interaction.sh`, which:
    - Fails with exit 1 if the interaction is no longer alive, after releasing it
    - Resizes the pane if gum sizing applies
    - Serializes and sends the command through the FIFO
    - Waits for the `-done` signal
    - Reads result and exit code from the temp directory
-3. **End**: `end-interaction.sh` calls `release_session`, which unsets `ACTIVE_INTERACTION_ID` (only if it matches) and calls `destroy_session`
+3. **End**: `end-interaction.sh` calls `release_session`, which clears the caller's pane option (only if it names this id) and calls `destroy_session`

@@ -5,11 +5,11 @@ append: [teardown.md]
 
 # A stale active interaction heals itself
 
-`ACTIVE_INTERACTION_ID` names an interaction for the whole tmux server, so it outlives an agent that never ends its interaction, and a pane a human closes. A call that finds the named interaction gone, either its pane closed or its runner dead, cleans that interaction up instead of failing every call after it. Each script runs inside a detached 60x40 session with the stub gum, which prints `picked` and exits 3, and writes what it observes to stdout.
+The caller's pane names its interaction in the `@interactive-tmux-interaction` option, which outlives an agent that never ends its interaction, and an interaction pane a human closes. A call that finds the named interaction gone, either its pane closed or its runner dead, cleans that interaction up instead of failing every call after it. Each script runs inside a detached 60x40 session with the stub gum, which prints `picked` and exits 3, and writes what it observes to stdout.
 
 ```scrut
 $ cat > observe.sh <<'SH'
-> active() { local v; if v=$(tmux show-environment -g ACTIVE_INTERACTION_ID 2>/dev/null); then echo "${v/$id/<id>}"; else echo unset; fi; }
+> active() { local v; v=$(tmux show-options -pqv -t "$TMUX_PANE" @interactive-tmux-interaction); if [ -n "$v" ]; then echo "${v/$id/<id>}"; else echo unset; fi; }
 > pointer() { if [ -f "/tmp/$id.dir" ]; then echo present; else echo absent; fi; }
 > state() { echo "active=$(active) pointer=$(pointer) panes=$(tmux display-message -p '#{window_panes}')"; }
 > SH
