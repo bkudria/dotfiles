@@ -18,67 +18,58 @@ here is ordered by priority.
   is attached to — has no home. The probe loaded this skill and could not use
   it: it splits the current window and blocks until the wrapped command exits,
   which a Claude TUI never does. Shape: a `tmux` skill holding a curated
-  tmux-for-scripting reference (sessions, `send-keys -l`, `capture-pane -p -S`,
-  `wait-for`, `pipe-pane`, `remain-on-exit`, pane options, gotchas) plus
+  tmux-for-scripting reference (sessions, `send-keys -l`, `capture-pane -p
+  -S`, `wait-for`, `pipe-pane`, `remain-on-exit`, pane options, gotchas) plus
   generic detached-session driver scripts — start, send, type, key, screen,
-  wait, stop — with no Claude Code knowledge. interactive-tmux depends on it in
-  prose and for its tests; its runtime scripts do not change. Two consumers
-  from day one: the hook-probe fixture (recorded in scuttlerun's IDEAS.md) and
-  this skill's first test suite. Not chosen: a detached mode inside
-  session-lib.sh (an inverse contract bolted onto a skill built for user-facing
-  TUIs) and a fixture-local script (copied by every future probe). Moving the
-  genuinely shared lifecycle code (unique ids, pointer files, pane liveness,
-  wait-for signalling, kill-before-cleanup — about thirty lines of
-  session-lib.sh) into the tmux skill waits until the lifecycle fixes below
-  land, since that edit needs the test suite first. Constraints for the build:
+  wait, stop — with no Claude Code knowledge. interactive-tmux would depend on
+  it in prose only: its runtime scripts do not change, and its test suite
+  (tests/, added 2026-11-05) needs no driver, because scrut's interactive mode
+  supplies the keystrokes and waits and a stub gum covers the rest. One
+  consumer from day one: the hook-probe fixture (recorded in scuttlerun's
+  IDEAS.md). Not chosen: a detached mode inside session-lib.sh (an inverse
+  contract bolted onto a skill built for user-facing TUIs) and a fixture-local
+  script (copied by every future probe). Moving the genuinely shared lifecycle
+  code (unique ids, pointer files, pane liveness, wait-for signalling,
+  kill-before-cleanup — about thirty lines of session-lib.sh) into the tmux
+  skill waits until the lifecycle fixes below land. Constraints for the build:
   skillcraft's Create flow wants craboodle evals before a skill counts as
   created, and craboodle's sandbox denies PTYs and tmux's socket, so the tmux
   skill's scenarios run with the sandbox disabled, decided per scenario. The
   dependency graph stays acyclic (advanced-ask depends on interactive-tmux,
   which depends on tmux), and advanced-ask's hard-coded path into this skill
   keeps working.
-
 ## interactive-tmux
 
-- **First test suite.** No tests, evals or scenarios exist for the scripts;
-  the closest neighbour, advanced-ask's stdin test, stubs run-interactive.sh
-  precisely to avoid exercising the real one. Shape: a scrut document (the
-  convention session-transcripts uses, with per-case timeouts) driving the
-  unmodified scripts on a private tmux server (`tmux -L`): start a detached
-  session, run a shell in it, send `run-interactive.sh gum choose a b c`, wait
-  for the gum pane, send Down and Enter, assert stdout is `b` with exit 0; the
-  same shape for interactions (start/run/end), nesting (an ask-choose.sh
-  wrapped in run-interactive.sh), cancellation (Esc returns gum's exit code),
-  and one failing case per lifecycle fix below. Verified 2026-11-04: from a
-  pane on a detached private server the scripts' bare `tmux display-message`
-  and `split-window` calls work (TMUX in the pane routes them), gum renders,
-  Down+Enter yields `b`, the pane closes and no /tmp pointer is left; the wait
-  points are the pane count and the result file, with no fixed sleep
-  load-bearing. Cannot be a craboodle scenario (the sandbox denies PTYs); runs
-  from a real shell. Needs tmux and gum on the host, and the tmux skill's wait
-  primitives or it degenerates into fixed sleeps; wait-for channels are per
-  server, so every verb must receive the same socket.
-- **Self-healing lifecycle.** Lands after the test suite, one failing case
-  each. (a) destroy_session writes `__EXIT__` into the FIFO with a plain
-  redirect after only a `-p` check; when the runner has already died the open
-  blocks forever and the trailing `|| true` cannot help. This is the root cause
-  of the leak the one-off path's EXIT trap cannot prevent (bash runs that trap
-  on SIGTERM; only SIGKILL or a hang inside destroy_session leaks): kill the
-  pane first, then close the FIFO, or guard the write with the runner's PID. A
-  stale `/tmp/interaction-13667-9090.dir` from 2026-10-31 is the evidence.
-  (b) The active-interaction slot is `set-environment -g`, server-wide, so two
-  Claude Code sessions in one tmux server share one slot; key it by a pane
-  option on `$TMUX_PANE` instead, derivable inside advanced-ask's scripts since
-  their auto-detection relies on it. (c) run-interactive.sh's delegation path
-  checks only that the pointer file exists, never pane liveness
-  (run-interaction.sh does), so a stale slot makes every call fail instead of
-  self-healing: reap pointers whose pane is gone. (d) Fail fast on an empty
-  `split-window` result. (e) The SKILL.md reference table's "eval rationale"
-  row refers to bash `eval`, not an eval suite; rename it. Rejected on review:
-  an owner-PID file with dead-owner reaping (heuristic for subshell callers)
-  and timeouts on the `-done` wait (a human taking minutes is correct;
-  timeouts belong in the driver).
-
+- **Self-healing lifecycle.** Each fix starts from a failing case in tests/,
+  which today pins current behaviour only. (a) destroy_session writes
+  `__EXIT__` into the FIFO with a plain redirect after only a `-p` check; when
+  the runner has already died the open blocks forever and the trailing `||
+  true` cannot help. This is the root cause of the leak the one-off path's
+  EXIT trap cannot prevent (bash runs that trap on SIGTERM; only SIGKILL or a
+  hang inside destroy_session leaks): kill the pane first, then close the
+  FIFO, or guard the write with the runner's PID. A stale
+  `/tmp/interaction-13667-9090.dir` from 2026-10-31 is the evidence. (b) The
+  active-interaction slot is `set-environment -g`, server-wide, so two Claude
+  Code sessions in one tmux server share one slot; key it by a pane option on
+  `$TMUX_PANE` instead, derivable inside advanced-ask's scripts since their
+  auto-detection relies on it. (c) run-interactive.sh's delegation path checks
+  only that the pointer file exists, never pane liveness (run-interaction.sh
+  does), so a stale slot makes every call fail instead of self-healing: reap
+  pointers whose pane is gone. (d) Fail fast on an empty `split-window`
+  result. (e) The SKILL.md reference table's "eval rationale" row refers to
+  bash `eval`, not an eval suite; rename it. (f) Outside tmux, create_session
+  writes the pointer file, directory and FIFO before its first tmux call, and
+  errexit is off inside the `$(...)` that calls it, so the failing tmux calls
+  do not stop it: start-interaction.sh exits 1 only at its own set-environment
+  and leaves the residue behind (tests/errors.md pins this). (g) In a
+  landscape window the computed height never applies: `-l` is passed only in
+  portrait and `resize-pane -y` is a silent no-op on a side-by-side pane, so
+  gum gets a full-height pane with a `--height` meant for a short one; the
+  5-row floor in gum-sizing.sh is unreachable, since padding alone is 6
+  (tests/sizing.md pins both). Rejected on review: an owner-PID file with
+  dead-owner reaping (heuristic for subshell callers) and timeouts on the
+  `-done` wait (a human taking minutes is correct; timeouts belong in the
+  driver).
 ## tmux skill (driver primitives)
 
 - **A real wait verb.** The probe's driver had a `wait` that polled every two
