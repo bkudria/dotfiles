@@ -104,5 +104,5 @@ Persistent interactions allow multiple commands to share a single pane:
    - Resizes the pane if gum sizing applies
    - Serializes and sends the command through the FIFO
    - Waits for the `-done` signal
-   - Reads result and exit code from the temp directory
+   - Reads result and exit code from the temp directory. With no exit code, the interaction ended before the command finished, because the runner removes it before each command and writes it only when the command returns: the caller prints `interactive-tmux: interaction <id> ended before the command finished` on stderr and exits 130, gum's code for an aborted prompt, so the cut-short command never reads as an answer
 3. **End**: `end-interaction.sh` calls `release_session`, which clears the caller's pane option (only if it names this id) and calls `destroy_session`

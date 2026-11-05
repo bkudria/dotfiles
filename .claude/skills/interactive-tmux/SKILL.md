@@ -107,5 +107,5 @@ name=$("$ASK/ask-input.sh" --header "Name")
 - **Clean UX**: The user only sees the TUI, not any setup commands
 - **Auto-closes**: One-off panes close automatically; interactions close when ended
 - **Captures output**: Returns stdout from the command
-- **Preserves exit code**: Exits with the same exit code as the command
+- **Preserves exit code**: Exits with the same exit code as the command, or 130 with a line on stderr when the interaction ended before the command finished (its pane was closed, or it was ended)
 - **Auto-detects interactions**: `run-interactive.sh` reuses active interactions

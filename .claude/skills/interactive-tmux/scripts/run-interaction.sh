@@ -71,15 +71,13 @@ echo "$cmd" > "$interaction_dir/cmd_fifo"
 # Wait for completion
 tmux wait-for "${interaction_id}-done"
 
-# Read and output result
-if [[ -f "$interaction_dir/result" ]]; then
-    cat "$interaction_dir/result"
+# The runner writes exit_code only when the command finishes, so without it
+# the interaction ended under the command. 130 is gum's code for an aborted
+# prompt, which callers already treat as no answer.
+if [[ ! -f "$interaction_dir/exit_code" ]]; then
+    echo "interactive-tmux: interaction $interaction_id ended before the command finished" >&2
+    exit 130
 fi
 
-# Exit with the command's exit code
-exit_code=0
-if [[ -f "$interaction_dir/exit_code" ]]; then
-    exit_code=$(cat "$interaction_dir/exit_code")
-fi
-
-exit "$exit_code"
+cat "$interaction_dir/result"
+exit "$(cat "$interaction_dir/exit_code")"
