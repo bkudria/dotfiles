@@ -80,6 +80,7 @@ while true; do
     fi
 
     clear
+    rm -f "$interaction_dir/result" "$interaction_dir/exit_code"
 
     set +e
     __result=$(eval "$cmd")
@@ -142,6 +143,11 @@ destroy_session() {
     # Clean up
     rm -f "/tmp/$id.dir"
     rm -rf "$dir" 2>/dev/null || true
+
+    # Release a caller still waiting for a command. The runner's EXIT trap
+    # does this too, but a runner killed outright never runs it, and killing
+    # the pane can cut the trap short.
+    tmux wait-for -S "${id}-done" 2>/dev/null || true
 
     return 0
 }

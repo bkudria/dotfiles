@@ -71,6 +71,7 @@ After calculating `gum_height`, `inject_gum_height` inserts `--height <N>` into 
    - Signals readiness via `tmux wait-for -S <id>-ready`
    - Loops reading commands from the FIFO
    - Executes each command via `eval` (necessary because the command string arrives serialized through the FIFO with `printf '%q'` quoting applied by `run-interaction.sh`)
+   - Removes the previous command's `<dir>/result` and `<dir>/exit_code` before each command, so a caller released early never reads an earlier answer
    - Writes stdout to `<dir>/result` and exit code to `<dir>/exit_code`
    - Signals completion via `tmux wait-for -S <id>-done`
    - Has an EXIT trap to signal `-done` if the pane dies unexpectedly
@@ -83,6 +84,7 @@ After calculating `gum_height`, `inject_gum_height` inserts `--height <N>` into 
 1. Send TERM to the runner's process group (the pid in `<dir>/runner_pid`, checked to still be this session's `runner.sh`). This ends the command it is running too: closing the pane alone would not, because bash defers a hangup until its foreground command returns. The runner's EXIT trap signals `-done`, which releases a waiting `run-interaction.sh`.
 2. Kill the tmux pane via `tmux kill-pane -t <pane_id>`
 3. Remove `/tmp/<id>.dir` and the temp directory
+4. Signal `-done` itself, so a waiting caller is released even when the runner never ran its EXIT trap (killed outright, or cut short by the pane kill)
 
 Idempotent: returns 0 if the session is already cleaned up.
 
