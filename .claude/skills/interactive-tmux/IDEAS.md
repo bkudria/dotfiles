@@ -31,7 +31,8 @@ here is ordered by priority.
   script (copied by every future probe). Moving the genuinely shared lifecycle
   code (unique ids, pointer files, pane liveness, wait-for signalling,
   kill-before-cleanup — about thirty lines of session-lib.sh) into the tmux
-  skill waits until the lifecycle fixes below land. Constraints for the build:
+  skill is no longer blocked: the lifecycle fixes it waited for have landed.
+  Constraints for the build:
   skillcraft's Create flow wants craboodle evals before a skill counts as
   created, and craboodle's sandbox denies PTYs and tmux's socket, so the tmux
   skill's scenarios run with the sandbox disabled, decided per scenario. The
@@ -40,21 +41,17 @@ here is ordered by priority.
   keeps working.
 ## interactive-tmux
 
-- **Self-healing lifecycle.** Each fix starts from a failing case in tests/,
-  which otherwise pins current behaviour only. (a) The SKILL.md reference
-  table's "eval rationale" row refers to bash `eval`, not an eval suite;
-  rename it. (b) In a landscape window the computed height never applies:
-  `-l` is passed only in portrait and `resize-pane -y` is a silent no-op on a
-  side-by-side pane, so gum gets a full-height pane with a `--height` meant
-  for a short one; the 5-row floor in gum-sizing.sh is unreachable, since
-  padding alone is 6 (tests/sizing.md pins both). (c) A run-interaction.sh
-  caller whose command is cut short, because the interaction ended under it,
-  prints nothing and exits 0, as if the command had succeeded with no output:
-  the runner's EXIT trap signals `-done` without writing an exit code
-  (tests/ending.md pins this). Rejected on review: an owner-PID file with
-  dead-owner reaping (heuristic for subshell callers) and timeouts on the
-  `-done` wait (a human taking minutes is correct; timeouts belong in the
-  driver).
+- **Landscape sizing.** In a landscape window the computed height never
+  applies: `-l` is passed only in portrait and `resize-pane -y` is a silent
+  no-op on a side-by-side pane, so gum gets a full-height pane with a
+  `--height` meant for a short one; the 5-row floor in gum-sizing.sh is
+  unreachable, since padding alone is 6 (tests/sizing.md pins both). A fix
+  starts from a failing case in tests/, which otherwise pins current
+  behaviour only.
+- **Rejected for the session lifecycle.** An owner-PID file with dead-owner
+  reaping (heuristic for subshell callers) and timeouts on the `-done` wait
+  (a human taking minutes is correct; timeouts belong in the driver).
+
 ## tmux skill (driver primitives)
 
 - **A real wait verb.** The probe's driver had a `wait` that polled every two

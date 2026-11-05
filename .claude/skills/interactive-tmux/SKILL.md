@@ -37,7 +37,7 @@ Run interactive TUI commands that require user input and capture the result. Ess
 
 | File | Contents |
 |------|----------|
-| `references/architecture.md` | Three-path design, gum sizing algorithm, session lifecycle, eval rationale |
+| `references/architecture.md` | Three-path design, gum sizing algorithm, session lifecycle, why the runner uses `eval` |
 
 ## Basic Usage (One-off Commands)
 
