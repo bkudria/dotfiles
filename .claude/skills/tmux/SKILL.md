@@ -1,12 +1,12 @@
 ---
 name: tmux
-description: Drive an interactive program or TUI in a private tmux server - start it, type text, send keys, stop it. Use when a program needs a terminal, prompts for input, or must be driven by keyboard.
+description: Drive an interactive program or TUI in a private tmux server: start, type, send keys, read the screen, wait, stop. Use when a program needs a terminal, prompts for input, or must be driven by keys.
 allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/drive *)
 ---
 
 # Tmux
 
-Drive an interactive terminal program directly: launch it in a detached session on a private tmux server, send it exact text and named keys, and stop it. The user never sees the pane unless they attach to watch.
+Drive an interactive terminal program directly: launch it in a detached session on a private tmux server, send it exact text and named keys, wait for it to answer, read what it printed, and stop it. The user never sees the pane unless they attach to watch.
 
 ## Dependencies
 
@@ -36,10 +36,14 @@ ${CLAUDE_SKILL_DIR}/scripts/drive --help
 
 ```bash
 drive=${CLAUDE_SKILL_DIR}/scripts/drive
-name=$("$drive" start --name release -- bin/release-wizard)
+name=$("$drive" start -- bin/release-wizard)
+"$drive" wait "$name"
+"$drive" screen "$name"
 "$drive" type "$name" '2'
 "$drive" key "$name" Enter
+"$drive" wait "$name"
+"$drive" screen "$name"
 "$drive" stop "$name"
 ```
 
-Always `stop` a started session, including after a failure.
+Wait after every input before reading the screen. Always `stop` a started session, including after a failure.

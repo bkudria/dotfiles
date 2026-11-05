@@ -24,8 +24,22 @@ Usage: drive <verb> [options] ...
   drive start [--name N] [--size WxH] [--cwd DIR] [--] CMD [ARG...]
   drive type NAME TEXT
   drive key NAME KEY...
+  drive screen NAME [--all|--history]
+  drive wait NAME [--channel C]... [--stable MS] [--timeout S]
   drive stop NAME
 Exit status:
+```
+
+## The exit status section lists every code
+
+```scrut
+$ $DRIVE --help | sed -n '/^Exit status:/,$p'
+Exit status:
+  0    success; for wait, a channel was signalled or the screen was stable
+  1    runtime error: no such session, name taken, tmux failed
+  2    usage error
+  3    wait: the program exited; its status, or signal:NAME, is printed
+  124  wait: timed out
 ```
 
 ## -h is the same as --help
@@ -48,10 +62,12 @@ help on stderr
 ## Each verb's --help prints only its own section
 
 ```scrut
-$ for verb in start type key stop; do $DRIVE $verb --help | head -n 1; done
+$ for verb in start type key screen wait stop; do $DRIVE $verb --help | head -n 1; done
   drive start [--name N] [--size WxH] [--cwd DIR] [--] CMD [ARG...]
   drive type NAME TEXT
   drive key NAME KEY...
+  drive screen NAME [--all|--history]
+  drive wait NAME [--channel C]... [--stable MS] [--timeout S]
   drive stop NAME
 ```
 

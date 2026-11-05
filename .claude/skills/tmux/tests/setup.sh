@@ -63,3 +63,15 @@ until_dead() {
 }
 
 mode_of() { perl -e 'printf "%o\n", (stat shift)[2] & 07777' "$1"; }
+
+# no_ghost CHANNEL...: signal each channel, then wait on it. A waiter left registered on the server
+# would swallow the signal, and a stale latch would be toggled off by it; either way the wait blocks,
+# and the channel is reported. Needs the server to be running.
+no_ghost() {
+  local channel bad=
+  for channel in "$@"; do
+    drv wait-for -S "$channel"
+    within 2 tmux -u -L drive -f /dev/null wait-for "$channel" || bad="$bad $channel"
+  done
+  echo "${bad:+ghost or latch on:}${bad:-no ghosts}"
+}

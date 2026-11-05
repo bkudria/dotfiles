@@ -1,10 +1,12 @@
 #!/bin/bash
 # Usage: drive <verb> [options] ...
 # Runs an interactive program in a private tmux server and drives it: start it, send it text and keys,
-# stop it. `drive --help` documents every verb.
+# read its screen, wait for it, stop it. `drive --help` documents every verb.
 
 DEFAULT_SIZE=120x40
 HISTORY_LIMIT=50000
+DEFAULT_TIMEOUT=30
+DEFAULT_STABLE=500
 NAME_PATTERN='^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$'
 SIZE_PATTERN='^[1-9][0-9]*x[1-9][0-9]*$'
 STATE_ROOT="${TMUX_TMPDIR:-/tmp}/drive-$UID"
@@ -59,6 +61,42 @@ help_key() {
 EOF
 }
 
+help_screen() {
+  cat <<'EOF'
+  drive screen NAME [--all|--history]
+    Print what the program printed since the previous screen call, wrapped lines joined.
+    The first call prints everything so far. Each call starts at the row the cursor was
+    on last time, so an unfinished line or a prompt is printed again once complete.
+    Trailing blanks, blank lines and lines drawn only from box-drawing characters are
+    left out.
+    Rows rewritten in place above that point (spinners, redrawn dialogs) are missed:
+    use --all. On the alternate screen (full-screen programs), after the scrollback is
+    cleared, or near tmux's history limit, it prints the visible pane instead.
+    --all       the visible pane
+    --history   the whole scrollback
+    Neither option changes where the next plain screen call starts.
+EOF
+}
+
+help_wait() {
+  cat <<EOF
+  drive wait NAME [--channel C]... [--stable MS] [--timeout S]
+    Block until the first of, checked in this order:
+      a channel   the program ran: tmux wait-for -S "\$DRIVE_SESSION-C"
+                  prints C, exit 0. A signal sent before wait started counts.
+      an exit     the program ended: prints its status or signal:NAME, exit 3
+      stable      the visible pane did not change for MS milliseconds:
+                  prints "stable", exit 0
+      timeout     after S seconds (default $DEFAULT_TIMEOUT, fractions allowed): exit 124
+    Without --channel, --stable defaults to $DEFAULT_STABLE; with --channel, only channels
+    count unless --stable is given.
+    type and key discard signals left on the channels wait has used, so the next wait
+    sees only answers to the new input.
+    Stable measures output, not state: a long silent computation reads as stable, and
+    so does a slow program right after type or key, before it has reacted.
+EOF
+}
+
 help_stop() {
   cat <<'EOF'
   drive stop NAME
@@ -71,16 +109,18 @@ help_outro() {
 State: ${TMUX_TMPDIR:-/tmp}/drive-$UID/NAME/, removed by stop.
 
 Exit status:
-  0  success
-  1  runtime error: no such session, name taken, tmux failed
-  2  usage error
+  0    success; for wait, a channel was signalled or the screen was stable
+  1    runtime error: no such session, name taken, tmux failed
+  2    usage error
+  3    wait: the program exited; its status, or signal:NAME, is printed
+  124  wait: timed out
 EOF
 }
 
 full_help() {
   help_intro
   local verb
-  for verb in start type key stop; do
+  for verb in start type key screen wait stop; do
     echo
     "help_$verb"
   done
@@ -99,7 +139,8 @@ die() {
   exit 1
 }
 
-tm() { tmux -u -L drive -f /dev/null "$@"; }
+TMUX_COMMAND=(tmux -u -L drive -f /dev/null)
+tm() { "${TMUX_COMMAND[@]}" "$@"; }
 
 session_exists() { tm has-session -t "=$1" 2>/dev/null; }
 
@@ -222,6 +263,7 @@ cmd_type() {
   check_name "$1"
   [ -n "$2" ] || usage_error "type: empty text"
   require_session "$1"
+  drain_channels "$1"
   local text=${2//$'\n'/$'\r'}
   # Hex keeps every byte intact: as a send-keys argument, text ending in ';' or starting with '-'
   # would be parsed by tmux.
@@ -241,13 +283,283 @@ cmd_key() {
     esac
   done
   require_session "$name"
+  drain_channels "$name"
   tm send-keys -t "=$name:" -- "$@" || exit 1
+}
+
+# Strips trailing whitespace and drops blank lines and lines drawn only from box-drawing characters.
+filter_lines() {
+  perl -CSD -ne 's/\s+\z//; print "$_\n" if length && !/^[\s\x{2500}-\x{257F}]+$/'
+}
+
+# capture_from NAME START: capture the pane from row START (relative to the top of the visible area,
+# negative reaching into history) to the bottom, wrapped lines joined. Sets CAPTURED to the lines, and
+# CAPTURED_HS and CAPTURED_CY to the history size and cursor row at the moment of the capture.
+capture_from() {
+  local out pos
+  out=$(tm capture-pane -p -J -S "$2" -t "=$1:" \; display -p -t "=$1:" '#{history_size} #{cursor_y}') || exit 1
+  pos=${out##*$'\n'}
+  case $out in *$'\n'*) CAPTURED=${out%$'\n'*} ;; *) CAPTURED= ;; esac
+  CAPTURED_HS=${pos% *}
+  CAPTURED_CY=${pos#* }
+}
+
+# screen_delta NAME: print the pane from the row the cursor was on at the previous delta. Rows are
+# counted from the top of the history (history_size + cursor_y), not by lines, because joined wraps
+# make one line out of several rows.
+screen_delta() {
+  local name=$1 anchor_file stored hs cy alt limit tries=5
+  anchor_file="$(state_dir "$name")/anchor"
+  stored=$(cat "$anchor_file" 2>/dev/null)
+  [[ $stored =~ ^[0-9]+$ ]] || stored=0
+  read -r hs cy alt limit <<EOF
+$(tm display -p -t "=$name:" '#{history_size} #{cursor_y} #{alternate_on} #{history_limit}')
+EOF
+  [ -n "$limit" ] || exit 1
+  if [ "$alt" = 1 ]; then
+    capture_from "$name" 0
+    printf '%s\n' "$CAPTURED" | filter_lines
+    return
+  fi
+  # Behind the anchor, the scrollback was cleared; near the limit, rows dropping off the top stop
+  # being counted. Either way rows no longer line up with the anchor, so only the visible pane is
+  # trustworthy.
+  if [ $((hs + cy)) -lt "$stored" ] || [ $((hs * 10)) -ge $((limit * 9)) ]; then
+    capture_from "$name" 0
+  else
+    # Output arriving between reading the history size and capturing shifts every row, so the
+    # capture is repeated until it ran against the history size it was computed from.
+    while :; do
+      capture_from "$name" $((stored - hs))
+      tries=$((tries - 1))
+      [ "$CAPTURED_HS" != "$hs" ] && [ "$tries" -gt 0 ] || break
+      hs=$CAPTURED_HS
+    done
+  fi
+  printf '%s\n' "$CAPTURED" | filter_lines
+  echo $((CAPTURED_HS + CAPTURED_CY)) > "$anchor_file" 2>/dev/null
+}
+
+cmd_screen() {
+  local name='' mode=delta
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --all | --history)
+        [ "$mode" = delta ] || usage_error "screen: use only one of --all and --history"
+        mode=${1#--}
+        ;;
+      -*) usage_error "screen: unknown option '$1'" ;;
+      *)
+        [ -z "$name" ] || usage_error "screen: too many arguments"
+        name=$1
+        ;;
+    esac
+    shift
+  done
+  [ -n "$name" ] || usage_error "screen: missing session name"
+  check_name "$name"
+  require_session "$name"
+  case $mode in
+    all) capture_from "$name" 0 ;;
+    history) capture_from "$name" - ;;
+    delta) screen_delta "$name"; return ;;
+  esac
+  printf '%s\n' "$CAPTURED" | filter_lines
+}
+
+now_ms() { perl -MTime::HiRes=time -e 'printf "%d\n", time * 1000'; }
+
+WAITER_PIDS=()
+WAITER_CHANNELS=()
+
+# start_waiter CHANNEL: a background `wait-for CHANNEL`. A waiter killed while registered stays on the
+# server and swallows the next signal on its channel, so it is only ever ended by signalling the
+# channel, and it runs in its own process group, out of reach of a signal sent to drive's group.
+start_waiter() {
+  perl -e 'setpgrp(0, 0); exec @ARGV' "${TMUX_COMMAND[@]}" wait-for "$1" </dev/null >/dev/null 2>&1 &
+  WAITER_PIDS[${#WAITER_PIDS[@]}]=$!
+  WAITER_CHANNELS[${#WAITER_CHANNELS[@]}]=$1
+}
+
+# check_waiters: set FIRED to the channel of a waiter that was released, if any. A waiter that failed
+# (its server went away) is forgotten without being reported.
+check_waiters() {
+  local i pid
+  FIRED=
+  for i in ${WAITER_PIDS[@]+"${!WAITER_PIDS[@]}"}; do
+    pid=${WAITER_PIDS[$i]}
+    if [ -z "$pid" ] || kill -0 "$pid" 2>/dev/null; then continue; fi
+    WAITER_PIDS[i]=
+    if wait "$pid"; then
+      FIRED=${WAITER_CHANNELS[$i]}
+      return
+    fi
+  done
+}
+
+waiters_pending() {
+  local pid
+  for pid in ${WAITER_PIDS[@]+"${WAITER_PIDS[@]}"}; do
+    [ -n "$pid" ] && return 0
+  done
+  return 1
+}
+
+# A program often signals as its last act, and the waiter it releases can take a few milliseconds to
+# return, so an exit is reported only once pending waiters have had a moment to fire.
+grace_for_waiters() {
+  local until
+  until=$(( $(now_ms) + 100 ))
+  while waiters_pending && [ "$(now_ms)" -lt "$until" ]; do
+    sleep 0.02
+    check_waiters
+    [ -z "$FIRED" ] || return
+  done
+}
+
+release_waiters() {
+  local i pid
+  for i in ${WAITER_PIDS[@]+"${!WAITER_PIDS[@]}"}; do
+    pid=${WAITER_PIDS[$i]}
+    [ -n "$pid" ] || continue
+    kill -0 "$pid" 2>/dev/null && tm wait-for -S "${WAITER_CHANNELS[$i]}"
+    wait "$pid"
+  done
+  WAITER_PIDS=()
+  WAITER_CHANNELS=()
+}
+
+waiters_running() {
+  local pid
+  for pid in ${WAITER_PIDS[@]+"${WAITER_PIDS[@]}"}; do
+    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && return 0
+  done
+  return 1
+}
+
+# watched_channels NAME: the channels that running waits on NAME hold waiters on, one per line. Each
+# wait lists them in STATE/waiting.<pid>; a list whose wait is gone is removed.
+watched_channels() {
+  local list
+  for list in "$(state_dir "$1")"/waiting.*; do
+    [ -e "$list" ] || continue
+    if kill -0 "${list##*.}" 2>/dev/null; then cat "$list"; else rm -f "$list"; fi
+  done
+}
+
+# drain_channels NAME: consume any latched signal on the channels wait has used for NAME, so the
+# next wait sees only signals sent after this point. A waiter consumes a latch and returns at once;
+# waiters still pending after a short while are released. A program signal landing just as one is
+# released latches again, so a second, shorter round takes that latch too, leaving only a much
+# narrower window. A channel a running wait holds a waiter on cannot be latched, and releasing it
+# would end that wait, so it is left alone.
+drain_channels() {
+  local channels channel limit until
+  channels=$(grep -vxF -f <(watched_channels "$1") "$(state_dir "$1")/channels" 2>/dev/null)
+  [ -n "$channels" ] || return 0
+  trap release_waiters EXIT
+  for limit in 100 50; do
+    for channel in $channels; do
+      start_waiter "$1-$channel"
+    done
+    until=$(( $(now_ms) + limit ))
+    while waiters_running && [ "$(now_ms)" -lt "$until" ]; do
+      sleep 0.01
+    done
+    release_waiters
+  done
+}
+
+end_wait() {
+  release_waiters
+  rm -f "$WAIT_LIST"
+}
+
+record_channel() {
+  local file
+  file="$(state_dir "$1")/channels"
+  grep -qxF -- "$2" "$file" 2>/dev/null || echo "$2" >> "$file"
+}
+
+exit_if_fired() {
+  [ -n "$FIRED" ] || return 0
+  echo "${FIRED#"$1-"}"
+  exit 0
+}
+
+cmd_wait() {
+  local name='' stable='' timeout=$DEFAULT_TIMEOUT channels=() channel
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --channel | --stable | --timeout)
+        [ $# -ge 2 ] || usage_error "wait: $1 needs a value"
+        case $1 in
+          --channel)
+            [[ $2 =~ $NAME_PATTERN ]] || usage_error "wait: invalid channel name '$2'"
+            channels[${#channels[@]}]=$2
+            ;;
+          --stable) stable=$2 ;;
+          --timeout) timeout=$2 ;;
+        esac
+        shift
+        ;;
+      -*) usage_error "wait: unknown option '$1'" ;;
+      *)
+        [ -z "$name" ] || usage_error "wait: too many arguments"
+        name=$1
+        ;;
+    esac
+    shift
+  done
+  [ -n "$name" ] || usage_error "wait: missing session name"
+  check_name "$name"
+  [ -z "$stable" ] || [[ $stable =~ ^[1-9][0-9]*$ ]] ||
+    usage_error "wait: --stable must be a whole number of milliseconds above 0, got '$stable'"
+  [[ $timeout =~ ^([0-9]+\.?[0-9]*|\.[0-9]+)$ ]] ||
+    usage_error "wait: --timeout must be a number of seconds, got '$timeout'"
+  [ -n "$stable" ] || [ ${#channels[@]} -gt 0 ] || stable=$DEFAULT_STABLE
+  require_session "$name"
+
+  WAIT_LIST="$(state_dir "$name")/waiting.$$"
+  trap end_wait EXIT
+  for channel in ${channels[@]+"${channels[@]}"}; do
+    record_channel "$name" "$channel"
+    echo "$channel" >> "$WAIT_LIST"
+    start_waiter "$name-$channel"
+  done
+
+  local deadline probe last='' changed now dead status signal
+  deadline=$(( $(now_ms) + $(perl -e 'printf "%d", $ARGV[0] * 1000' "$timeout") ))
+  while :; do
+    check_waiters
+    exit_if_fired "$name"
+    probe=$(tm capture-pane -p -t "=$name:" \; \
+      display -p -t "=$name:" '#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}' 2>/dev/null) || die "no session '$name'"
+    now=$(now_ms)
+    IFS=: read -r dead status signal <<< "${probe##*$'\n'}"
+    if [ "$dead" = 1 ]; then
+      grace_for_waiters
+      exit_if_fired "$name"
+      if [ -n "$status" ]; then echo "$status"; else echo "signal:$signal"; fi
+      exit 3
+    fi
+    if [ "$probe" != "$last" ]; then
+      last=$probe
+      changed=$now
+    elif [ -n "$stable" ] && [ $((now - changed)) -ge "$stable" ]; then
+      echo stable
+      return 0
+    fi
+    [ "$now" -lt "$deadline" ] || exit 124
+    sleep 0.1
+  done
 }
 
 cmd_stop() {
   [ $# -ge 1 ] || usage_error "stop: missing session name"
   [ $# -le 1 ] || usage_error "stop: too many arguments"
   check_name "$1"
+  drain_channels "$1"
   if session_exists "$1"; then
     tm kill-session -t "=$1" 2>/dev/null
   fi
@@ -263,7 +575,7 @@ main() {
   shift
   case $verb in
     -h | --help) full_help ;;
-    start | type | key | stop)
+    start | type | key | screen | wait | stop)
       case ${1-} in
         -h | --help) "help_$verb" ;;
         *) "cmd_$verb" "$@" ;;
