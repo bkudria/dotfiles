@@ -134,6 +134,51 @@ Try 'drive --help'.
 [2]
 ```
 
+## The help warns where driving goes wrong silently
+
+Each trap below fails without an error: the agent reads a plausible screen or a clean exit and moves on. The help is the only documentation an agent loads, so each warning is pinned here.
+
+Stable measures output, not the program's state.
+
+```scrut
+$ $DRIVE wait --help | grep -A1 'output, not state'
+    Stable measures output, not state: a long silent computation reads as stable, and
+    so does a slow program right after type or key, before it has reacted.
+```
+
+Typed input is never confirmed by reading it back, because placeholder text looks the same.
+
+```scrut
+$ $DRIVE screen --help | grep -A2 'Never read typed'
+    Never read typed text back from the screen to confirm it arrived: a prompt's
+    placeholder or suggested completion (ghost text) looks the same. Read the program's
+    response instead.
+```
+
+A misspelt key name is typed as text, not rejected.
+
+```scrut
+$ $DRIVE key --help | grep -A1 'unknown name'
+    Home End PageUp PageDown F1..F12 C-c C-d M-x. tmux sends an unknown name as literal
+    text instead of rejecting it; use type for text.
+```
+
+A delta screen misses rows redrawn above where it starts.
+
+```scrut
+$ $DRIVE screen --help | grep -A1 'rewritten in place'
+    Rows rewritten in place above that point (spinners, redrawn dialogs) are missed:
+    use --all. On the alternate screen (full-screen programs), after the scrollback is
+```
+
+The program inherits the caller's environment, secrets included, unless the caller scrubs it.
+
+```scrut
+$ $DRIVE start --help | grep -A1 "caller's whole environment"
+    CMD gets the caller's whole environment plus DRIVE_SESSION=<name>; TERM, TMUX and
+    TMUX_PANE are tmux's own. To hide a variable: env -u VAR drive start ...
+```
+
 ## No server was started
 
 ```scrut

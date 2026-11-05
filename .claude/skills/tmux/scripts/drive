@@ -75,6 +75,9 @@ help_screen() {
     --all       the visible pane
     --history   the whole scrollback
     Neither option changes where the next plain screen call starts.
+    Never read typed text back from the screen to confirm it arrived: a prompt's
+    placeholder or suggested completion (ghost text) looks the same. Read the program's
+    response instead.
 EOF
 }
 

@@ -16,6 +16,8 @@ Drive an interactive terminal program directly: launch it in a detached session 
 | `bash` | 3.2 or later | `drive` runs under `/bin/bash` |
 | `perl` | any | Ships with macOS and most Linux distributions |
 
+---
+
 ## When to Use
 
 - A program prompts for input (wizards, menus, `y/n` confirmations, REPLs) and has no non-interactive flag
@@ -24,13 +26,17 @@ Drive an interactive terminal program directly: launch it in a detached session 
 
 To show the user a picker and collect their choice, use `interactive-tmux` instead: there the person answers, here the agent does.
 
+---
+
 ## drive
 
-Every operation goes through `${CLAUDE_SKILL_DIR}/scripts/drive`. Its help is the reference:
+Every operation goes through `${CLAUDE_SKILL_DIR}/scripts/drive`. Its help documents every verb and its caveats:
 
 ```!
 ${CLAUDE_SKILL_DIR}/scripts/drive --help
 ```
+
+---
 
 ## Example
 
@@ -47,3 +53,11 @@ name=$("$drive" start -- bin/release-wizard)
 ```
 
 Wait after every input before reading the screen. Always `stop` a started session, including after a failure.
+
+---
+
+## Reference Files
+
+| File | Read when |
+|---|---|
+| [references/tmux-for-scripting.md](references/tmux-for-scripting.md) | Scripting tmux directly instead of through `drive`, changing `drive`, or explaining why `drive` behaves as it does |

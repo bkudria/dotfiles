@@ -1,0 +1,100 @@
+# tmux for Scripting
+
+Traps met when scripting tmux from outside a pane, each observed on tmux 3.7b. Most fail silently: a lost character, a missed signal, a stale environment. `drive` already avoids every one; read this when driving tmux directly or changing `drive`.
+
+---
+
+## wait-for Channels
+
+| Behaviour | Consequence |
+|---|---|
+| `wait-for -S C` with no waiter latches C; the next `wait-for C` returns at once | A signal sent before the waiter starts is not lost |
+| The latch serves one waiter; a second `wait-for C` blocks | Each signal answers one wait |
+| A second `-S` on a latched channel clears it (signals 1 and 3 latch; 2 and 4 unlatch) | Never clear a channel with a bare `-S`: drain it by waiting with a deadline instead |
+| One `-S` releases every pending waiter and leaves nothing latched | Several watchers of one channel all wake |
+
+### Ghost Waiters
+
+Killing a blocked `wait-for` client (SIGTERM, SIGKILL or a `perl` alarm) leaves its registration on the server. That ghost swallows the next `-S` on the channel, so the next real waiter blocks. A ghost goes away after absorbing exactly one signal.
+
+| Rule | How |
+|---|---|
+| Never enforce a deadline by killing `wait-for` | Poll the waiter's pid; at the deadline, release it with `wait-for -S C` and `wait` on its pid |
+| Redirect each background waiter's stdio and wait on explicit pids | A waiter holding stdout open hangs a surrounding `$(...)` |
+| Put waiters in their own process group | A signal to the script's group then cannot kill a waiter mid-wait and leave a ghost |
+
+---
+
+## send-keys
+
+| Input | Result |
+|---|---|
+| Any argument ending in `;` | Parsed as a command separator, even after `-l --`: `foo;` sends `foo`, `;` sends nothing, `x;;` sends `x;` |
+| `-l '-n'` | Fails: `unknown flag -n`. `-l -- '-n'` sends it |
+| A newline inside `-l` text | Arrives as LF (0x0a), not Enter (CR, 0x0d) |
+| An unknown key name such as `Entr` | Sent as the literal text `Entr`, exit 0 |
+| `-H` followed by hex bytes | Sends exactly those bytes; no parsing of `;`, `-` or key names |
+
+Send text as hex: `send-keys -t =NAME: -H $(printf %s "$text" | od -An -tx1)`. Converting LF to `0d` first makes a newline press Enter.
+
+### Key Names
+
+| Key | Bytes | Key | Bytes |
+|---|---|---|---|
+| `Enter`, `C-m` | `0d` | `C-c` | `03` |
+| `C-j`, `KPEnter` | `0a` | `C-d` | `04` |
+| `Tab` | `09` | `Escape` | `1b` |
+| `BSpace` | `7f` | `M-x` | `1b 78` |
+| `Space` | `20` | `F1` | `1b 4f 50` |
+| `Up` | `1b 5b 41` | `Down` | `1b 5b 42` |
+
+---
+
+## Targets
+
+| Form | Behaviour |
+|---|---|
+| `-t NAME` | Prefix match: `-t work` finds a session named `worker` |
+| `-t =NAME` | Exact session match; use for `has-session`, `kill-session` |
+| `-t =NAME:` | Exact match for pane commands; `send-keys -t =NAME` fails with `can't find pane` |
+| `display -p -t =missing:` | Prints an empty line and exits 0; test existence with `has-session -t =NAME` |
+| `kill-session -t =missing` | Exit 1, `can't find session` |
+
+---
+
+## Dead Panes
+
+| Setting or format | Behaviour |
+|---|---|
+| `set -g remain-on-exit on` chained before `new-session` in one invocation | Keeps the pane even when the command exits at once |
+| `#{pane_dead}` | `1` once the command has exited |
+| `#{pane_dead_status}` | The exit status; empty when killed by a signal |
+| `#{pane_dead_signal}` | The signal name, such as `kill` |
+| Default `remain-on-exit-format` | Writes `Pane is dead (status N, <date>)` on the bottom row, which can scroll the first output line into history |
+| `set -g remain-on-exit-format ''` | Writes nothing; the formats above still work |
+
+---
+
+## Scrollback and Capture
+
+| Behaviour | Consequence |
+|---|---|
+| History beyond `history-limit` is trimmed as output arrives | Set `history-limit` before the session prints anything; raising it later cannot bring trimmed lines back |
+| `capture-pane -J` joins wrapped rows: a 100-column line in a 40-column pane is 1 line, not 3 | Line counts of a `-J` capture are not row numbers |
+| `-S N` is a row offset from the top of the visible area; negative reaches into history | Slice by row: store `history_size + cursor_y`, later capture `-J -S (stored - history_size)` |
+| `\e[3J` resets `history_size` to 0 | A stored row position goes backwards |
+| On the alternate screen (`#{alternate_on}` = 1), capture shows the alternate grid and adds no history | Row anchoring does not apply there |
+| At the limit, `history_size` stops growing while output continues | Row anchoring stalls |
+
+---
+
+## Environment
+
+| Behaviour | Consequence |
+|---|---|
+| The server keeps the environment of the client that started it; a later `FOO=b tmux new-session ...` still runs the command with the first `FOO` | A later caller's environment does not reach its program |
+| `new-session -e VAR=value` sets a variable for that session | Works, but puts the value on the tmux command line, where a trailing `;` splits it |
+| A trailing `;` on a command argument to `new-session` splits the tmux command line, and the words after it run as a new tmux command | User text must never reach tmux's argv |
+| Inside the pane, `TMUX` names the private server's socket | A bare `tmux wait-for -S "$DRIVE_SESSION-done"` from the program reaches the driver's server |
+
+`drive start` therefore writes a launch file (`STATE/run`) that exports the caller's environment and `exec`s the command, and tmux runs only `/bin/bash STATE/run`.
