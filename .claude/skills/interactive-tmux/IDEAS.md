@@ -17,15 +17,17 @@ here is ordered by priority.
   reads against a detached session nobody is attached to — had no home. The
   `tmux` skill at ~/.claude/skills/tmux holds the `drive` script, with start,
   type, key, screen, wait and stop on a private `tmux -L drive` server, plus a
-  scrut suite and a short tmux-for-scripting reference. interactive-tmux
+  scrut suite, a short tmux-for-scripting reference and a craboodle scenario
+  (run unsandboxed, since the sandbox denies PTYs and tmux's socket) in which
+  an agent drives an arrow-key wizard to its result. interactive-tmux
   depends on it in prose only: its runtime scripts do not change, and its own
   test suite needs no driver. Still to do:
   - Move the genuinely shared lifecycle code (unique ids, pointer files, pane
     liveness, wait-for signalling, kill-before-cleanup — about thirty lines of
     session-lib.sh) into the tmux skill. Nothing blocks it.
-  - craboodle evals for the tmux skill, which skillcraft wants before a skill
-    counts as created. craboodle's sandbox denies PTYs and tmux's socket, so
-    its scenarios run with the sandbox disabled, decided per scenario.
+  - A second craboodle scenario: a program that signals a channel when its
+    work ends, with output too quiet for silence detection, checking that the
+    agent waits with `--channel`.
 
   The dependency graph stays acyclic (advanced-ask depends on
   interactive-tmux, which depends on tmux), and advanced-ask's hard-coded path
