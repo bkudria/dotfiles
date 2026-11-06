@@ -102,8 +102,9 @@ help_wait() {
   drive wait NAME [--channel C]... [--stable MS] [--timeout S]
     Block until the first of, checked in this order:
       a channel   the program ran: echo >> "\$DRIVE_CHANNELS/C"
-                  prints C, exit 0. Signals sent before wait started count;
-                  every signal sent by the time wait returns is used up.
+                  prints C, exit 0. Signals sent before wait started count.
+                  Returning on a channel uses up every signal sent so far on the
+                  channels this wait was given, and on no other channel.
       an exit     the program ended: prints its status or signal:NAME, exit 3
       stable      the visible pane did not change for MS milliseconds:
                   prints "stable", exit 0
@@ -112,8 +113,9 @@ help_wait() {
     count unless --stable is given.
     --channel C  letters, digits, '_' and '-', up to 64, not starting with '-'.
                  Repeat to wait on several.
-    type and key first use up every signal already sent, so the next wait sees only
-    answers to the new input.
+    A return on an exit, stable or timeout uses up nothing. type and key first use up
+    every signal already sent on every channel, so the next wait sees only answers to
+    the new input.
     Stable measures output, not state: a long silent computation reads as stable, and
     so does a slow program right after type or key, before it has reacted.
 EOF
@@ -512,12 +514,15 @@ signal_count() {
   echo $((n))
 }
 
-# absorb_signals NAME: mark every signal sent so far on NAME's channels as seen, so only later ones
-# can end a wait.
+# absorb_signals NAME [CHANNEL...]: mark every signal sent so far on the CHANNELs, or on all of NAME's
+# channels, as seen, so only later ones can end a wait.
 absorb_signals() {
   local dir file
   dir=$(state_dir "$1")
-  for file in "$dir/channels"/*; do
+  shift
+  [ $# -gt 0 ] || set -- "$dir/channels"/*
+  for file in "$@"; do
+    file=$dir/channels/${file##*/}
     [ -f "$file" ] || continue
     signal_count "$file" > "$dir/consumed/${file##*/}"
   done
@@ -538,9 +543,10 @@ find_signal() {
   done
 }
 
+# exit_if_fired NAME CHANNEL...
 exit_if_fired() {
   [ -n "$FIRED" ] || return 0
-  absorb_signals "$1"
+  absorb_signals "$@"
   echo "$FIRED"
   exit 0
 }
@@ -582,14 +588,14 @@ cmd_wait() {
   deadline=$(( $(now_ms) + $(perl -e 'printf "%d", $ARGV[0] * 1000' "$timeout") ))
   while :; do
     find_signal "$name" ${channels[@]+"${channels[@]}"}
-    exit_if_fired "$name"
+    exit_if_fired "$name" "${channels[@]}"
     probe=$(tm capture-pane -p -t "=$name:" \; \
       display -p -t "=$name:" '#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}' 2>/dev/null) || die "no session '$name'"
     now=$(now_ms)
     IFS=: read -r dead status signal <<< "${probe##*$'\n'}"
     if [ "$dead" = 1 ]; then
       find_signal "$name" ${channels[@]+"${channels[@]}"}
-      exit_if_fired "$name"
+      exit_if_fired "$name" "${channels[@]}"
       if [ -n "$status" ]; then echo "$status"; else echo "signal:$signal"; fi
       exit 3
     fi

@@ -134,6 +134,33 @@ done
 exit=124
 ```
 
+## A wait uses up signals only on the channels it waited for
+
+A program that signals `progress` and then `done` before anyone waits keeps `done` for the wait that asks for it.
+
+```scrut
+$ run only sh -c 'echo >> "$DRIVE_CHANNELS/b"; echo >> "$DRIVE_CHANNELS/a"; echo signalled; sleep 30' && until_screen only signalled && within 20 $DRIVE wait only --channel a --timeout 5 && within 20 $DRIVE wait only --channel b --timeout 1
+a
+b
+```
+
+Returning on one of several channels uses up all of them.
+
+```scrut
+$ echo >> "$STATE_ROOT/only/channels/a" && echo >> "$STATE_ROOT/only/channels/b" && within 20 $DRIVE wait only --channel a --channel b --timeout 5 && within 20 $DRIVE wait only --channel b --timeout 0.3; echo "exit=$?"
+a
+exit=124
+```
+
+A wait that ends stable or timed out uses up nothing.
+
+```scrut
+$ echo >> "$STATE_ROOT/only/channels/c" && within 20 $DRIVE wait only --stable 200 --timeout 5 && { within 20 $DRIVE wait only --channel x --timeout 0.3; echo "exit=$?"; } && within 20 $DRIVE wait only --channel c --timeout 1
+stable
+exit=124
+c
+```
+
 ## With channels, a quiet screen is not enough unless --stable is given
 
 ```scrut

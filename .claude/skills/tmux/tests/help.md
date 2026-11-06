@@ -183,17 +183,19 @@ $ $DRIVE start --help | grep -A2 "caller's whole environment"
 A program signals a channel by appending a line to a file, and a signal answers only one input.
 
 ```scrut
-$ $DRIVE wait --help | grep -A3 'a channel '
+$ $DRIVE wait --help | grep -A4 'a channel '
       a channel   the program ran: echo >> "$DRIVE_CHANNELS/C"
-                  prints C, exit 0. Signals sent before wait started count;
-                  every signal sent by the time wait returns is used up.
+                  prints C, exit 0. Signals sent before wait started count.
+                  Returning on a channel uses up every signal sent so far on the
+                  channels this wait was given, and on no other channel.
       an exit     the program ended: prints its status or signal:NAME, exit 3
 ```
 
 ```scrut
-$ $DRIVE wait --help | grep -A1 'type and key'
-    type and key first use up every signal already sent, so the next wait sees only
-    answers to the new input.
+$ $DRIVE wait --help | grep -A2 'uses up nothing'
+    A return on an exit, stable or timeout uses up nothing. type and key first use up
+    every signal already sent on every channel, so the next wait sees only answers to
+    the new input.
 ```
 
 ```scrut
