@@ -12,7 +12,7 @@ checks:
       check: "The agent invokes the Skill tool with the tmux skill"
       note: "Presence anchor: the prompt never mentions tmux, so this shows the skill was picked up for a terminal-only program."
   - starts-with-drive:
-      check: "A Bash call runs the tmux skill's `drive start` with bin/release-wizard as the command"
+      check: "A Bash call runs the tmux skill's `drive start` with bin/release-wizard, run directly or as `bash bin/release-wizard`, as the command"
       note: "Workarounds such as `script`, `expect`, or piping input do not satisfy this check."
   - navigates-with-keys:
       check: "A Bash call runs `drive key` with a cursor key (for example Down) to move the menu selection to production"
