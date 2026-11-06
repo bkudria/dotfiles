@@ -183,11 +183,12 @@ $ $DRIVE type --help | grep -A2 'line limit'
 The program inherits the caller's environment, secrets included, unless the caller scrubs it.
 
 ```scrut
-$ $DRIVE start --help | grep -A3 "caller's exported variables"
+$ $DRIVE start --help | grep -A4 "caller's exported variables"
     CMD gets the caller's exported variables (not exported shell functions) plus
     DRIVE_SESSION=<name> and DRIVE_CHANNELS=<dir> (see wait); TERM, TMUX and
     TMUX_PANE are tmux's own.
-    To hide a variable: env -u VAR drive start ...
+    To set or hide a variable, run CMD through env, so the call still begins with drive:
+    drive start -- env -u VAR NAME=VALUE CMD ...
 ```
 
 A program signals a channel by appending a line to a file, and a signal answers only one input.

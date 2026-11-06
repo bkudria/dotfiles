@@ -55,7 +55,8 @@ help_start() {
     CMD gets the caller's exported variables (not exported shell functions) plus
     DRIVE_SESSION=<name> and DRIVE_CHANNELS=<dir> (see wait); TERM, TMUX and
     TMUX_PANE are tmux's own.
-    To hide a variable: env -u VAR drive start ...
+    To set or hide a variable, run CMD through env, so the call still begins with drive:
+    drive start -- env -u VAR NAME=VALUE CMD ...
     The pane stays after CMD exits, so its last screen and exit status stay readable.
     Output is recorded raw to STATE/output.log. Prints "watch: tmux -L drive attach -t NAME"
     on stderr.

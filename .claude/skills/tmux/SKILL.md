@@ -40,7 +40,7 @@ ${CLAUDE_SKILL_DIR}/scripts/drive --help
 
 ## Example
 
-Begin every command with `drive`'s full path, as written here, so each call matches the skill's `allowed-tools` rule; a path held in a shell variable does not match. Name the session with `--name`, so no command has to capture the generated name. Other agents may be driving programs on the same server, so make the name specific, such as the task plus a few random characters; a name already in use fails. Chain the commands that follow `start` in the same call with `&&`, so none of them reaches another caller's session when `start` fails.
+Write `drive`'s full path, as shown here, at the start of every command, even though it repeats: the skill's `allowed-tools` rule matches only commands that begin with it, and any other form stops to ask the user's permission. That rules out holding the path in a variable (`D=...; $D start`) and putting `cd`, `export` or `NAME=value` in front of it. To set or hide the program's variables, run it through `env` after `--`: `start --name x -- env NAME=value prog`. Name the session with `--name`, so no command has to capture the generated name. Other agents may be driving programs on the same server, so make the name specific, such as the task plus a few random characters; a name already in use fails. Chain the commands that follow `start` in the same call with `&&`, so none of them reaches another caller's session when `start` fails.
 
 ```bash
 ${CLAUDE_SKILL_DIR}/scripts/drive start --name release-q7x -- bin/release-wizard &&

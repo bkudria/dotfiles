@@ -152,6 +152,19 @@ FOO=[unset]
 clean
 ```
 
+## env inside the command sets and hides the program's variables
+
+A caller whose own call must begin with drive passes `env` as the command: here `FOO` is hidden and `BAR` set although the caller exports `FOO` and not `BAR`.
+
+```scrut
+$ (export TMUX_TMPDIR="$TMPDIR/envcmd"; STATE_ROOT="$TMUX_TMPDIR/drive-$UID"; mkdir -p "$TMUX_TMPDIR"
+>  FOO=a within 10 $DRIVE start --name env-cmd -- env -u FOO BAR=b sh -c 'echo "FOO=[${FOO-unset}] BAR=[${BAR-unset}]"; sleep 30' 2>/dev/null >/dev/null
+>  until_screen env-cmd 'FOO=' && drv capture-pane -p -t =env-cmd: | grep FOO=
+>  within 10 $DRIVE stop env-cmd; leftovers)
+FOO=[unset] BAR=[b]
+clean
+```
+
 ## A shell startup file or trace option of the caller who started the server reaches no later session
 
 The server's environment comes from whoever started it and is visible to every later session, and would make bash run that caller's `BASH_ENV` and trace every later launch, printing its exported secrets.
