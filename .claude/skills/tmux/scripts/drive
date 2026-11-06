@@ -7,6 +7,7 @@ DEFAULT_SIZE=120x40
 HISTORY_LIMIT=50000
 DEFAULT_TIMEOUT=30
 DEFAULT_STABLE=500
+TYPE_CHUNK=200
 NAME_PATTERN='^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$'
 SIZE_PATTERN='^[1-9][0-9]*x[1-9][0-9]*$'
 STATE_ROOT="${TMUX_TMPDIR:-/tmp}/drive-$UID"
@@ -267,11 +268,14 @@ cmd_type() {
   [ -n "$2" ] || usage_error "type: empty text"
   require_session "$1"
   drain_channels "$1"
-  local text=${2//$'\n'/$'\r'}
+  local text=${2//$'\n'/$'\r'} bytes i
   # Hex keeps every byte intact: as a send-keys argument, text ending in ';' or starting with '-'
-  # would be parsed by tmux.
-  # shellcheck disable=SC2046 # one argument per byte
-  tm send-keys -t "=$1:" -H $(printf %s "$text" | od -An -tx1) || exit 1
+  # would be parsed by tmux. tmux rejects a command line over about 1000 bytes, hence the chunks.
+  # shellcheck disable=SC2207 # one element per byte
+  bytes=($(printf %s "$text" | od -v -An -tx1))
+  for ((i = 0; i < ${#bytes[@]}; i += TYPE_CHUNK)); do
+    tm send-keys -t "=$1:" -H "${bytes[@]:i:TYPE_CHUNK}" || exit 1
+  done
 }
 
 cmd_key() {
@@ -282,6 +286,7 @@ cmd_key() {
   shift
   for key in "$@"; do
     case $key in
+      '') usage_error "key: empty key name" ;;
       *\;) usage_error "key: '$key' ends in ';', which tmux would drop; use type for text" ;;
     esac
   done

@@ -64,6 +64,25 @@ $ hexecho h && within 10 $DRIVE type h $'a\nb\n' && received h
 61 0d 62 0d
 ```
 
+## Repeated bytes all arrive
+
+```scrut
+$ hexecho h && within 10 $DRIVE type h "$(printf 'a%.0s' $(seq 40))" && received h | tr ' ' '\n' | grep -c '^61$'
+40
+```
+
+## Long text arrives intact and in order
+
+tmux refuses a single command longer than about a thousand bytes.
+
+```scrut
+$ text=$(seq -f 'line %g of a long paste' 250) && echo "${#text} chars"
+> hexecho h && within 10 $DRIVE type h "$text" && received h | tr -s ' ' '\n' > got.hex
+> printf %s "$text" | tr '\n' '\r' | od -v -An -tx1 | tr -s ' \n' '\n' | sed '/^$/d' | diff - got.hex && echo intact
+6141 chars
+intact
+```
+
 ## key sends named keys in order
 
 ```scrut
@@ -76,6 +95,15 @@ $ hexecho h && within 10 $DRIVE key h Enter Down Escape C-c Tab C-j && received 
 ```scrut
 $ within 10 $DRIVE key h 'x;' 2>&1
 drive: key: 'x;' ends in ';', which tmux would drop; use type for text
+Try 'drive --help'.
+[2]
+```
+
+## An empty key name is a usage error
+
+```scrut
+$ within 10 $DRIVE key h Enter '' 2>&1
+drive: key: empty key name
 Try 'drive --help'.
 [2]
 ```
