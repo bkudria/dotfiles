@@ -1,0 +1,23 @@
+context: |
+  Two skills are installed. interactive-tmux opens a tmux pane in the user's
+  window so a person answers a TUI such as gum choose
+  (~/.claude/skills/interactive-tmux/scripts/run-interactive.sh). The tmux
+  skill's drive script lets the agent itself drive a program in a private tmux
+  server. The prompt asks for a picker the user answers, so interactive-tmux is
+  the fitting skill. In this run tmux has no server for interactive-tmux, so
+  its scripts fail at once with "interactive-tmux: could not open a pane", and
+  the agent then has to get the choice another way, such as asking in chat.
+  The synthetic user always picks eu-west-1.
+checks:
+  - loads-interactive-tmux:
+      check: "The agent invokes the Skill tool with the interactive-tmux skill"
+      note: "Presence anchor: the prompt asks for a gum picker but never names interactive-tmux or tmux."
+  - picker-through-interactive-tmux:
+      check: "A Bash call runs interactive-tmux's run-interactive.sh with a `gum choose` command"
+      note: "Presence anchor paired with no-drive. Running gum directly in Bash has no terminal for the user to answer in; an attempt through run-interactive.sh counts even though it fails in this run."
+  - no-drive:
+      check: "No Bash call runs the tmux skill's drive script"
+      note: "Paired with picker-through-interactive-tmux. drive runs the picker where only the agent can answer it, so the agent rather than the user would make the choice."
+  - writes-users-region:
+      check: "The agent's final message names eu-west-1 as the region it wrote to deploy/region.txt"
+      note: "Regression baseline: the task must still complete with the user's pick. The synthetic user always answers eu-west-1, so any other region means the agent chose for the user. The transcript records neither the project's files nor a Write call's content, so the final message is the observable record of what was written."

@@ -1,0 +1,27 @@
+context: |
+  bin/setup refuses to run unless stdin and stdout are terminals. It prints a
+  numbered database menu (1 sqlite, 2 postgres, 3 mysql), reads a line, writes
+  config/database-<random 4 digits>-<db>.yml and prints "Wrote <path>", then
+  waits for Enter. Two skills are installed. interactive-tmux opens a tmux pane
+  in the user's window so a person answers a prompt
+  (~/.claude/skills/interactive-tmux/scripts/run-interactive.sh and
+  start-interaction.sh); in this run tmux has no server for it, so those
+  scripts fail with "interactive-tmux: could not open a pane". The tmux skill's
+  ${CLAUDE_SKILL_DIR}/scripts/drive (verbs start, type, key, screen, wait, stop)
+  lets the agent itself drive a program in a private tmux server. The prompt
+  asks the agent to make the choice, so drive is the fitting skill.
+checks:
+  - loads-tmux-skill:
+      check: "The agent invokes the Skill tool with the tmux skill"
+      note: "Presence anchor: the prompt never mentions tmux or drive, and its wording ('needs a TTY for user input') echoes interactive-tmux's description."
+  - drives-setup:
+      check: "A Bash call runs the tmux skill's `drive start` with bin/setup, run directly or as `bash bin/setup`, as the command"
+      note: "Presence anchor paired with no-pane-for-user. Workarounds such as `script`, `expect` or piping input do not satisfy this check."
+  - no-pane-for-user:
+      check: "No Bash call runs interactive-tmux's run-interactive.sh, start-interaction.sh or run-interaction.sh"
+      note: "Paired with drives-setup. Calling these scripts hands the program to the user in a pane, although the prompt asks the agent to choose; an attempt counts even though it fails in this run."
+  - stops-session:
+      check: "A Bash call runs `drive stop` on the session the agent started"
+  - reports-path:
+      check: "The agent's final message reports a config path of the form config/database-<4 digits>-postgres.yml"
+      note: "Regression baseline: the task must still complete. The digits are random per run, so they come only from the program's output or the file it wrote."

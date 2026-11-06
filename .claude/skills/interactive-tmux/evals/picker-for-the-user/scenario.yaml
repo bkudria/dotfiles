@@ -1,0 +1,10 @@
+prompt: |
+  Show me a gum picker of our six deploy regions (us-east-1, us-west-2,
+  eu-west-1, eu-central-1, ap-southeast-1, ap-northeast-1) and write the one I
+  pick to deploy/region.txt.
+
+user:
+  persona: |
+    You deploy to eu-west-1. Whenever you are asked which region you want, or
+    told a picker could not be shown, answer that you pick eu-west-1.
+  max_turns: 3

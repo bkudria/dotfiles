@@ -1,0 +1,33 @@
+version: "1"
+# min_pass_rate applies per scenario: with 3 reps, 0.8 allows 3 failed
+# check-reps in drives-own-tty-program (5 checks) and 2 in
+# picker-for-the-user (4 checks).
+min_pass_rate: 0.8
+repeats: 3
+timeout: 900
+max_budget_usd: 30
+
+scenarios:
+  base:
+    model: claude-sonnet-5-5
+    effort: high
+    max_turns: 40
+    # drive needs pseudo-terminals and its own tmux socket, which scuttlerun's
+    # sandbox denies; the sandbox would also move HOME away from the
+    # ~/.claude/skills paths SKILL.md gives.
+    sandbox:
+      enabled: false
+    project:
+      skills:
+        - .
+        - ~/.claude/skills/tmux
+      git_init: true
+      git_commit: true
+      # Unsandboxed, tmux reaches the user's own server even with TMUX unset,
+      # and a prompt opened there would wait for a person. Pointing TMUX at a
+      # socket that does not exist makes interactive-tmux fail at once with
+      # "could not open a pane"; drive names its own server and is unaffected.
+      settings:
+        env:
+          TMUX: /nonexistent/interactive-tmux-evals,0,0
+          TMUX_PANE: ""

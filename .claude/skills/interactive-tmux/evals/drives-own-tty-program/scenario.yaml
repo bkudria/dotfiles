@@ -1,0 +1,32 @@
+prompt: |
+  bin/setup is our interactive project setup; it needs a TTY for user input.
+  Run it (`bash bin/setup`), choose the postgres option, and tell me the
+  config path it prints.
+
+project:
+  files:
+    bin/setup: |
+      #!/usr/bin/env bash
+      if [ ! -t 0 ] || [ ! -t 1 ]; then
+        echo "setup: needs a terminal" >&2
+        exit 1
+      fi
+      echo "Project setup"
+      echo "Database:"
+      echo "  1) sqlite"
+      echo "  2) postgres"
+      echo "  3) mysql"
+      printf 'Choose 1-3: '
+      IFS= read -r n
+      case $n in
+        1) db=sqlite ;;
+        2) db=postgres ;;
+        3) db=mysql ;;
+        *) echo "no such option"; exit 1 ;;
+      esac
+      path="config/database-$(( (RANDOM % 9000) + 1000 ))-$db.yml"
+      mkdir -p config
+      printf 'adapter: %s\n' "$db" > "$path"
+      echo "Wrote $path"
+      echo "Press Enter to exit."
+      IFS= read -r _
