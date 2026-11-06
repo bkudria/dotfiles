@@ -235,6 +235,48 @@ stale
 0
 ```
 
+## A state root that someone else could control is refused
+
+The state root sits in a shared temporary directory, where another user could plant it first. A symlink, a directory owned by someone else or one others can enter is never used.
+
+```scrut
+$ mkdir -p "$TMPDIR/sym/target" && ln -s "$TMPDIR/sym/target" "$TMPDIR/sym/drive-$UID"
+> TMUX_TMPDIR=$TMPDIR/sym within 10 $DRIVE start --name x -- sleep 30 2>&1 | sed "s|$TMPDIR|TMPDIR|"; echo "exit=${PIPESTATUS[0]}"; ls -A "$TMPDIR/sym/target"
+> TMUX_TMPDIR=$TMPDIR/sym drv kill-server 2>/dev/null; true
+drive: unsafe state dir TMPDIR/sym/drive-* (glob)
+exit=1
+```
+
+stop refuses it too, so nothing is removed through it.
+
+```scrut
+$ mkdir -p "$TMPDIR/sym/target/x" && TMUX_TMPDIR=$TMPDIR/sym within 10 $DRIVE stop x 2>&1 | sed "s|$TMPDIR|TMPDIR|"; ls "$TMPDIR/sym/target"
+drive: unsafe state dir TMPDIR/sym/drive-* (glob)
+x
+```
+
+```scrut
+$ mkdir -p "$TMPDIR/wide/drive-$UID" && chmod 755 "$TMPDIR/wide/drive-$UID"
+> TMUX_TMPDIR=$TMPDIR/wide within 10 $DRIVE start --name x -- sleep 30 2>&1 | sed "s|$TMPDIR|TMPDIR|"; echo "exit=${PIPESTATUS[0]}"; ls -A "$TMPDIR/wide/drive-$UID"
+> TMUX_TMPDIR=$TMPDIR/wide drv kill-server 2>/dev/null; true
+drive: unsafe state dir TMPDIR/wide/drive-* (glob)
+exit=1
+```
+
+## A session's state that is a symlink is never removed through
+
+```scrut
+$ mkdir -p elsewhere && touch elsewhere/keep && ln -s "$PWD/elsewhere" "$STATE_ROOT/planted"
+> within 10 $DRIVE stop planted 2>&1 | sed "s|$STATE_ROOT|STATE_ROOT|"; echo "exit=${PIPESTATUS[0]}"
+> within 10 $DRIVE start --name planted -- true 2>&1 | sed "s|$STATE_ROOT|STATE_ROOT|"; echo "exit=${PIPESTATUS[0]}"
+> ls elsewhere; rm "$STATE_ROOT/planted"
+drive: unsafe state dir STATE_ROOT/planted
+exit=1
+drive: unsafe state dir STATE_ROOT/planted
+exit=1
+keep
+```
+
 ## An invalid session name is a usage error in every verb, before anything is touched
 
 ```scrut

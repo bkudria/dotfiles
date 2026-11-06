@@ -202,6 +202,15 @@ $ $DRIVE wait --help | grep -A1 -- '--channel C '
                  Repeat to wait on several.
 ```
 
+## The help says when the state root is refused
+
+```scrut
+$ $DRIVE --help | grep -A2 '^State:'
+State: ${TMUX_TMPDIR:-/tmp}/drive-$UID/NAME/, removed by stop. drive refuses a state root
+that is a symlink, is not the caller's, or has a mode other than 700, since another
+user could have planted it there.
+```
+
 ## No server was started
 
 ```scrut

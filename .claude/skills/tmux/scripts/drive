@@ -114,7 +114,9 @@ EOF
 
 help_outro() {
   cat <<'EOF'
-State: ${TMUX_TMPDIR:-/tmp}/drive-$UID/NAME/, removed by stop.
+State: ${TMUX_TMPDIR:-/tmp}/drive-$UID/NAME/, removed by stop. drive refuses a state root
+that is a symlink, is not the caller's, or has a mode other than 700, since another
+user could have planted it there.
 
 Exit status:
   0    success; for wait, a channel was signalled or the screen was stable
@@ -166,6 +168,27 @@ check_name() {
 
 state_dir() { echo "$STATE_ROOT/$1"; }
 
+# The state root lives in a shared temporary directory, where another user could plant a symlink or
+# a directory of their own under its name before drive first runs.
+owned_dir() { [ ! -L "$1" ] && [ -d "$1" ] && [ -O "$1" ]; }
+private_mode() { [ "$(perl -e 'printf "%o", (lstat shift)[2] & 07777' "$1")" = 700 ]; }
+
+check_state_root() {
+  [ -e "$STATE_ROOT" ] || [ -L "$STATE_ROOT" ] || return 0
+  { owned_dir "$STATE_ROOT" && private_mode "$STATE_ROOT"; } || die "unsafe state dir $STATE_ROOT"
+}
+
+create_state_root() {
+  mkdir -m 700 "$STATE_ROOT" 2>/dev/null || check_state_root
+  [ -d "$STATE_ROOT" ] || die "cannot create $STATE_ROOT"
+}
+
+remove_state() {
+  [ -e "$1" ] || [ -L "$1" ] || return 0
+  owned_dir "$1" || die "unsafe state dir $1"
+  rm -rf "$1"
+}
+
 generated_name() { echo "drive-$(date +%s)-$$-$RANDOM"; }
 
 # claim_state NAME: create NAME's state directory, which is what reserves the name. Fails (status 1)
@@ -173,11 +196,11 @@ generated_name() { echo "drive-$(date +%s)-$$-$RANDOM"; }
 claim_state() {
   local dir
   dir=$(state_dir "$1")
-  { mkdir -p "$STATE_ROOT" && chmod 700 "$STATE_ROOT"; } || die "cannot create $STATE_ROOT"
+  create_state_root
   for _ in 1 2 3; do
     mkdir -m 700 "$dir" 2>/dev/null && return 0
     session_exists "$1" && return 1
-    rm -rf "$dir"
+    remove_state "$dir"
   done
   die "cannot create $dir"
 }
@@ -265,7 +288,7 @@ launch() {
       pipe-pane -o -t "=$name:" "cat >> $(shell_quote "$dir/output.log")" 2>&1); then
     return 0
   fi
-  rm -rf "$dir"
+  remove_state "$dir"
   session_exists "$name" && return 1
   die "tmux: $err"
 }
@@ -495,10 +518,11 @@ cmd_stop() {
   [ $# -ge 1 ] || usage_error "stop: missing session name"
   [ $# -le 1 ] || usage_error "stop: too many arguments"
   check_name "$1"
+  check_state_root
   if session_exists "$1"; then
     tm kill-session -t "=$1" 2>/dev/null
   fi
-  rm -rf "$(state_dir "$1")"
+  remove_state "$(state_dir "$1")"
 }
 
 main() {
