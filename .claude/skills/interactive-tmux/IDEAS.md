@@ -60,8 +60,9 @@ here is ordered by priority.
   before the final repaint. Silence reads a repainting prompt as busy, so
   measure the idle prompt's repaint rate before trusting a `--stable`
   threshold. The UserPromptSubmit hook's prompt, not the screen, confirms
-  what was typed. Scrubbing the environment for a nested Claude Code (`env -u
-  ... drive start`) also belongs to the fixture.
+  what was typed. Scrubbing the environment for a nested Claude Code (`drive start --
+  env -u ...`, which keeps the call matching the tmux skill's `allowed-tools`
+  rule) also belongs to the fixture.
 - **Session names agents make up collide.** Every caller shares one
   `-L drive` server, and SKILL.md asks for a specific name with a few random
   characters. In eval runs agents picked suffixes such as k4z, k4q and k4x,
@@ -71,9 +72,5 @@ here is ordered by priority.
   add the random part would end clashes, but like generated names it means
   later commands must use the name `start` prints, so one-call
   `start && wait && screen` chains would have to capture it first.
-- **Agents hold drive's path in a variable.** Every eval rep wrote
-  `D=<path>; $D start ...` although SKILL.md says a path in a variable does
-  not match the skill's `allowed-tools` rule. Evals run with permissions
-  bypassed, so they cannot see the prompt a real session would show.
 - **A composed `step` verb** (type, wait, screen) is a fixture helper, not a
   tmux primitive.
