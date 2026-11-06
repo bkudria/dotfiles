@@ -67,10 +67,10 @@ here is ordered by priority.
   characters. In eval runs agents picked suffixes such as k4z, k4q and k4x,
   reused k4z across scenarios, and once copied the example name verbatim.
   `start` refuses a taken name, so a clash costs a retry, not a wrong session,
-  as long as the commands after `start` are chained with `&&`. A fix would
-  let drive add the random part, for example a name ending in `-` getting a
-  generated suffix that `start` prints, without breaking one-call
-  `start && wait && screen` chains.
+  as long as the commands after `start` are chained with `&&`. Letting drive
+  add the random part would end clashes, but like generated names it means
+  later commands must use the name `start` prints, so one-call
+  `start && wait && screen` chains would have to capture it first.
 - **Agents hold drive's path in a variable.** Every eval rep wrote
   `D=<path>; $D start ...` although SKILL.md says a path in a variable does
   not match the skill's `allowed-tools` rule. Evals run with permissions
