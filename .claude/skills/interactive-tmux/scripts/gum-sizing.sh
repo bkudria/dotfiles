@@ -7,11 +7,12 @@
 #   source "$(dirname "${BASH_SOURCE[0]}")/gum-sizing.sh"
 #   if calculate_gum_sizing "$@"; then
 #       echo "pane_lines=$pane_lines"
+#       fit_gum_height "$rows_the_pane_got"
 #       [[ -n "$gum_height" ]] && echo "gum_height=$gum_height"
 #   fi
 
-# Calculate pane sizing for any gum subcommand.
-# Sets: pane_lines (always), gum_item_count + gum_height (choose/filter only)
+# Calculate the pane height wanted by any gum subcommand.
+# Sets: pane_lines (always), gum_item_count + gum_visual_lines (choose/filter only)
 # Returns 0 if recognized gum subcommand, 1 otherwise.
 calculate_gum_sizing() {
     local args=("$@")
@@ -27,6 +28,7 @@ calculate_gum_sizing() {
     # Reset outputs
     gum_height=""
     gum_item_count=0
+    gum_visual_lines=0
 
     case "$subcmd" in
         choose|filter)
@@ -133,33 +135,35 @@ _calculate_choose_filter_sizing() {
     local padding=6
     local desired=$((visual_lines + padding))
 
-    local min_lines=5
     local max_lines=$((window_height * 80 / 100))
-
-    # Clamp
-    if [[ $desired -lt $min_lines ]]; then
-        pane_lines=$min_lines
-    elif [[ $desired -gt $max_lines ]]; then
+    pane_lines=$desired
+    if [[ $pane_lines -gt $max_lines ]]; then
         pane_lines=$max_lines
-    else
-        pane_lines=$desired
     fi
+
+    gum_visual_lines=$visual_lines
+    return 0
+}
+
+# Set gum_height for a choose/filter pane that got <rows> rows, which can
+# differ from pane_lines: a pane beside the caller is as tall as the caller's
+# row. Leaves gum_height empty for other subcommands.
+# Args: <rows>
+fit_gum_height() {
+    local rows="$1" padding=6
+    gum_height=""
+    [[ $gum_item_count -gt 0 ]] || return 0
 
     # gum --height = number of visible ITEMS (not terminal lines).
     # Convert available terminal lines to item count based on lines-per-item.
-    local available_lines=$((pane_lines - padding))
-    if [[ $visual_lines -gt 0 && $visual_lines -gt $item_count ]]; then
-        # Multi-line items: scale down to number of items that fit
-        gum_height=$((available_lines * item_count / visual_lines))
-    else
-        # Single-line items: 1 item = 1 line
-        gum_height=$available_lines
+    local available_lines=$((rows - padding))
+    gum_height=$((available_lines * gum_item_count / gum_visual_lines))
+    if [[ $gum_height -gt $gum_item_count ]]; then
+        gum_height=$gum_item_count
     fi
     if [[ $gum_height -lt 1 ]]; then
         gum_height=1
     fi
-
-    return 0
 }
 
 # Build a new argument list with --height injected after "gum choose/filter".

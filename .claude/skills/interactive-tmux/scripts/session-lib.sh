@@ -67,6 +67,7 @@ create_session() {
     local dir
     dir=$(mktemp -d)
     echo "$dir" > "/tmp/$id.dir"
+    save_layout "$dir"
 
     # Create command FIFO
     mkfifo "$dir/cmd_fifo"
@@ -153,6 +154,7 @@ destroy_session() {
         pane_id=$(cat "$dir/pane_id")
         tmux kill-pane -t "$pane_id" 2>/dev/null || true
     fi
+    restore_layout "$dir"
 
     # Clean up
     rm -f "/tmp/$id.dir"
@@ -187,6 +189,30 @@ session_alive() {
     dir=$(cat "/tmp/$id.dir")
     [[ -d "$dir" ]] && runner_alive "$dir" &&
         tmux list-panes -t "$(cat "$dir/pane_id")" &>/dev/null
+}
+
+# Record the window the session's pane will split, its layout and its panes,
+# so the rows the pane borrows from other panes can be given back.
+# Args: <dir>
+save_layout() {
+    local dir="$1" window
+    window=$(tmux display-message -p '#{window_id}' 2>/dev/null) || return 0
+    {
+        echo "$window"
+        tmux display-message -p -t "$window" '#{window_layout}'
+        tmux list-panes -t "$window" -F '#{pane_id}' | xargs
+    } > "$dir/layout" 2>/dev/null
+}
+
+# Put back the layout save_layout recorded. A window whose panes have changed
+# since is left as it is, because tmux would apply the old layout to whichever
+# panes now hold those positions.
+# Args: <dir>
+restore_layout() {
+    local dir="$1" window layout panes
+    { read -r window && read -r layout && read -r panes; } < "$dir/layout" 2>/dev/null || return 0
+    [[ "$(tmux list-panes -t "$window" -F '#{pane_id}' 2>/dev/null | xargs)" == "$panes" ]] || return 0
+    tmux select-layout -t "$window" "$layout" 2>/dev/null || true
 }
 
 # Succeeds when <dir>'s runner is still running. Matching the command line

@@ -10,8 +10,9 @@
 #   - Landscape (wide): horizontal split (side by side), 50% width
 #   - Portrait (tall): vertical split (stacked), dynamic height
 #
-# For gum choose/filter commands, automatically sizes the pane and sets
-# --height to match the number of options (clamped to 20%-80% of window).
+# For gum commands, grows the pane toward the height the command wants (at
+# most 80% of the window), borrowing rows from other panes until the pane
+# closes. gum choose/filter also get --height for the rows the pane got.
 #
 # Outputs the command's stdout and exits with the command's exit code.
 
@@ -33,6 +34,7 @@ if [[ "${INTERACTIVE_TMUX_PANE:-}" == "1" ]]; then
     if calculate_gum_sizing "$@"; then
         # Resize the current pane to fit
         tmux resize-pane -y "$pane_lines" 2>/dev/null || true
+        fit_gum_height "$(tmux display-message -p '#{pane_height}' 2>/dev/null || echo "$pane_lines")"
         # Inject --height for choose/filter commands
         if [[ -n "${gum_height:-}" ]]; then
             inject_gum_height "$gum_height" "$@"

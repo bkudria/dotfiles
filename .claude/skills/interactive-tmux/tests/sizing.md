@@ -72,7 +72,7 @@ size=60x10 panes=2
 
 ## Tall lists are clamped to 80% of the window
 
-Thirty options would want 36 rows; the cap in a 40-row window is 32. The algorithm also has a 5-row floor, but it can never apply: a single option already needs 7 rows.
+Thirty options would want 36 rows; the cap in a 40-row window is 32.
 
 ```scrut
 $ one_off clamp 60 40 gum choose $(seq 1 30)
@@ -121,10 +121,10 @@ size=60x15 panes=2
 
 ## The split direction follows the window's shape
 
-The caller's pane, here the whole window, is portrait when it is at most twice as wide as it is tall; the new pane is then stacked below the caller's (left edge at 0, pushed down from the top) and gets the computed height. A wider pane is split side by side (top edge at 0, pushed right), and the new pane takes half the width. There the computed height does not apply: no size is passed to the split, and the resize that follows cannot change the height of a side-by-side pane, so the pane spans the window's full height; `--height` is still injected.
+The caller's pane, here the whole window, is portrait when it is at most twice as wide as it is tall; the new pane is then stacked below the caller's (left edge at 0, pushed down from the top) and gets the computed height. A wider pane is split side by side (top edge at 0, pushed right), and the new pane takes half the width. A side-by-side pane is as tall as the caller's row, here the whole window, so `--height` is computed from the rows the pane got rather than the rows the options wanted, and never exceeds the number of options.
 
 ```scrut
-$ one_off wide 100 30 gum choose a b c && one_off tall 60 40 gum choose a b c
+$ one_off wide 100 30 gum choose a b c && one_off tall 60 40 gum choose a b c && one_off widelong 100 30 gum choose $(seq 1 30)
 ```
 
 Landscape: the pane sits to the right of the caller's, is as tall as the window and half as wide.
@@ -143,4 +143,57 @@ Portrait: the pane sits below the caller's and has the computed height.
 $ placement tall; geometry tall
 top=[1-9][0-9]* left=0 (regex)
 size=60x9 panes=2
+```
+
+A long list beside the caller gets every row the pane has: 30 rows, less 6 of padding, show 24 options, where sizing by the 80% cap alone would show 18.
+
+```scrut {wait: {timeout: 10s, path: widelong.code}}
+$ cut -d' ' -f1-3 "$TMPDIR/widelong.args"; extent widelong
+choose --height 24
+as tall as the window
+half the window wide
+```
+
+## Rows borrowed from other panes are given back
+
+The caller's pane need not fill the window. Here it is the bottom 9 rows of a 100x30 window, under a 20-row pane that stands in for the user's editor. The caller is wide, so the prompt pane opens beside it and grows their row to the 24 rows a long list wants, which shrinks the editor while the prompt is open. `heights` records each pane's height in the window, top to bottom.
+
+```scrut
+$ heights() { echo "tmux list-panes -F '#{pane_height}' | xargs > $1"; }
+> in_session borrow 100 30 "tmux split-window -d -bv -l 20 'sleep 60'; $(heights borrow.before)
+> '$IT_SCRIPTS/run-interactive.sh' gum choose $(seq 1 30 | xargs)
+> $(heights borrow.after)"
+```
+
+The prompt had its 24 rows and a matching `--height`, and once it closed the editor and the caller were back to 20 and 9 rows.
+
+```scrut {wait: {timeout: 10s, path: borrow.code}}
+$ result borrow; cut -d' ' -f1-3 "$TMPDIR/borrow.args"; geometry borrow; echo "before: $(cat borrow.before)"; echo "after: $(cat borrow.after)"
+code=0 out=[stub-choice]
+choose --height 18
+size=49x24 panes=3
+before: 20 9
+after: 20 9
+```
+
+A persistent interaction borrows the same way for each command and gives the rows back when it ends.
+
+```scrut
+$ in_session lend 100 30 "tmux split-window -d -bv -l 20 'sleep 60'; $(heights lend.before)
+> id=\$('$IT_SCRIPTS/start-interaction.sh')
+> '$IT_SCRIPTS/run-interactive.sh' gum choose $(seq 1 30 | xargs)
+> $(heights lend.during)
+> '$IT_SCRIPTS/end-interaction.sh' \"\$id\"
+> $(heights lend.after)"
+```
+
+While the interaction was open the editor gave up 15 rows to the prompt's row; after it ended, both panes had their original heights.
+
+```scrut {wait: {timeout: 10s, path: lend.code}}
+$ result lend; cut -d' ' -f1-3 "$TMPDIR/lend.args"; for f in before during after; do echo "$f: $(cat lend.$f)"; done
+code=0 out=[stub-choice]
+choose --height 18
+before: 20 9
+during: 5 24 24
+after: 20 9
 ```

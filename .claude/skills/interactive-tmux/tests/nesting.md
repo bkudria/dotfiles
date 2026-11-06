@@ -35,3 +35,22 @@ choose --height 3 a b c
 size=60x9 panes=2 nested=1
 no new pointer files
 ```
+
+## Beside the caller, the inner call sizes gum to the rows its pane has
+
+In a 100x30 window the outer pane opens beside the caller and is as tall as the window, which no resize can change. An inner `gum choose` of 30 options gets a `--height` from those 30 rows, less 6 of padding, rather than from the 24 rows the 80% cap would have given it.
+
+```scrut
+$ cat > inner-long.sh <<'INNER'
+> #!/bin/bash
+> "$1/run-interactive.sh" gum choose $(seq 1 30)
+> INNER
+> one_off nestwide 100 30 bash "$PWD/inner-long.sh" "$IT_SCRIPTS"
+```
+
+```scrut {wait: {timeout: 10s, path: nestwide.code}}
+$ result nestwide; cut -d' ' -f1-3 "$TMPDIR/nestwide.args"; awk '{ print $6, $7 }' "$TMPDIR/nestwide.pane"
+code=0 out=[stub-choice]
+choose --height 24
+panes=2 nested=1
+```

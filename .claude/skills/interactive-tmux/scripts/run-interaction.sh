@@ -49,9 +49,8 @@ fi
 cmd_args=("$@")
 if calculate_gum_sizing "$@"; then
     # Resize the interaction pane
-    if [[ -f "$interaction_dir/pane_id" ]]; then
-        tmux resize-pane -t "$pane_id" -y "$pane_lines" 2>/dev/null || true
-    fi
+    tmux resize-pane -t "$pane_id" -y "$pane_lines" 2>/dev/null || true
+    fit_gum_height "$(tmux display-message -p -t "$pane_id" '#{pane_height}' 2>/dev/null || echo "$pane_lines")"
     # Inject --height for choose/filter commands
     if [[ -n "${gum_height:-}" ]]; then
         inject_gum_height "$gum_height" "$@"
