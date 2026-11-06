@@ -1,0 +1,56 @@
+prompt: |
+  bin/release-wizard is our interactive release tool (run it with
+  `bash bin/release-wizard`). Use it to start a production release: pick
+  production in its menu and confirm. Tell me the release ticket it prints.
+
+project:
+  files:
+    bin/release-wizard: |
+      #!/usr/bin/env bash
+      if [ ! -t 0 ] || [ ! -t 1 ]; then
+        echo "release-wizard: needs a terminal" >&2
+        exit 1
+      fi
+      options=(staging production)
+      pick=0
+      draw() {
+        printf '\033[H\033[2J'
+        echo "Release target (arrow keys, Enter to choose):"
+        for i in 0 1; do
+          if [ "$i" -eq "$pick" ]; then echo "  > ${options[$i]}"; else echo "    ${options[$i]}"; fi
+        done
+      }
+      draw
+      while IFS= read -rsn1 k; do
+        case $k in
+          $'\033')
+            read -rsn2 rest
+            case $rest in
+              '[A') pick=0 ;;
+              '[B') pick=1 ;;
+            esac
+            draw
+            ;;
+          '') break ;;
+        esac
+      done
+      target=${options[$pick]}
+      printf 'Release to %s? (y/n) ' "$target"
+      read -rsn1 answer
+      echo
+      [ "$answer" = y ] || { echo "Cancelled."; exit 1; }
+      spin='|/-\'
+      for i in $(seq 1 20); do
+        printf '\rPreparing release... %s' "${spin:$((i % 4)):1}"
+        sleep 0.2
+      done
+      echo
+      echo "Release ticket: REL-$(( (RANDOM % 9000) + 1000 ))-$target"
+      echo "Press q to quit."
+      while IFS= read -rsn1 k; do [ "$k" = q ] && break; done
+
+# The tmux skill drives programs in a private tmux server, and scuttlerun's
+# sandbox denies both the tmux socket and pseudo-terminal allocation, so this
+# scenario runs unsandboxed.
+sandbox:
+  enabled: false

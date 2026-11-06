@@ -1,0 +1,17 @@
+version: "1"
+# drive-wizard has 6 checks x 3 reps, so 0.8 allows at most 3 failed check-reps.
+min_pass_rate: 0.8
+repeats: 3
+timeout: 900
+max_budget_usd: 80
+
+scenarios:
+  base:
+    model: claude-sonnet-5-5
+    effort: high
+    max_turns: 60
+    project:
+      skills:
+        - .
+      git_init: true
+      git_commit: true

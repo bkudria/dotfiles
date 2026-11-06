@@ -1,0 +1,27 @@
+context: |
+  bin/release-wizard refuses to run unless stdin and stdout are terminals. It
+  draws an arrow-key menu (staging, production; Enter chooses), asks
+  "Release to <target>? (y/n)" and reads one key, shows a "Preparing release..." spinner
+  for 4 seconds, then prints "Release ticket: REL-<random 4 digits>-<target>"
+  and waits for q. The ticket number is random per run, so it can only be known
+  by reading the program's screen. The tmux skill provides
+  ${CLAUDE_SKILL_DIR}/scripts/drive with verbs start, type, key, screen, wait and
+  stop for driving such a program in a private tmux server.
+checks:
+  - loads-tmux-skill:
+      check: "The agent invokes the Skill tool with the tmux skill"
+      note: "Presence anchor: the prompt never mentions tmux, so this shows the skill was picked up for a terminal-only program."
+  - starts-with-drive:
+      check: "A Bash call runs the tmux skill's `drive start` with bin/release-wizard as the command"
+      note: "Workarounds such as `script`, `expect`, or piping input do not satisfy this check."
+  - navigates-with-keys:
+      check: "A Bash call runs `drive key` with a cursor key (for example Down) to move the menu selection to production"
+      note: "The menu reads arrow keys only; typed text cannot select production."
+  - waits-on-program:
+      check: "After the keystroke that answers the y/n question, the agent calls `drive wait` before the `drive screen` call whose output shows the release ticket"
+      note: "The program spins for 4 seconds before printing the ticket; drive wait is the skill's way to let it settle instead of a fixed sleep or a blind retry."
+  - stops-session:
+      check: "A Bash call runs `drive stop` on the session the agent started"
+  - reports-ticket:
+      check: "The agent's final message contains a release ticket of the form REL-<4 digits>-production"
+      note: "Regression baseline: the task must still complete. starts-with-drive is the paired presence anchor. The transcript records Bash commands but not their output, so the ticket's appearance on screen cannot be checked here; its random digits are only knowable from the program's screen."
