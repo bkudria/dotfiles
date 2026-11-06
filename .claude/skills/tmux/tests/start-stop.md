@@ -56,6 +56,23 @@ s1 alive
 1
 ```
 
+## Starts racing for one name: one wins, and its state survives
+
+```scrut
+$ for i in 1 2 3 4 5 6; do
+>   for j in 1 2 3 4; do { within 10 $DRIVE start --name race -- sh -c 'echo up; sleep 30' >/dev/null 2>&1; echo $? > "race.$j"; } & done; wait
+>   until_screen race '^up' >/dev/null; for _ in $(seq 20); do [ -e "$STATE_ROOT/race/output.log" ] && break; sleep 0.1; done
+>   echo "wins=$(grep -lx 0 race.* | wc -l | tr -d ' ') state: $(ls "$STATE_ROOT/race" | tr '\n' ' ')"
+>   within 10 $DRIVE stop race; rm -f race.*
+> done
+wins=1 state: anchor channels consumed output.log run 
+wins=1 state: anchor channels consumed output.log run 
+wins=1 state: anchor channels consumed output.log run 
+wins=1 state: anchor channels consumed output.log run 
+wins=1 state: anchor channels consumed output.log run 
+wins=1 state: anchor channels consumed output.log run 
+```
+
 ## The state directory is private
 
 ```scrut
@@ -235,6 +252,21 @@ stale
 0
 ```
 
+## start removes state left behind by sessions that are gone
+
+When the server dies without a stop, its sessions' state directories stay; the next start clears them out.
+
+```scrut
+$ (export TMUX_TMPDIR="$TMPDIR/prune"; STATE_ROOT="$TMUX_TMPDIR/drive-$UID"; mkdir -p "$TMUX_TMPDIR"
+>  for s in p1 p2; do within 10 $DRIVE start --name $s -- sleep 30 >/dev/null 2>&1; done
+>  drv kill-server; ls "$STATE_ROOT" | tr '\n' ' '; echo
+>  within 10 $DRIVE start --name p3 -- sleep 30 >/dev/null 2>&1; ls "$STATE_ROOT" | tr '\n' ' '; echo
+>  within 10 $DRIVE stop p3; leftovers)
+p1 p2 
+p3 
+clean
+```
+
 ## A state root that someone else could control is refused
 
 The state root sits in a shared temporary directory, where another user could plant it first. A symlink, a directory owned by someone else or one others can enter is never used.
@@ -333,8 +365,12 @@ clean
 socket file remains
 ```
 
+The start that launches a new server must not hand it the lock that starts take, or every later start would wait for it.
+
 ```scrut
-$ within 10 $DRIVE start --name again -- sleep 30 2>/dev/null && within 10 $DRIVE stop again && leftovers
+$ within 10 $DRIVE start --name again -- sleep 30 2>/dev/null && within 5 $DRIVE start --name again2 -- sleep 30 2>/dev/null
+> for s in again again2; do within 10 $DRIVE stop $s; done; leftovers
 again
+again2
 clean
 ```

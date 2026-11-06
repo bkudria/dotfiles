@@ -114,9 +114,9 @@ EOF
 
 help_outro() {
   cat <<'EOF'
-State: ${TMUX_TMPDIR:-/tmp}/drive-$UID/NAME/, removed by stop. drive refuses a state root
-that is a symlink, is not the caller's, or has a mode other than 700, since another
-user could have planted it there.
+State: ${TMUX_TMPDIR:-/tmp}/drive-$UID/NAME/, removed by stop, or by the next start once
+the session is gone. drive refuses a state root that is a symlink, is not the caller's,
+or has a mode other than 700, since another user could have planted it there.
 
 Exit status:
   0    success; for wait, a channel was signalled or the screen was stable
@@ -158,7 +158,8 @@ for var in HOME PATH LANG LC_ALL LC_CTYPE TMUX_TMPDIR TERM; do
 done
 unset -v var
 TMUX_COMMAND=("${TMUX_COMMAND[@]}" tmux -u -L drive -f /dev/null)
-tm() { "${TMUX_COMMAND[@]}" "$@"; }
+# fd 9 holds the state root lock, which a server forked from this client would otherwise keep.
+tm() { "${TMUX_COMMAND[@]}" "$@" 9<&-; }
 
 session_exists() { tm has-session -t "=$1" 2>/dev/null; }
 
@@ -191,12 +192,35 @@ remove_state() {
 
 generated_name() { echo "drive-$(date +%s)-$$-$RANDOM"; }
 
+# lock_state_root: take an exclusive lock on the state root, held until drive exits. Every start
+# claims and launches under it, so a state directory without a session, seen under the lock, belongs
+# to no start still in progress.
+lock_state_root() {
+  exec 9<"$STATE_ROOT" || die "cannot open $STATE_ROOT"
+  perl -MFcntl=:flock -e 'open(my $fh, "<&=", 9) or exit 1;
+    for (1 .. 200) { exit 0 if flock $fh, LOCK_EX | LOCK_NB; select undef, undef, undef, 0.05 }
+    exit 1' || die "timed out waiting for another start to finish"
+}
+
+# prune_state: remove the state of sessions that no longer exist, such as those of a server that
+# died without a stop. Must run under the state root lock.
+prune_state() {
+  local sessions dir
+  if ! sessions=$(tm ls -F '#S' 2>&1); then
+    case $sessions in *"no server running"* | *"error connecting"*) sessions= ;; *) return 0 ;; esac
+  fi
+  sessions=" ${sessions//$'\n'/ } "
+  for dir in "$STATE_ROOT"/*; do
+    owned_dir "$dir" || continue
+    case $sessions in *" ${dir##*/} "*) ;; *) rm -rf "$dir" ;; esac
+  done
+}
+
 # claim_state NAME: create NAME's state directory, which is what reserves the name. Fails (status 1)
 # when a live session holds the name; replaces a directory no session owns.
 claim_state() {
   local dir
   dir=$(state_dir "$1")
-  create_state_root
   for _ in 1 2 3; do
     mkdir -m 700 "$dir" 2>/dev/null && return 0
     session_exists "$1" && return 1
@@ -257,6 +281,9 @@ cmd_start() {
   [ -d "$cwd" ] || usage_error "start: --cwd '$cwd' is not a directory"
   case $cwd in /*) ;; *) cwd=$PWD/$cwd ;; esac
 
+  create_state_root
+  lock_state_root
+  prune_state
   local requested=$name
   while :; do
     [ -n "$requested" ] || name=$(generated_name)
