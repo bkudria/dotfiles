@@ -317,9 +317,12 @@ cmd_start() {
 # prints anything and the pane is kept even if the program exits at once. Removes the claimed state
 # directory on failure; exits when tmux failed for a reason other than the name being taken.
 launch() {
-  local name=$1 size=$2 cwd=$3 dir err
+  local name=$1 size=$2 cwd=$3 dir err record
   shift 3
   dir=$(state_dir "$name")
+  # tmux expands formats in a pipe-pane command, where '##' stands for '#'.
+  record="cat >> $(shell_quote "$dir/output.log")"
+  record=${record//#/##}
   mkdir -m 700 "$dir/channels" "$dir/consumed" || die "cannot create $dir"
   write_launcher "$dir/run" "$cwd" "$name" "$dir/channels" "$@"
   echo 0 > "$dir/anchor"
@@ -328,7 +331,7 @@ launch() {
       set -g remain-on-exit-format '' \; \
       new-session -d -s "$name" -x "${size%x*}" -y "${size#*x}" -- \
         /usr/bin/env -u BASH_ENV -u ENV -u SHELLOPTS -u BASHOPTS -u PS4 /bin/bash --noprofile --norc "$dir/run" \; \
-      pipe-pane -o -t "=$name:" "cat >> $(shell_quote "$dir/output.log")" 2>&1); then
+      pipe-pane -o -t "=$name:" "$record" 2>&1); then
     return 0
   fi
   remove_state "$dir"

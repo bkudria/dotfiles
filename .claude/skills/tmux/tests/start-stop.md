@@ -258,6 +258,15 @@ $ grep -c $'^first\r$' "$STATE_ROOT/quick1/output.log"
 1
 ```
 
+A '#' in the state path is not taken for a tmux format.
+
+```scrut
+$ mkdir -p "$TMPDIR/h#S" && (export TMUX_TMPDIR=$TMPDIR/h#S; within 10 $DRIVE start --name hash -- sh -c 'echo recorded; sleep 30' >/dev/null 2>&1 && until_screen hash recorded >/dev/null
+>  log="$TMUX_TMPDIR/drive-$UID/hash/output.log"; for _ in $(seq 20); do grep -q recorded "$log" 2>/dev/null && break; sleep 0.1; done
+>  grep -c $'^recorded\r$' "$log"; within 10 $DRIVE stop hash; drv kill-server 2>/dev/null; true)
+1
+```
+
 ## start writes a zero anchor
 
 ```scrut
