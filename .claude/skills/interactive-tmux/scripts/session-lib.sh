@@ -55,8 +55,8 @@ create_session() {
 
     # Determine split direction from terminal aspect ratio
     local width height char_ratio=2 split_flag
-    width=$(pane_step display-message -p '#{pane_width}') || return 1
-    height=$(pane_step display-message -p '#{pane_height}') || return 1
+    width=$(pane_step display-message -p ${TMUX_PANE:+-t "$TMUX_PANE"} '#{pane_width}') || return 1
+    height=$(pane_step display-message -p ${TMUX_PANE:+-t "$TMUX_PANE"} '#{pane_height}') || return 1
     if [ "$width" -gt $((height * char_ratio)) ]; then
         split_flag="-h"
     else
@@ -85,6 +85,10 @@ trap 'tmux wait-for -S "${interaction_id}-done" 2>/dev/null' EXIT
 # Signal that we're ready
 tmux wait-for -S "${interaction_id}-ready"
 
+window_in_view() {
+    [[ "$(tmux display-message -p -t "$TMUX_PANE" '#{window_active_clients}')" -gt 0 ]]
+}
+
 # Main loop - read and execute commands from FIFO
 while true; do
     if ! read -r cmd < "$interaction_dir/cmd_fifo"; then
@@ -92,6 +96,7 @@ while true; do
     fi
 
     clear
+    window_in_view || printf '\a'
     rm -f "$interaction_dir/result" "$interaction_dir/exit_code"
 
     set +e
@@ -114,7 +119,7 @@ RUNNER_EOF
     # Create the pane
     local pane
     # shellcheck disable=SC2086
-    if ! pane=$(pane_step split-window $split_flag $size_flag -P -F '#{pane_id} #{pane_pid}' "$dir/runner.sh" "$dir" "$id"); then
+    if ! pane=$(pane_step split-window ${TMUX_PANE:+-t "$TMUX_PANE"} $split_flag $size_flag -P -F '#{pane_id} #{pane_pid}' "$dir/runner.sh" "$dir" "$id"); then
         rm -rf "$dir" "/tmp/$id.dir"
         return 1
     fi
@@ -196,7 +201,7 @@ session_alive() {
 # Args: <dir>
 save_layout() {
     local dir="$1" window
-    window=$(tmux display-message -p '#{window_id}' 2>/dev/null) || return 0
+    window=$(tmux display-message -p ${TMUX_PANE:+-t "$TMUX_PANE"} '#{window_id}' 2>/dev/null) || return 0
     {
         echo "$window"
         tmux display-message -p -t "$window" '#{window_layout}'

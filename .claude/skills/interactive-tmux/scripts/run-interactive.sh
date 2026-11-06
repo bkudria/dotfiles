@@ -33,8 +33,8 @@ fi
 if [[ "${INTERACTIVE_TMUX_PANE:-}" == "1" ]]; then
     if calculate_gum_sizing "$@"; then
         # Resize the current pane to fit
-        tmux resize-pane -y "$pane_lines" 2>/dev/null || true
-        fit_gum_height "$(tmux display-message -p '#{pane_height}' 2>/dev/null || echo "$pane_lines")"
+        tmux resize-pane ${TMUX_PANE:+-t "$TMUX_PANE"} -y "$pane_lines" 2>/dev/null || true
+        fit_gum_height "$(tmux display-message -p ${TMUX_PANE:+-t "$TMUX_PANE"} '#{pane_height}' 2>/dev/null || echo "$pane_lines")"
         # Inject --height for choose/filter commands
         if [[ -n "${gum_height:-}" ]]; then
             inject_gum_height "$gum_height" "$@"
@@ -59,8 +59,8 @@ fi
 size_flag=""
 if calculate_gum_sizing "$@"; then
     # Check split direction to decide if size_flag applies
-    local_width=$(tmux display-message -p '#{pane_width}')
-    local_height=$(tmux display-message -p '#{pane_height}')
+    local_width=$(tmux display-message -p ${TMUX_PANE:+-t "$TMUX_PANE"} '#{pane_width}')
+    local_height=$(tmux display-message -p ${TMUX_PANE:+-t "$TMUX_PANE"} '#{pane_height}')
     if [ "$local_width" -le $((local_height * 2)) ]; then
         # Portrait mode: set pane height directly
         size_flag="-l $pane_lines"

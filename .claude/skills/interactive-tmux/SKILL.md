@@ -102,7 +102,7 @@ name=$("$ASK/ask-input.sh" --header "Name")
 ## Behavior
 
 - **Dynamic pane sizing**: For `gum choose`/`gum filter`, automatically sizes the pane height and gum `--height` to match the number of options (capped at 80% of window height). Works for both one-off panes and interactions (pane resizes between questions).
-- **Auto-detects terminal orientation**: Splits horizontally (side-by-side) in landscape mode, vertically (stacked) in portrait mode
+- **Opens beside the agent's pane**: Splits the pane the agent runs in, wherever the user has moved focus: side by side when that pane is landscape, stacked when it is portrait. When the user is viewing another window, the prompt rings the terminal bell, so tmux flags the agent's window in the status line
 - **Nesting prevention**: Scripts that call `run-interactive.sh` internally (like `~/.claude/skills/advanced-ask/scripts/ask-*.sh`) can themselves be wrapped in `run-interactive.sh` without creating double panes
 - **Clean UX**: The user only sees the TUI, not any setup commands
 - **Auto-closes**: One-off panes close automatically; interactions close when ended

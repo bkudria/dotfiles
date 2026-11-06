@@ -10,7 +10,7 @@ When the `INTERACTIVE_TMUX_PANE` environment variable is set to `1`, the script 
 
 Instead of creating a nested pane, this path:
 1. Calls `calculate_gum_sizing` to determine the correct pane size
-2. Resizes the current pane via `tmux resize-pane -y`
+2. Resizes its own pane, `$TMUX_PANE`, via `tmux resize-pane -y`
 3. Injects `--height` for `gum choose`/`gum filter` commands, fitted by `fit_gum_height` to the rows the pane has after the resize
 4. Runs the command directly via `exec` (replaces the current process)
 
@@ -26,7 +26,7 @@ This path reads that option and, if the interaction is still alive (`session_ali
 
 When neither of the above conditions is met, a fresh tmux pane is created for this single command:
 1. Calls `calculate_gum_sizing` to determine sizing (if applicable)
-2. Detects terminal orientation (landscape vs portrait) for split direction
+2. Detects the caller pane's orientation (landscape vs portrait) for split direction
 3. Calls `create_session` from `session-lib.sh` to create the pane
 4. Delegates to `run-interaction.sh` for command execution
 5. Calls `destroy_session` to clean up (also registered as a trap)
@@ -40,7 +40,7 @@ For `gum choose` and `gum filter` commands, the sizing logic dynamically calcula
 1. **Count items**: Parse arguments after `gum choose/filter`, skipping flags and their values, to count the number of selectable items.
 2. **Count visual lines**: For each item, count embedded newlines (multi-line items rendered with `--label-delimiter` occupy more than one terminal line). Use `printf '%s' "$item" | wc -l` for correct newline counting.
 3. **Calculate desired height**: `visual_lines + padding` (padding = 6 lines for header, help line, prompt, and margins).
-4. **Clamp**: Enforce a maximum of 80% of `#{window_height}`. No minimum is needed: one item plus padding is already 7 lines.
+4. **Clamp**: Enforce a maximum of 80% of the caller's `#{window_height}`. No minimum is needed: one item plus padding is already 7 lines.
 
 For other gum subcommands (`confirm`, `input`, `write`, `file`, `table`, `spin`), fixed or percentage-based pane heights are used. Commands other than gum get no sizing, and neither does gum when tmux cannot report the window height; opening the pane then reports the tmux failure.
 
@@ -64,22 +64,27 @@ After calculating `gum_height`, `inject_gum_height` inserts `--height <N>` into 
 
 ## Session Lifecycle (session-lib.sh)
 
+### Targeting the caller's pane
+
+Every tmux call that measures, splits or resizes names its pane with `-t`: the caller's pane, `$TMUX_PANE`, which inside a prompt pane is the prompt pane itself, or, for a persistent interaction's commands, the interaction pane by its recorded id. Without a target, tmux acts on the active pane of the session's current window, which is wherever the user last moved focus, so a prompt would open beside the user's editor or in another window, sized from that pane. When `TMUX_PANE` is unset, as in a shell outside tmux, the calls carry no target.
+
 ### create_session
 
 1. Generate a unique session ID: `interaction-${BASHPID}-$RANDOM`
-2. Detect terminal orientation: landscape (width > height * 2) splits horizontally (`-h`), portrait splits vertically (`-v`). These are the first tmux calls, made before anything is written, so outside tmux the call fails here with nothing to clean up
-3. Create a temp directory and register it at `/tmp/<id>.dir`, then record the window the pane will split, its `#{window_layout}` and its pane ids in `<dir>/layout`
+2. Detect the caller pane's orientation: landscape (width > height * 2) splits horizontally (`-h`), portrait splits vertically (`-v`). These are the first tmux calls, made before anything is written, so outside tmux the call fails here with nothing to clean up
+3. Create a temp directory and register it at `/tmp/<id>.dir`, then record the caller's window, its `#{window_layout}` and its pane ids in `<dir>/layout`
 4. Create a FIFO at `<dir>/cmd_fifo` for command dispatch
 5. Write `runner.sh` into the temp directory -- this script:
    - Sets `INTERACTIVE_TMUX_PANE=1` (enables Path 1 nesting prevention)
    - Signals readiness via `tmux wait-for -S <id>-ready`
    - Loops reading commands from the FIFO
    - Executes each command via `eval` (necessary because the command string arrives serialized through the FIFO with `printf '%q'` quoting applied by `run-interaction.sh`)
+   - Rings the terminal bell before each command unless a client is showing its window (`#{window_active_clients}`, which also counts clients of grouped sessions), so a user looking at another window sees tmux flag this one in the status line
    - Removes the previous command's `<dir>/result` and `<dir>/exit_code` before each command, so a caller released early never reads an earlier answer
    - Writes stdout to `<dir>/result` and exit code to `<dir>/exit_code`
    - Signals completion via `tmux wait-for -S <id>-done`
    - Has an EXIT trap to signal `-done` if the pane dies unexpectedly
-6. Open the tmux pane via `tmux split-window`, passing the runner script. If tmux refuses, for example because the window has no room for another pane, remove the temp directory and pointer file
+6. Open the tmux pane beside the caller's via `tmux split-window`, passing the runner script. If tmux refuses, for example because the window has no room for another pane, remove the temp directory and pointer file
 7. Store the pane ID at `<dir>/pane_id` and the runner's pid (its pane's process, which leads its own process group) at `<dir>/runner_pid`
 8. Wait for the runner's ready signal
 

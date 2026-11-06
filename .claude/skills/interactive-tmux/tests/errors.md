@@ -59,11 +59,11 @@ exit=0
 
 ## Outside tmux, opening a pane fails at once and leaves nothing behind
 
-`start-interaction.sh` and a one-off `run-interactive.sh` call both stop at the first tmux call that fails, print one line naming the tool and tmux's own reason, and exit 1 without printing an id or leaving a pointer file or session directory behind.
+Run with `TMUX_PANE` unset, as in a shell outside tmux, `start-interaction.sh` and a one-off `run-interactive.sh` call both stop at the first tmux call that fails, print one line naming the tool and tmux's own reason, and exit 1 without printing an id or leaving a pointer file or session directory behind.
 
 ```scrut
-$ snapshot_pointers outside; out=$("$IT_SCRIPTS/start-interaction.sh" 2> start.err); echo "start: exit=$? out=[$out]"; cat start.err
-> out=$("$IT_SCRIPTS/run-interactive.sh" gum choose a b 2> one-off.err); echo "one-off: exit=$? out=[$out]"; cat one-off.err
+$ snapshot_pointers outside; out=$(env -u TMUX_PANE "$IT_SCRIPTS/start-interaction.sh" 2> start.err); echo "start: exit=$? out=[$out]"; cat start.err
+> out=$(env -u TMUX_PANE "$IT_SCRIPTS/run-interactive.sh" gum choose a b 2> one-off.err); echo "one-off: exit=$? out=[$out]"; cat one-off.err
 > leaked outside
 start: exit=1 out=[]
 interactive-tmux: could not open a pane: error connecting to * (glob)

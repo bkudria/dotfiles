@@ -31,13 +31,13 @@ leaked() {
 }
 snapshot_pointers setup
 
-# Stub gum: appends its arguments to $STUB_RECORD.args and its pane geometry to $STUB_RECORD.pane,
-# prints $STUB_OUTPUT and exits $STUB_EXIT.
+# Stub gum: appends its arguments to $STUB_RECORD.args and the geometry of the pane it runs in to
+# $STUB_RECORD.pane, prints $STUB_OUTPUT and exits $STUB_EXIT.
 mkdir -p "$IT_STUB_BIN"
 cat > "$IT_STUB_BIN/gum" <<'STUB'
 #!/bin/bash
 printf '%s\n' "$*" >> "$STUB_RECORD.args"
-tmux display-message -p "#{pane_id} top=#{pane_top} left=#{pane_left} size=#{pane_width}x#{pane_height} window=#{window_width}x#{window_height} panes=#{window_panes} nested=${INTERACTIVE_TMUX_PANE:-0}" >> "$STUB_RECORD.pane"
+tmux display-message -p -t "$TMUX_PANE" "#{pane_id} top=#{pane_top} left=#{pane_left} size=#{pane_width}x#{pane_height} window=#{window_width}x#{window_height} panes=#{window_panes} nested=${INTERACTIVE_TMUX_PANE:-0}" >> "$STUB_RECORD.pane"
 printf '%s\n' "$STUB_OUTPUT"
 exit "$STUB_EXIT"
 STUB

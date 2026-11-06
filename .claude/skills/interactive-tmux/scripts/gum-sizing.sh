@@ -23,7 +23,7 @@ calculate_gum_sizing() {
     fi
 
     local window_height
-    window_height=$(tmux display-message -p '#{window_height}' 2>/dev/null) || return 1
+    window_height=$(tmux display-message -p ${TMUX_PANE:+-t "$TMUX_PANE"} '#{window_height}' 2>/dev/null) || return 1
 
     # Reset outputs
     gum_height=""
