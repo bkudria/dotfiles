@@ -31,13 +31,6 @@ here is ordered by priority.
 
 ## interactive-tmux
 
-- **Landscape sizing.** In a landscape window the computed height never
-  applies: `-l` is passed only in portrait and `resize-pane -y` is a silent
-  no-op on a side-by-side pane, so gum gets a full-height pane with a
-  `--height` meant for a short one; the 5-row floor in gum-sizing.sh is
-  unreachable, since padding alone is 6 (tests/sizing.md pins both). A fix
-  starts from a failing case in tests/, which otherwise pins current
-  behaviour only.
 - **Rejected for the session lifecycle.** An owner-PID file with dead-owner
   reaping (heuristic for subshell callers) and timeouts on the `-done` wait
   (a human taking minutes is correct; timeouts belong in the driver).
