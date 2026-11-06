@@ -21,9 +21,8 @@ here is ordered by priority.
   scenarios (run unsandboxed, since the sandbox denies PTYs and tmux's
   socket): an agent drives an arrow-key wizard to its result, and wires a
   terminal-only shell's ready hook to a channel so it reads a total only after
-  a silent step ends. interactive-tmux
-  depends on it in prose only: its runtime scripts do not change, and its own
-  test suite needs no driver.
+  a silent step ends. interactive-tmux depends on it in prose only: its
+  runtime scripts do not change, and its own test suite needs no driver.
 
   The dependency graph stays acyclic (advanced-ask depends on
   interactive-tmux, which depends on tmux), and advanced-ask's hard-coded path
@@ -63,5 +62,18 @@ here is ordered by priority.
   threshold. The UserPromptSubmit hook's prompt, not the screen, confirms
   what was typed. Scrubbing the environment for a nested Claude Code (`env -u
   ... drive start`) also belongs to the fixture.
+- **Session names agents make up collide.** Every caller shares one
+  `-L drive` server, and SKILL.md asks for a specific name with a few random
+  characters. In eval runs agents picked suffixes such as k4z, k4q and k4x,
+  reused k4z across scenarios, and once copied the example name verbatim.
+  `start` refuses a taken name, so a clash costs a retry, not a wrong session,
+  as long as the commands after `start` are chained with `&&`. A fix would
+  let drive add the random part, for example a name ending in `-` getting a
+  generated suffix that `start` prints, without breaking one-call
+  `start && wait && screen` chains.
+- **Agents hold drive's path in a variable.** Every eval rep wrote
+  `D=<path>; $D start ...` although SKILL.md says a path in a variable does
+  not match the skill's `allowed-tools` rule. Evals run with permissions
+  bypassed, so they cannot see the prompt a real session would show.
 - **A composed `step` verb** (type, wait, screen) is a fixture helper, not a
   tmux primitive.
