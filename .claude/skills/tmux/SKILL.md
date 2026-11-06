@@ -40,16 +40,17 @@ ${CLAUDE_SKILL_DIR}/scripts/drive --help
 
 ## Example
 
+Call `drive` by its full path every time, as written here, so each call matches the skill's `allowed-tools` rule; a path held in a shell variable does not match.
+
 ```bash
-drive=${CLAUDE_SKILL_DIR}/scripts/drive
-name=$("$drive" start -- bin/release-wizard)
-"$drive" wait "$name"
-"$drive" screen "$name"
-"$drive" type "$name" '2'
-"$drive" key "$name" Enter
-"$drive" wait "$name"
-"$drive" screen "$name"
-"$drive" stop "$name"
+name=$(${CLAUDE_SKILL_DIR}/scripts/drive start -- bin/release-wizard)
+${CLAUDE_SKILL_DIR}/scripts/drive wait "$name"
+${CLAUDE_SKILL_DIR}/scripts/drive screen "$name"
+${CLAUDE_SKILL_DIR}/scripts/drive type "$name" '2'
+${CLAUDE_SKILL_DIR}/scripts/drive key "$name" Enter
+${CLAUDE_SKILL_DIR}/scripts/drive wait "$name"
+${CLAUDE_SKILL_DIR}/scripts/drive screen "$name"
+${CLAUDE_SKILL_DIR}/scripts/drive stop "$name"
 ```
 
 Wait after every input before reading the screen. Always `stop` a started session, including after a failure.
@@ -57,9 +58,9 @@ Wait after every input before reading the screen. Always `stop` a started sessio
 A program that can say when it is done, such as a script the agent wrote or a wrapper around one, signals a channel by appending a line to a file, and `wait --channel` returns the moment it does instead of waiting for the screen to settle:
 
 ```bash
-name=$("$drive" start -- sh -c 'make test; echo >> "$DRIVE_CHANNELS/done"; exec sh')
-"$drive" wait "$name" --channel done --timeout 600
-"$drive" screen "$name"
+name=$(${CLAUDE_SKILL_DIR}/scripts/drive start -- sh -c 'make test; echo >> "$DRIVE_CHANNELS/done"; exec sh')
+${CLAUDE_SKILL_DIR}/scripts/drive wait "$name" --channel done --timeout 600
+${CLAUDE_SKILL_DIR}/scripts/drive screen "$name"
 ```
 
 ---
