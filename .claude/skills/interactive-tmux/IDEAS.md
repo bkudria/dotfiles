@@ -21,13 +21,9 @@ here is ordered by priority.
   (run unsandboxed, since the sandbox denies PTYs and tmux's socket) in which
   an agent drives an arrow-key wizard to its result. interactive-tmux
   depends on it in prose only: its runtime scripts do not change, and its own
-  test suite needs no driver. Still to do:
-  - Move the genuinely shared lifecycle code (unique ids, pointer files, pane
-    liveness, wait-for signalling, kill-before-cleanup — about thirty lines of
-    session-lib.sh) into the tmux skill. Nothing blocks it.
-  - A second craboodle scenario: a program that signals a channel when its
-    work ends, with output too quiet for silence detection, checking that the
-    agent waits with `--channel`.
+  test suite needs no driver. Still to do: a second craboodle scenario, a
+  program that signals a channel when its work ends, with output too quiet
+  for silence detection, checking that the agent waits with `--channel`.
 
   The dependency graph stays acyclic (advanced-ask depends on
   interactive-tmux, which depends on tmux), and advanced-ask's hard-coded path
@@ -46,6 +42,11 @@ here is ordered by priority.
 - **Rejected for the session lifecycle.** An owner-PID file with dead-owner
   reaping (heuristic for subshell callers) and timeouts on the `-done` wait
   (a human taking minutes is correct; timeouts belong in the driver).
+  Also rejected: moving session-lib.sh's lifecycle code into the tmux skill.
+  drive signals through files on its own private server, not with `wait-for`
+  on the user's, so only an id generator and a pid check would be shared, and
+  sharing them would turn a dependency stated in prose into one these scripts
+  load at runtime.
 
 ## tmux skill (driver primitives)
 
