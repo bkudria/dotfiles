@@ -40,17 +40,17 @@ ${CLAUDE_SKILL_DIR}/scripts/drive --help
 
 ## Example
 
-Call `drive` by its full path every time, as written here, so each call matches the skill's `allowed-tools` rule; a path held in a shell variable does not match.
+Begin every command with `drive`'s full path, as written here, so each call matches the skill's `allowed-tools` rule; a path held in a shell variable does not match. Name the session with `--name`, so no command has to capture the generated name; a name already in use fails.
 
 ```bash
-name=$(${CLAUDE_SKILL_DIR}/scripts/drive start -- bin/release-wizard)
-${CLAUDE_SKILL_DIR}/scripts/drive wait "$name"
-${CLAUDE_SKILL_DIR}/scripts/drive screen "$name"
-${CLAUDE_SKILL_DIR}/scripts/drive type "$name" '2'
-${CLAUDE_SKILL_DIR}/scripts/drive key "$name" Enter
-${CLAUDE_SKILL_DIR}/scripts/drive wait "$name"
-${CLAUDE_SKILL_DIR}/scripts/drive screen "$name"
-${CLAUDE_SKILL_DIR}/scripts/drive stop "$name"
+${CLAUDE_SKILL_DIR}/scripts/drive start --name wizard -- bin/release-wizard
+${CLAUDE_SKILL_DIR}/scripts/drive wait wizard
+${CLAUDE_SKILL_DIR}/scripts/drive screen wizard
+${CLAUDE_SKILL_DIR}/scripts/drive type wizard '2'
+${CLAUDE_SKILL_DIR}/scripts/drive key wizard Enter
+${CLAUDE_SKILL_DIR}/scripts/drive wait wizard
+${CLAUDE_SKILL_DIR}/scripts/drive screen wizard
+${CLAUDE_SKILL_DIR}/scripts/drive stop wizard
 ```
 
 Wait after every input before reading the screen. Always `stop` a started session, including after a failure.
@@ -58,9 +58,9 @@ Wait after every input before reading the screen. Always `stop` a started sessio
 A program that can say when it is done, such as a script the agent wrote or a wrapper around one, signals a channel by appending a line to a file, and `wait --channel` returns the moment it does instead of waiting for the screen to settle:
 
 ```bash
-name=$(${CLAUDE_SKILL_DIR}/scripts/drive start -- sh -c 'make test; echo >> "$DRIVE_CHANNELS/done"; exec sh')
-${CLAUDE_SKILL_DIR}/scripts/drive wait "$name" --channel done --timeout 600
-${CLAUDE_SKILL_DIR}/scripts/drive screen "$name"
+${CLAUDE_SKILL_DIR}/scripts/drive start --name tests -- sh -c 'make test; echo >> "$DRIVE_CHANNELS/done"; exec sh'
+${CLAUDE_SKILL_DIR}/scripts/drive wait tests --channel done --timeout 600
+${CLAUDE_SKILL_DIR}/scripts/drive screen tests
 ```
 
 ---
