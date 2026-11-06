@@ -319,6 +319,19 @@ drive: unsafe state dir TMPDIR/wide/drive-* (glob)
 exit=1
 ```
 
+stop still ends a live session under such a root; it only leaves the state alone.
+
+```scrut
+$ mkdir -p "$TMPDIR/late" && TMUX_TMPDIR=$TMPDIR/late within 10 $DRIVE start --name sx -- sleep 30 >/dev/null 2>&1 && chmod 755 "$TMPDIR/late/drive-$UID"
+> TMUX_TMPDIR=$TMPDIR/late within 10 $DRIVE stop sx 2>&1 | sed "s|$TMPDIR|TMPDIR|"; echo "exit=${PIPESTATUS[0]}"
+> TMUX_TMPDIR=$TMPDIR/late drv has-session -t =sx 2>/dev/null && echo alive || echo gone; ls "$TMPDIR/late/drive-$UID"
+> TMUX_TMPDIR=$TMPDIR/late drv kill-server 2>/dev/null; true
+drive: unsafe state dir TMPDIR/late/drive-* (glob)
+exit=1
+gone
+sx
+```
+
 ## A session's state that is a symlink is never removed through
 
 ```scrut

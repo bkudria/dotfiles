@@ -615,10 +615,10 @@ cmd_stop() {
   [ $# -ge 1 ] || usage_error "stop: missing session name"
   [ $# -le 1 ] || usage_error "stop: too many arguments"
   check_name "$1"
-  check_state_root
   if session_exists "$1"; then
     tm kill-session -t "=$1" 2>/dev/null
   fi
+  check_state_root
   remove_state "$(state_dir "$1")"
 }
 
