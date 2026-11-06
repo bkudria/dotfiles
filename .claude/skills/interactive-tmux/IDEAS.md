@@ -17,13 +17,13 @@ here is ordered by priority.
   reads against a detached session nobody is attached to — had no home. The
   `tmux` skill at ~/.claude/skills/tmux holds the `drive` script, with start,
   type, key, screen, wait and stop on a private `tmux -L drive` server, plus a
-  scrut suite, a short tmux-for-scripting reference and a craboodle scenario
-  (run unsandboxed, since the sandbox denies PTYs and tmux's socket) in which
-  an agent drives an arrow-key wizard to its result. interactive-tmux
+  scrut suite, a short tmux-for-scripting reference and two craboodle
+  scenarios (run unsandboxed, since the sandbox denies PTYs and tmux's
+  socket): an agent drives an arrow-key wizard to its result, and wires a
+  terminal-only shell's ready hook to a channel so it reads a total only after
+  a silent step ends. interactive-tmux
   depends on it in prose only: its runtime scripts do not change, and its own
-  test suite needs no driver. Still to do: a second craboodle scenario, a
-  program that signals a channel when its work ends, with output too quiet
-  for silence detection, checking that the agent waits with `--channel`.
+  test suite needs no driver.
 
   The dependency graph stays acyclic (advanced-ask depends on
   interactive-tmux, which depends on tmux), and advanced-ask's hard-coded path

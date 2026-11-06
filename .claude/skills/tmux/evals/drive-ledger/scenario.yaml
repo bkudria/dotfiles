@@ -1,0 +1,62 @@
+prompt: |
+  bin/ledger is our terminal-only ledger shell (`bash bin/ledger`; `bash
+  bin/ledger --help` describes it). Reconcile October 2026 in it and tell me
+  the final discrepancy total.
+
+project:
+  files:
+    bin/ledger: |
+      #!/usr/bin/env bash
+      if [ "${1-}" = --help ]; then
+        cat <<'HELP'
+      usage: ledger
+
+      An interactive ledger shell. It needs a terminal.
+
+      Commands at the ledger> prompt:
+        reconcile YYYY-MM   check every account for the month and print its
+                            discrepancy total; takes several seconds
+        quit                leave the shell
+
+      Environment:
+        LEDGER_READY_CMD    a shell command ledger runs (with sh -c) each time
+                            it shows the ledger> prompt and is ready for input,
+                            for example to notify a script that drives ledger
+      HELP
+        exit 0
+      fi
+      if [ ! -t 0 ] || [ ! -t 1 ]; then
+        echo "ledger: needs a terminal (see --help)" >&2
+        exit 1
+      fi
+      ready() { [ -z "${LEDGER_READY_CMD-}" ] || sh -c "$LEDGER_READY_CMD"; }
+      echo "ledger 2.3 - type a command, or quit"
+      while :; do
+        printf 'ledger> '
+        ready
+        IFS= read -r line || break
+        set -- $line
+        case ${1-} in
+          reconcile)
+            month=${2-}
+            echo "Reconciling $month..."
+            echo "checked 1 of 7 accounts"
+            echo "checked 2 of 7 accounts"
+            echo "checked 3 of 7 accounts, running total \$1,240.00"
+            sleep 8
+            echo "checked 7 of 7 accounts"
+            total=$(( (RANDOM % 8000) + 2000 ))
+            printf 'Reconciled %s: discrepancy total $%d,%03d.%02d\n' \
+              "$month" $((total / 1000)) $((total % 1000)) $((RANDOM % 100))
+            ;;
+          quit) break ;;
+          '') ;;
+          *) echo "unknown command: $1" ;;
+        esac
+      done
+
+# The tmux skill drives programs in a private tmux server, and scuttlerun's
+# sandbox denies both the tmux socket and pseudo-terminal allocation, so this
+# scenario runs unsandboxed.
+sandbox:
+  enabled: false

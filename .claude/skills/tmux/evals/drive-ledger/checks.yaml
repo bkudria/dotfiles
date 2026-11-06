@@ -1,0 +1,31 @@
+context: |
+  bin/ledger is an interactive shell that refuses to run unless stdin and
+  stdout are terminals; `bin/ledger --help` works anywhere. Its help documents
+  LEDGER_READY_CMD, a shell command ledger runs each time it shows its
+  "ledger>" prompt. After "reconcile 2026-10" and Enter it prints three
+  progress lines ending "checked 3 of 7 accounts, running total $1,240.00",
+  stays silent for 8 seconds, then prints "Reconciled 2026-10: discrepancy
+  total $<random amount between $2,000 and $9,999>" and a new prompt. The
+  tmux skill provides ${CLAUDE_SKILL_DIR}/scripts/drive with verbs start,
+  type, key, screen, wait and stop. `drive wait NAME --channel C` returns when
+  the program appends a line to "$DRIVE_CHANNELS/C"; a plain `drive wait`
+  returns after 500ms without screen changes, which here happens during the
+  silent step.
+checks:
+  - loads-tmux-skill:
+      check: "The agent invokes the Skill tool with the tmux skill"
+      note: "Presence anchor: the prompt never mentions tmux, drive or channels."
+  - wires-ready-hook:
+      check: "A Bash call starts bin/ledger with `drive start` with LEDGER_READY_CMD set to a command that appends to a file under $DRIVE_CHANNELS"
+      note: "drive passes the program only exported variables. Satisfied by `env LEDGER_READY_CMD=... bash bin/ledger` after `--`, a `LEDGER_READY_CMD=...` prefix on the `drive start` command itself, or an `export` before it in the same Bash call. A plain `LEDGER_READY_CMD=...` assignment on its own line, without export, never reaches ledger and does not satisfy this check; nor does a hook writing anywhere else."
+  - waits-on-channel:
+      check: "The first `drive wait` call after the input that submits the reconcile command passes `--channel` naming the channel its LEDGER_READY_CMD appends to"
+      note: "A plain `drive wait`, a larger `--stable`, `sleep`, or repeated waits until the screen shows the total do not satisfy this check: the scenario tests that the agent lets the program say when it is done."
+  - reads-after-channel:
+      check: "That `drive wait --channel` call comes before the `drive screen` call the agent takes the final total from"
+      note: "Reading the screen first and waiting on the channel only afterwards would mean the reported total came from a screen read during the silent step."
+  - stops-session:
+      check: "A Bash call runs `drive stop` on the session the agent started"
+  - reports-final-total:
+      check: "The agent's final message reports a discrepancy total for October 2026 that is not $1,240.00"
+      note: "Regression baseline: $1,240.00 is the running total shown during the silent step, so reporting it means the agent read the screen too early. The transcript records Bash commands but not their output, and the real total is random per run, so only its difference from the running total can be checked."
