@@ -109,6 +109,7 @@ Send text as hex: `send-keys -t =NAME: -H $(printf %s "$text" | od -v -An -tx1)`
 | Behaviour | Consequence |
 |---|---|
 | The server keeps the environment of the client that started it; a later `FOO=b tmux new-session ...` still runs the command with the first `FOO` | A later caller's environment does not reach its program |
+| Every session can read the server's environment (`show-environment -g`), and a `BASH_ENV` or `SHELLOPTS=xtrace` in it makes a bash launcher run that file or trace its exports, secrets included | Start tmux clients under `env -i` with only `HOME`, `PATH`, the locale, `TMUX_TMPDIR` and `TERM`, and launch through `env -u BASH_ENV -u ENV -u SHELLOPTS -u BASHOPTS -u PS4 bash --noprofile --norc`, which also covers a server something else started |
 | `new-session -e VAR=value` sets a variable for that session | Works, but puts the value on the tmux command line, where a trailing `;` splits it |
 | A trailing `;` on a command argument to `new-session` splits the tmux command line, and the words after it run as a new tmux command | User text must never reach tmux's argv |
 | Inside the pane, `TMUX` names the private server's socket | A bare `tmux` command from the program reaches the driver's server |

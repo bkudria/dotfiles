@@ -135,6 +135,39 @@ FOO=[unset]
 clean
 ```
 
+## A shell startup file or trace option of the caller who started the server reaches no later session
+
+The server's environment comes from whoever started it and is visible to every later session, and would make bash run that caller's `BASH_ENV` and trace every later launch, printing its exported secrets.
+
+```scrut
+$ (export TMUX_TMPDIR="$TMPDIR/leak"; STATE_ROOT="$TMUX_TMPDIR/drive-$UID"; mkdir -p "$TMUX_TMPDIR"
+>  echo 'echo BASH-ENV-RAN' > "$TMPDIR/bash_env"
+>  within 10 env BASH_ENV="$TMPDIR/bash_env" SHELLOPTS=xtrace $DRIVE start --name leak1 -- sleep 30 >/dev/null 2>&1
+>  MY_SECRET_TOKEN=hunter2 within 10 $DRIVE start --name leak2 -- sh -c 'echo started; sleep 30' >/dev/null 2>&1
+>  until_screen leak2 started >/dev/null
+>  drv capture-pane -p -S - -t =leak2: | grep -c -e BASH-ENV-RAN -e hunter2
+>  grep -c -e BASH-ENV-RAN -e hunter2 "$STATE_ROOT/leak2/output.log"
+>  drv show-environment -g | grep -c -e BASH_ENV -e SHELLOPTS
+>  for s in leak1 leak2; do within 10 $DRIVE stop $s; done; leftovers)
+0
+0
+0
+clean
+```
+
+The same holds on a server that something other than drive started.
+
+```scrut
+$ (export TMUX_TMPDIR="$TMPDIR/leak"; STATE_ROOT="$TMUX_TMPDIR/drive-$UID"
+>  env BASH_ENV="$TMPDIR/bash_env" SHELLOPTS=xtrace tmux -u -L drive -f /dev/null new-session -d -s other sleep 30
+>  within 10 $DRIVE start --name leak3 -- sh -c 'echo started; sleep 30' >/dev/null 2>&1
+>  until_screen leak3 started >/dev/null
+>  drv capture-pane -p -S - -t =leak3: | grep -c -e BASH-ENV-RAN -e '^+'
+>  for s in other leak3; do within 10 $DRIVE stop $s; done; leftovers)
+0
+clean
+```
+
 ## Values with spaces, quotes and newlines arrive exactly
 
 ```scrut

@@ -147,7 +147,15 @@ die() {
   exit 1
 }
 
-TMUX_COMMAND=(tmux -u -L drive -f /dev/null)
+# A tmux client that starts the server hands it its environment, and every later pane inherits
+# that, so tmux only ever sees what it needs: a caller's BASH_ENV, SHELLOPTS or secrets must not
+# reach other callers' sessions.
+TMUX_COMMAND=(env -i)
+for var in HOME PATH LANG LC_ALL LC_CTYPE TMUX_TMPDIR TERM; do
+  [ -z "${!var+set}" ] || TMUX_COMMAND[${#TMUX_COMMAND[@]}]="$var=${!var}"
+done
+unset -v var
+TMUX_COMMAND=("${TMUX_COMMAND[@]}" tmux -u -L drive -f /dev/null)
 tm() { "${TMUX_COMMAND[@]}" "$@"; }
 
 session_exists() { tm has-session -t "=$1" 2>/dev/null; }
@@ -252,7 +260,8 @@ launch() {
   if err=$(tm set -g history-limit "$HISTORY_LIMIT" \; \
       set -g remain-on-exit on \; \
       set -g remain-on-exit-format '' \; \
-      new-session -d -s "$name" -x "${size%x*}" -y "${size#*x}" -- /bin/bash "$dir/run" \; \
+      new-session -d -s "$name" -x "${size%x*}" -y "${size#*x}" -- \
+        /usr/bin/env -u BASH_ENV -u ENV -u SHELLOPTS -u BASHOPTS -u PS4 /bin/bash --noprofile --norc "$dir/run" \; \
       pipe-pane -o -t "=$name:" "cat >> $(shell_quote "$dir/output.log")" 2>&1); then
     return 0
   fi
