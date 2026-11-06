@@ -65,6 +65,9 @@ help_type() {
     Send TEXT byte for byte, as if typed. Nothing in it is interpreted: a leading '-', ';',
     '$', '#{...}' and UTF-8 arrive as written. A newline is sent as Enter (CR); send a raw
     LF with: drive key NAME C-j
+    A program that reads whole lines gets at most the terminal's line limit per line
+    (1024 bytes on macOS): a longer line loses its Enter, and the read never finishes.
+    Send longer text some other way, such as through a file.
 EOF
 }
 

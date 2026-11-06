@@ -171,6 +171,15 @@ $ $DRIVE screen --help | grep -A1 'rewritten in place'
     use --all. On the alternate screen (full-screen programs), after the scrollback is
 ```
 
+A line over the terminal's line limit never reaches a program that reads whole lines, though type succeeds.
+
+```scrut
+$ $DRIVE type --help | grep -A2 'line limit'
+    A program that reads whole lines gets at most the terminal's line limit per line
+    (1024 bytes on macOS): a longer line loses its Enter, and the read never finishes.
+    Send longer text some other way, such as through a file.
+```
+
 The program inherits the caller's environment, secrets included, unless the caller scrubs it.
 
 ```scrut
