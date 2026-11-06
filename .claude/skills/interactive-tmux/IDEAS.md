@@ -15,9 +15,9 @@ here is ordered by priority.
   pane split off the user's window, a FIFO and runner loop, gum sizing, one
   active interaction. Driving a TUI the other way round — the agent types and
   reads against a detached session nobody is attached to — had no home. The
-  `tmux` skill's first slice is built at ~/.claude/skills/tmux: `drive` with
-  start, type, key, screen, wait and stop on a private `tmux -L drive` server,
-  a scrut suite, and a short tmux-for-scripting reference. interactive-tmux
+  `tmux` skill at ~/.claude/skills/tmux holds the `drive` script, with start,
+  type, key, screen, wait and stop on a private `tmux -L drive` server, plus a
+  scrut suite and a short tmux-for-scripting reference. interactive-tmux
   depends on it in prose only: its runtime scripts do not change, and its own
   test suite needs no driver. Still to do:
   - Move the genuinely shared lifecycle code (unique ids, pointer files, pane
@@ -47,9 +47,12 @@ here is ordered by priority.
 
 ## tmux skill (driver primitives)
 
-- **Claude Code knowledge stays in the fixture.** `drive wait` blocks on
-  `wait-for` channels the driven program signals, falling back to silence.
-  For Claude Code the signals come from the fixture's own hooks (Stop for
+- **Claude Code knowledge stays in the fixture.** `drive wait` returns when
+  the driven program signals a channel by appending a line to
+  `$DRIVE_CHANNELS/<channel>`, falling back to silence. Signals are counted in
+  files rather than sent over tmux `wait-for`, whose latch a second signal
+  clears and whose killed waiters swallow later signals. For Claude Code the
+  signals come from the fixture's own hooks (Stop for
   idle; PreToolUse on AskUserQuestion or ExitPlanMode, and PermissionRequest,
   for attention), and a short settle after Stop remains because Stop fires
   before the final repaint. Silence reads a repainting prompt as busy, so
