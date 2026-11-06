@@ -98,7 +98,8 @@ Send text as hex: `send-keys -t =NAME: -H $(printf %s "$text" | od -v -An -tx1)`
 | History beyond `history-limit` is trimmed as output arrives | Set `history-limit` before the session prints anything; raising it later cannot bring trimmed lines back |
 | `capture-pane -J` joins wrapped rows: a 100-column line in a 40-column pane is 1 line, not 3 | Line counts of a `-J` capture are not row numbers |
 | `-S N` is a row offset from the top of the visible area; negative reaches into history | Slice by row: store `history_size + cursor_y`, later capture `-J -S (stored - history_size)` |
-| `\e[3J` resets `history_size` to 0 | A stored row position goes backwards |
+| `\e[3J` resets `history_size` to 0 | A stored row position goes backwards, or, after enough new output, lands on unrelated text: keep a checksum of the rows above it and compare |
+| `capture-pane -J -S R -E R+1` gives one line when row R wrapped into R+1, two otherwise | Walk back from the cursor row this way to find where its line starts |
 | On the alternate screen (`#{alternate_on}` = 1), capture shows the alternate grid and adds no history | Row anchoring does not apply there |
 | At the limit, `history_size` stops growing while output continues | Row anchoring stalls |
 

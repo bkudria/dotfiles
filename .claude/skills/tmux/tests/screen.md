@@ -49,7 +49,7 @@ exit=0
 
 ## The cursor row comes back, so a partial line is seen whole once finished
 
-Each delta starts at the row the cursor was on, which is where an unfinished line or a prompt sits.
+Each delta starts at the line the cursor was on, which is where an unfinished line or a prompt sits.
 
 ```scrut
 $ feed s 'part' && shown s '^part' && within 10 $DRIVE screen s
@@ -173,6 +173,51 @@ $ feed s 'more\n' && shown s '^more' && within 10 $DRIVE screen s
 more
 ```
 
+## A cleared scrollback followed by more output than the anchor's distance still falls back
+
+Here the row count grows past the old anchor again, so only the rows around the anchor tell that they now hold different text.
+
+```scrut
+$ follow clr && feed clr 'k%s\n' $(seq 30) && shown clr '^k30' && within 10 $DRIVE screen clr >/dev/null
+> feed clr '\033[H\033[2J\033[3J' && feed clr 'm%s\n' $(seq 40) && shown clr '^m40' && within 10 $DRIVE screen clr
+m32
+m33
+m34
+m35
+m36
+m37
+m38
+m39
+m40
+```
+
+```scrut
+$ feed clr 'n1\n' && shown clr '^n1' && within 10 $DRIVE screen clr
+n1
+```
+
+## An unfinished line that wrapped comes back whole once finished
+
+The anchor sits on the first row of the line the cursor is on, not the row the cursor reached.
+
+```scrut
+$ follow wr && feed wr 'start\n' && shown wr '^start' && within 10 $DRIVE screen wr >/dev/null
+> feed wr '%s' "$(printf 'x%.0s' $(seq 100))" && shown wr 'x\{100\}' && within 10 $DRIVE screen wr | awk '{ print length($0) }'
+100
+```
+
+```scrut
+$ feed wr 'ENDOFLINE\n' && shown wr 'ENDOFLINE' && within 10 $DRIVE screen wr | awk '{ print length($0), substr($0, 1, 3) substr($0, 101) }'
+109 xxxENDOFLINE
+```
+
+The same for a line longer than the pane, reaching back into the scrollback.
+
+```scrut
+$ feed wr '%sz' "$(printf 'y%.0s' $(seq 999))" && shown wr 'yz$' && within 10 $DRIVE screen wr >/dev/null && feed wr 'END\n' && shown wr 'zEND' && within 10 $DRIVE screen wr | awk '{ print length($0), substr($0, 1, 3) substr($0, 1000) }'
+1003 yyyzEND
+```
+
 ## On the alternate screen, screen prints the visible pane and keeps the anchor for later
 
 Full-screen programs draw on the alternate screen, which has no scrollback.
@@ -235,6 +280,6 @@ drive: no session 'nosuch'
 ## Nothing is left behind
 
 ```scrut
-$ for n in s sat gone; do within 10 $DRIVE stop $n; done; leftovers
+$ for n in s sat gone clr wr; do within 10 $DRIVE stop $n; done; leftovers
 clean
 ```
