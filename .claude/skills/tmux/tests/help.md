@@ -183,7 +183,7 @@ $ $DRIVE start --help | grep -A2 "caller's whole environment"
 A program signals a channel by appending a line to a file, and a signal answers only one input.
 
 ```scrut
-$ $DRIVE wait --help | grep -A4 'a channel '
+$ $DRIVE wait --help | grep -A4 '^      a channel '
       a channel   the program ran: echo >> "$DRIVE_CHANNELS/C"
                   prints C, exit 0. Signals sent before wait started count.
                   Returning on a channel uses up every signal sent so far on the
