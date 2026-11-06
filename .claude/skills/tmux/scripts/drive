@@ -3,6 +3,20 @@
 # Runs an interactive program in a private tmux server and drives it: start it, send it text and keys,
 # read its screen, wait for it, stop it. `drive --help` documents every verb.
 
+# caller_environment: one NAME=$'VALUE' line per exported variable, with quotes, backslashes and
+# bytes outside printable ASCII escaped. Runs before drive assigns any variable, so none of drive's own
+# can stand in for the caller's.
+caller_environment() {
+  perl <<'EOF'
+for my $name (sort keys %ENV) {
+  next unless $name =~ /^[A-Za-z_][A-Za-z0-9_]*\z/;
+  (my $value = $ENV{$name}) =~ s/([^\x20-\x26\x28-\x5b\x5d-\x7e])/sprintf "\\x%02x", ord $1/ge;
+  print "$name=\$'$value'\n";
+}
+EOF
+}
+[ "${1-}" != start ] || CALLER_ENV=$(caller_environment)
+
 DEFAULT_SIZE=120x40
 HISTORY_LIMIT=50000
 DEFAULT_TIMEOUT=30
@@ -233,7 +247,7 @@ claim_state() {
 # to CWD and execs CMD. Everything the user supplied travels in this file, so none of it is parsed by
 # tmux, whose command parser treats a trailing ';' in any argument as a separator.
 write_launcher() {
-  local file=$1 cwd=$2 name=$3 channels=$4 var
+  local file=$1 cwd=$2 name=$3 channels=$4 line
   shift 4
   {
     printf 'pane_owned=%q\n' "$PANE_OWNED_VARS"
@@ -243,10 +257,10 @@ for var in $(compgen -e); do
 done 2>/dev/null
 unset -v pane_owned var
 EOF
-    for var in $(compgen -e); do
-      case "$PANE_OWNED_VARS$UNEXPORTABLE_VARS" in *" $var "*) continue ;; esac
-      printf 'export %s=%q\n' "$var" "${!var}"
-    done
+    while IFS= read -r line; do
+      case "$PANE_OWNED_VARS$UNEXPORTABLE_VARS" in *" ${line%%=*} "*) continue ;; esac
+      [ -z "$line" ] || printf 'export %s\n' "$line"
+    done <<< "$CALLER_ENV"
     printf 'export DRIVE_SESSION=%q DRIVE_CHANNELS=%q\n' "$name" "$channels"
     printf 'cd -- %q || exit\n' "$cwd"
     printf 'exec'

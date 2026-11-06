@@ -194,6 +194,30 @@ it's a "b";
 c|
 ```
 
+## Caller variables named like drive's own arrive with the caller's values
+
+```scrut
+$ names='name cwd var file size dir err channels requested verb DEFAULT_SIZE STATE_ROOT TMUX_COMMAND PANE_OWNED_VARS'
+> (for v in $names; do export "$v=caller-$v"; done
+>  within 10 "$DRIVE" start --name same -- sh -c 'for v in '"$names"'; do eval "echo $v=\${$v-unset}"; done; echo shown; sleep 30' 2>/dev/null >/dev/null)
+> until_screen same '^shown' && drv capture-pane -p -t =same: | sed '/^$/d'
+name=caller-name
+cwd=caller-cwd
+var=caller-var
+file=caller-file
+size=caller-size
+dir=caller-dir
+err=caller-err
+channels=caller-channels
+requested=caller-requested
+verb=caller-verb
+DEFAULT_SIZE=caller-DEFAULT_SIZE
+STATE_ROOT=caller-STATE_ROOT
+TMUX_COMMAND=caller-TMUX_COMMAND
+PANE_OWNED_VARS=caller-PANE_OWNED_VARS
+shown
+```
+
 ## TMUX inside the pane points at the private server, whatever the caller's TMUX says
 
 A program that runs `tmux` itself must reach the server drive started, not the one the caller sits in.
