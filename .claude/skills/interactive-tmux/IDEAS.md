@@ -35,14 +35,5 @@ here is ordered by priority.
   what was typed. Scrubbing the environment for a nested Claude Code (`drive start --
   env -u ...`, which keeps the call matching the tmux skill's `allowed-tools`
   rule) also belongs to the fixture.
-- **Session names agents make up collide.** Every caller shares one
-  `-L drive` server, and SKILL.md asks for a specific name with a few random
-  characters. In eval runs agents picked suffixes such as k4z, k4q and k4x,
-  reused k4z across scenarios, and once copied the example name verbatim.
-  `start` refuses a taken name, so a clash costs a retry, not a wrong session,
-  as long as the commands after `start` are chained with `&&`. Letting drive
-  add the random part would end clashes, but like generated names it means
-  later commands must use the name `start` prints, so one-call
-  `start && wait && screen` chains would have to capture it first.
 - **A composed `step` verb** (type, wait, screen) is a fixture helper, not a
   tmux primitive.
