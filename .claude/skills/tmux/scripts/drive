@@ -365,66 +365,79 @@ filter_lines() {
 }
 
 # capture_from NAME START: capture the pane from row START (relative to the top of the visible area,
-# negative reaching into history) to the bottom, wrapped lines joined. Sets CAPTURED to the lines, and
-# CAPTURED_HS and CAPTURED_CY to the history size and cursor row at the moment of the capture.
+# negative reaching into history, '-' for all of it) to the bottom, wrapped lines joined, into CAPTURED.
 capture_from() {
-  local out pos
-  out=$(tm capture-pane -p -J -S "$2" -t "=$1:" \; display -p -t "=$1:" '#{history_size} #{cursor_y}') || exit 1
-  pos=${out##*$'\n'}
-  case $out in *$'\n'*) CAPTURED=${out%$'\n'*} ;; *) CAPTURED= ;; esac
-  CAPTURED_HS=${pos% *}
-  CAPTURED_CY=${pos#* }
+  CAPTURED=$(tm capture-pane -p -J -S "$2" -t "=$1:") || exit 1
 }
 
-# line_start NAME ROW FLOOR: print the first row of the line ROW belongs to, walking back over rows
-# that wrapped into the next one, but not past FLOOR, the oldest row of the history. Rows are relative
-# to the top of the visible area. A row wrapped exactly when capturing it joined with the next one
-# gives one line instead of two; a batch of such captures goes in one tmux call, each followed by a
-# separator line that captured text cannot contain, since the pane holds no control characters.
-line_start() {
-  local name=$1 row=$2 floor=$3 sep=$'\x1e' args r line lines
-  while [ "$row" -gt "$floor" ]; do
-    args=()
-    for ((r = row - 1; r >= row - 16 && r >= floor; r--)); do
-      [ ${#args[@]} -eq 0 ] || args=("${args[@]}" \;)
-      args=("${args[@]}" capture-pane -p -J -S "$r" -E $((r + 1)) -t "=$name:" \; display -p "$sep")
-    done
-    lines=0
-    while IFS= read -r line; do
-      if [ "$line" != "$sep" ]; then
-        lines=$((lines + 1))
-        continue
-      fi
-      [ "$lines" -eq 1 ] || break 2
-      row=$((row - 1))
-      lines=0
-    done <<EOF
-$(tm "${args[@]}")
+# Rows of history above the stored anchor that a delta captures besides the rows it prints, so output
+# arriving between reading the history size and capturing still leaves the anchor inside the capture.
+DELTA_MARGIN=200
+
+# delta_program: the perl half of screen_delta. Reads, from one tmux command, the pane's state, its rows
+# (-N, one per row) and its lines (-J, wrapped rows joined), each block ended by a \x1e line. Matches
+# lines to the rows they span, prints the lines from the anchor on and writes the next anchor; exits
+# 75 printing the history size when the capture began below the anchor, so the caller retries with it.
+delta_program() {
+  cat <<'EOF'
+use strict;
+use warnings;
+use Digest::MD5 qw(md5_hex);
+my ($anchor_file, $stored, $fingerprint, $start, $last_try) = @ARGV;
+my @blocks = split /^\x1e\n/m, do { local $/; <STDIN> };
+my ($hs, $cy, $alt, $limit) = split ' ', $blocks[0];
+my @rows = split /\n/, $blocks[1] // '';
+my @lines = split /\n/, $blocks[2] // '';
+if ($alt) { print "$_\n" for @lines; exit 0 }
+my $first = $hs + $start < 0 ? 0 : $hs + $start;
+my $cursor = $hs + $cy;
+my (@line_start, @line_end);
+my $row = 0;
+for my $line (@lines) {
+  (my $want = $line) =~ s/\s+//g;
+  my ($got, $from) = ('', $row);
+  do { (my $r = $rows[$row++] // '') =~ s/\s+//g; $got .= $r } while ($row < @rows && length $got < length $want);
+  push @line_start, $first + $from;
+  push @line_end, $first + $row - 1;
+}
+sub rows_above {
+  my $at = shift;
+  return '-' if $at <= 0;
+  my $lo = $at < 3 ? 0 : $at - 3;
+  return '' if $lo < $first;
+  return md5_hex(join "\n", map { s/\s+\z//r } @rows[$lo - $first .. $at - 1 - $first]);
+}
+my $from = $stored;
+my $low = $stored < 3 ? 0 : $stored - 3;
+if ($hs * 10 >= $limit * 9 || $cursor < $stored) {
+  $from = $hs;
+} elsif ($first > $low) {
+  if (!$last_try) { print "$hs\n"; exit 75 }
+  $from = $hs;
+} elsif ($fingerprint ne '' && rows_above($stored) ne $fingerprint) {
+  $from = $hs;
+}
+my $anchor = $cursor;
+for my $i (0 .. $#lines) {
+  print "$lines[$i]\n" if $line_end[$i] >= $from;
+  $anchor = $line_start[$i] if $line_start[$i] <= $cursor && $cursor <= $line_end[$i];
+}
+if (open my $fh, '>', $anchor_file) { print $fh "$anchor ", rows_above($anchor), "\n" }
 EOF
-    [ "$lines" -eq 0 ] || break
-  done
-  echo "$row"
-}
-
-# row_fingerprint NAME ROW HS: a checksum of the up to three rows above ROW, counted from the top of
-# the history whose size is HS, or '-' when there are none.
-row_fingerprint() {
-  local lo=$(($2 - 3))
-  [ "$2" -gt 0 ] || { echo -; return; }
-  [ "$lo" -ge 0 ] || lo=0
-  tm capture-pane -p -S $((lo - $3)) -E $(($2 - 1 - $3)) -t "=$1:" | cksum | tr -s ' \t' '-'
 }
 
 # screen_delta NAME: print the pane from the first row of the line the cursor was on at the previous
 # delta. Rows are counted from the top of the history, not by lines, because joined wraps make one
-# line out of several rows. The anchor file holds that row and a fingerprint of the rows above it.
+# line out of several rows. The anchor file holds that row and a checksum of the rows above it, which
+# tells a cleared scrollback from new output. What a delta prints and stores comes from one tmux command,
+# which the server runs without taking in pane output midway.
 screen_delta() {
-  local name=$1 anchor_file stored fingerprint hs cy alt limit tries=5 anchor
+  local name=$1 anchor_file stored fingerprint hs alt limit start out tries=5 sep=$'\x1e' status
   anchor_file="$(state_dir "$name")/anchor"
   read -r stored fingerprint < "$anchor_file" 2>/dev/null
   [[ $stored =~ ^[0-9]+$ ]] || stored=0
-  read -r hs cy alt limit <<EOF
-$(tm display -p -t "=$name:" '#{history_size} #{cursor_y} #{alternate_on} #{history_limit}')
+  read -r hs alt limit <<EOF
+$(tm display -p -t "=$name:" '#{history_size} #{alternate_on} #{history_limit}')
 EOF
   [ -n "$limit" ] || exit 1
   if [ "$alt" = 1 ]; then
@@ -432,25 +445,21 @@ EOF
     printf '%s\n' "$CAPTURED" | filter_lines
     return
   fi
-  # Behind the anchor, or with other text above it, the scrollback was cleared; near the limit, rows
-  # dropping off the top stop being counted. Either way rows no longer line up with the anchor, so
-  # only the visible pane is trustworthy.
-  if [ $((hs + cy)) -lt "$stored" ] || [ $((hs * 10)) -ge $((limit * 9)) ] ||
-    { [ -n "$fingerprint" ] && [ "$fingerprint" != "$(row_fingerprint "$name" "$stored" "$hs")" ]; }; then
-    capture_from "$name" 0
-  else
-    # Output arriving between reading the history size and capturing shifts every row, so the
-    # capture is repeated until it ran against the history size it was computed from.
-    while :; do
-      capture_from "$name" $((stored - hs))
-      tries=$((tries - 1))
-      [ "$CAPTURED_HS" != "$hs" ] && [ "$tries" -gt 0 ] || break
-      hs=$CAPTURED_HS
-    done
-  fi
-  printf '%s\n' "$CAPTURED" | filter_lines
-  anchor=$((CAPTURED_HS + $(line_start "$name" "$CAPTURED_CY" $((-CAPTURED_HS)))))
-  echo "$anchor $(row_fingerprint "$name" "$anchor" "$CAPTURED_HS")" > "$anchor_file" 2>/dev/null
+  while :; do
+    tries=$((tries - 1))
+    start=$((stored - hs))
+    [ "$start" -lt 0 ] || start=0
+    start=$((start - DELTA_MARGIN))
+    out=$(tm display -p -t "=$name:" '#{history_size} #{cursor_y} #{alternate_on} #{history_limit}' \; \
+      display -p "$sep" \; capture-pane -p -N -S "$start" -t "=$name:" \; \
+      display -p "$sep" \; capture-pane -p -J -S "$start" -t "=$name:" \; display -p "$sep") || exit 1
+    out=$(printf '%s\n' "$out" | perl -e "$(delta_program)" "$anchor_file" "$stored" "${fingerprint-}" "$start" $((tries == 0)))
+    status=$?
+    [ "$status" -eq 75 ] || break
+    hs=$out
+  done
+  [ "$status" -eq 0 ] || exit 1
+  printf '%s\n' "$out" | filter_lines
 }
 
 cmd_screen() {

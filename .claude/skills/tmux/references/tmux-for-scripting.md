@@ -99,7 +99,9 @@ Send text as hex: `send-keys -t =NAME: -H $(printf %s "$text" | od -v -An -tx1)`
 | `capture-pane -J` joins wrapped rows: a 100-column line in a 40-column pane is 1 line, not 3 | Line counts of a `-J` capture are not row numbers |
 | `-S N` is a row offset from the top of the visible area; negative reaches into history | Slice by row: store `history_size + cursor_y`, later capture `-J -S (stored - history_size)` |
 | `\e[3J` resets `history_size` to 0 | A stored row position goes backwards, or, after enough new output, lands on unrelated text: keep a checksum of the rows above it and compare |
-| `capture-pane -J -S R -E R+1` gives one line when row R wrapped into R+1, two otherwise | Walk back from the cursor row this way to find where its line starts |
+| `capture-pane -J -S R -E R+1` gives one line when row R wrapped into R+1, two otherwise | One tmux call per row probed; slow for long lines |
+| `capture-pane -N` prints one line per row; its rows, whitespace removed, concatenate to the `-J` line they belong to | Captured together, the two give every line's first and last row |
+| Output keeps arriving between separate tmux calls, so a `history_size` read in one call no longer fits a capture made in the next | Read the state and capture in one call (`display -p ... \; capture-pane ...`): the server runs its commands without taking in pane output between them |
 | On the alternate screen (`#{alternate_on}` = 1), capture shows the alternate grid and adds no history | Row anchoring does not apply there |
 | At the limit, `history_size` stops growing while output continues | Row anchoring stalls |
 

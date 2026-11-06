@@ -277,9 +277,23 @@ drive: no session 'nosuch'
 [1]
 ```
 
+## Output printed while screen runs is neither lost nor repeated
+
+Lines keep scrolling into the history between the tmux calls of one screen. The last line of a delta may come again, whole, at the start of the next, since each delta starts at the cursor's line; apart from that every line arrives once, in order.
+
+```scrut
+$ within 10 $DRIVE start --name stream --size 40x10 -- perl -e '$| = 1; for (1 .. 1500) { print "L$_\n"; select undef, undef, undef, 0.002 } print "END\n"; sleep 30' >/dev/null 2>&1
+> within 60 bash -c 'until grep -qx END deltas.txt 2>/dev/null; do "$0" screen stream >> deltas.txt || exit; echo --- >> deltas.txt; done' "$DRIVE"
+> awk '$0 == "---" { boundary = 1; next }
+>   { if (boundary && have && index($0, last) == 1) have = 0; if (have) print last; last = $0; have = 1; boundary = 0 }
+>   END { if (have) print last }' deltas.txt > joined.txt
+> if diff joined.txt <(seq -f 'L%g' 1500; echo END) >/dev/null; then echo whole-and-in-order; else echo "lines: $(wc -l < joined.txt | tr -d ' ')"; diff joined.txt <(seq -f 'L%g' 1500; echo END) | head -n 5; fi
+whole-and-in-order
+```
+
 ## Nothing is left behind
 
 ```scrut
-$ for n in s sat gone clr wr; do within 10 $DRIVE stop $n; done; leftovers
+$ for n in s sat gone clr wr stream; do within 10 $DRIVE stop $n; done; leftovers
 clean
 ```
