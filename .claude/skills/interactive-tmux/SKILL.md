@@ -1,11 +1,11 @@
 ---
 name: interactive-tmux
-description: Run interactive TUI commands (like gum, fzf, etc.) in a tmux pane and capture their output. Use when running gum, fzf, or other commands that require a TTY for user input. Supports persistent interactions for multi-command sequences.
+description: Show the user an interactive TUI (gum, fzf, etc.) in a tmux pane beside the agent and capture what they answer. Use when the user should pick, confirm or type something through gum, fzf or another terminal prompt. Supports persistent interactions for multi-command sequences. When the agent itself must answer or drive a program, use the tmux skill instead.
 ---
 
 # Interactive Tmux
 
-Run interactive TUI commands that require user input and capture the result. Essential for commands like `gum choose`, `gum input`, `fzf`, or any other interactive terminal application.
+Show the user an interactive TUI, such as `gum choose`, `gum input` or `fzf`, and capture what they answer.
 
 ## Dependencies
 
@@ -18,9 +18,11 @@ Run interactive TUI commands that require user input and capture the result. Ess
 
 - Running `gum` commands that need user interaction (choose, input, confirm, filter, etc.)
 - Running `fzf` or similar fuzzy finders
-- Running any command that requires a TTY for user input
+- Running any terminal program the user should answer
 - Capturing the output of an interactive command
 - Running multiple interactive commands in the same pane (use interactions)
+
+When the agent should answer or drive a program itself, such as picking a menu option or stepping through a wizard, use `tmux` instead: there the agent types and reads, here the person does.
 
 ## Scripts
 
