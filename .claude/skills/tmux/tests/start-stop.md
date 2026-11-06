@@ -140,7 +140,7 @@ found
 tmux gives every pane the environment of whichever client launched the server, so these starts run on a server of their own that a caller with `FOO=a` launches: the later starts must see their own caller's value, or none.
 
 ```scrut
-$ (export TMUX_TMPDIR="$TMPDIR/env"; STATE_ROOT="$TMUX_TMPDIR/drive-$UID"; mkdir -p "$TMUX_TMPDIR"
+$ (export TMUX_TMPDIR="$TMPDIR/env"; STATE_ROOT="$TMUX_TMPDIR/drive-$UID/drive"; mkdir -p "$TMUX_TMPDIR"
 >  FOO=a within 10 $DRIVE start --name foo-a -- sh -c 'echo "FOO=[${FOO-unset}]"; sleep 30' 2>/dev/null >/dev/null
 >  FOO=b within 10 $DRIVE start --name foo-b -- sh -c 'echo "FOO=[${FOO-unset}]"; sleep 30' 2>/dev/null >/dev/null
 >  within 10 env -u FOO $DRIVE start --name foo-none -- sh -c 'echo "FOO=[${FOO-unset}]"; sleep 30' 2>/dev/null >/dev/null
@@ -157,7 +157,7 @@ clean
 A caller whose own call must begin with drive passes `env` as the command: here `FOO` is hidden and `BAR` set although the caller exports `FOO` and not `BAR`.
 
 ```scrut
-$ (export TMUX_TMPDIR="$TMPDIR/envcmd"; STATE_ROOT="$TMUX_TMPDIR/drive-$UID"; mkdir -p "$TMUX_TMPDIR"
+$ (export TMUX_TMPDIR="$TMPDIR/envcmd"; STATE_ROOT="$TMUX_TMPDIR/drive-$UID/drive"; mkdir -p "$TMUX_TMPDIR"
 >  FOO=a within 10 $DRIVE start --name env-cmd -- env -u FOO BAR=b sh -c 'echo "FOO=[${FOO-unset}] BAR=[${BAR-unset}]"; sleep 30' 2>/dev/null >/dev/null
 >  until_screen env-cmd 'FOO=' && drv capture-pane -p -t =env-cmd: | grep FOO=
 >  within 10 $DRIVE stop env-cmd; leftovers)
@@ -170,7 +170,7 @@ clean
 The server's environment comes from whoever started it and is visible to every later session, and would make bash run that caller's `BASH_ENV` and trace every later launch, printing its exported secrets.
 
 ```scrut
-$ (export TMUX_TMPDIR="$TMPDIR/leak"; STATE_ROOT="$TMUX_TMPDIR/drive-$UID"; mkdir -p "$TMUX_TMPDIR"
+$ (export TMUX_TMPDIR="$TMPDIR/leak"; STATE_ROOT="$TMUX_TMPDIR/drive-$UID/drive"; mkdir -p "$TMUX_TMPDIR"
 >  echo 'echo BASH-ENV-RAN' > "$TMPDIR/bash_env"
 >  within 10 env BASH_ENV="$TMPDIR/bash_env" SHELLOPTS=xtrace $DRIVE start --name leak1 -- sleep 30 >/dev/null 2>&1
 >  MY_SECRET_TOKEN=hunter2 within 10 $DRIVE start --name leak2 -- sh -c 'echo started; sleep 30' >/dev/null 2>&1
@@ -188,7 +188,7 @@ clean
 The same holds on a server that something other than drive started.
 
 ```scrut
-$ (export TMUX_TMPDIR="$TMPDIR/leak"; STATE_ROOT="$TMUX_TMPDIR/drive-$UID"
+$ (export TMUX_TMPDIR="$TMPDIR/leak"; STATE_ROOT="$TMUX_TMPDIR/drive-$UID/drive"
 >  env BASH_ENV="$TMPDIR/bash_env" SHELLOPTS=xtrace tmux -u -L drive -f /dev/null new-session -d -s other sleep 30
 >  within 10 $DRIVE start --name leak3 -- sh -c 'echo started; sleep 30' >/dev/null 2>&1
 >  until_screen leak3 started >/dev/null
@@ -275,7 +275,7 @@ A '#' in the state path is not taken for a tmux format.
 
 ```scrut
 $ mkdir -p "$TMPDIR/h#S" && (export TMUX_TMPDIR=$TMPDIR/h#S; within 10 $DRIVE start --name hash -- sh -c 'echo recorded; sleep 30' >/dev/null 2>&1 && until_screen hash recorded >/dev/null
->  log="$TMUX_TMPDIR/drive-$UID/hash/output.log"; for _ in $(seq 20); do grep -q recorded "$log" 2>/dev/null && break; sleep 0.1; done
+>  log="$TMUX_TMPDIR/drive-$UID/drive/hash/output.log"; for _ in $(seq 20); do grep -q recorded "$log" 2>/dev/null && break; sleep 0.1; done
 >  grep -c $'^recorded\r$' "$log"; within 10 $DRIVE stop hash; drv kill-server 2>/dev/null; true)
 1
 ```
@@ -303,7 +303,7 @@ stale
 When the server dies without a stop, its sessions' state directories stay; the next start clears them out.
 
 ```scrut
-$ (export TMUX_TMPDIR="$TMPDIR/prune"; STATE_ROOT="$TMUX_TMPDIR/drive-$UID"; mkdir -p "$TMUX_TMPDIR"
+$ (export TMUX_TMPDIR="$TMPDIR/prune"; STATE_ROOT="$TMUX_TMPDIR/drive-$UID/drive"; mkdir -p "$TMUX_TMPDIR"
 >  for s in p1 p2; do within 10 $DRIVE start --name $s -- sleep 30 >/dev/null 2>&1; done
 >  drv kill-server; ls "$STATE_ROOT" | tr '\n' ' '; echo
 >  within 10 $DRIVE start --name p3 -- sleep 30 >/dev/null 2>&1; ls "$STATE_ROOT" | tr '\n' ' '; echo
@@ -341,12 +341,22 @@ drive: unsafe state dir TMPDIR/wide/drive-* (glob)
 exit=1
 ```
 
+The directory for one server's state is held to the same rule.
+
+```scrut
+$ mkdir -p "$TMPDIR/wideserver" && mkdir -m 700 "$TMPDIR/wideserver/drive-$UID" && mkdir -m 755 "$TMPDIR/wideserver/drive-$UID/drive"
+> TMUX_TMPDIR=$TMPDIR/wideserver within 10 $DRIVE start --name x -- sleep 30 2>&1 | sed "s|$TMPDIR|TMPDIR|"; echo "exit=${PIPESTATUS[0]}"; ls -A "$TMPDIR/wideserver/drive-$UID/drive"
+> TMUX_TMPDIR=$TMPDIR/wideserver drv kill-server 2>/dev/null; true
+drive: unsafe state dir TMPDIR/wideserver/drive-*/drive (glob)
+exit=1
+```
+
 stop still ends a live session under such a root; it only leaves the state alone.
 
 ```scrut
 $ mkdir -p "$TMPDIR/late" && TMUX_TMPDIR=$TMPDIR/late within 10 $DRIVE start --name sx -- sleep 30 >/dev/null 2>&1 && chmod 755 "$TMPDIR/late/drive-$UID"
 > TMUX_TMPDIR=$TMPDIR/late within 10 $DRIVE stop sx 2>&1 | sed "s|$TMPDIR|TMPDIR|"; echo "exit=${PIPESTATUS[0]}"
-> TMUX_TMPDIR=$TMPDIR/late drv has-session -t =sx 2>/dev/null && echo alive || echo gone; ls "$TMPDIR/late/drive-$UID"
+> TMUX_TMPDIR=$TMPDIR/late drv has-session -t =sx 2>/dev/null && echo alive || echo gone; ls "$TMPDIR/late/drive-$UID/drive"
 > TMUX_TMPDIR=$TMPDIR/late drv kill-server 2>/dev/null; true
 drive: unsafe state dir TMPDIR/late/drive-* (glob)
 exit=1

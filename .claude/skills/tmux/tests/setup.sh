@@ -10,9 +10,15 @@ FIXTURES=$(cd "$TESTDIR/fixtures" && pwd -P)
 # neither bare tmux nor drive can reach a server outside it.
 export TMUX='' TMUX_PANE='' TMUX_TMPDIR="$TMPDIR"
 export TERM=xterm-256color
-STATE_ROOT="$TMUX_TMPDIR/drive-$UID"
+# Run from inside Claude Code, drive would otherwise put every session on that session's server.
+export DRIVE_SCOPE='' CLAUDE_CODE_SESSION_ID=''
+STATE_ROOT="$TMUX_TMPDIR/drive-$UID/drive"
 
 drv() { tmux -u -L drive -f /dev/null "$@"; }
+# server SCOPE: the name of the server drive uses for SCOPE.
+server() { printf 'drive-%s\n' "$(printf %s "$1" | shasum -a 256 | cut -c 1-12)"; }
+# drvs SCOPE ARGS...: tmux on the server of drive's sessions in SCOPE.
+drvs() { local scope=$1; shift; tmux -u -L "$(server "$scope")" -f /dev/null "$@"; }
 
 # within SECS CMD...: run CMD, killed by SIGALRM after SECS, so a hang exits 142 instead of stalling.
 within() { perl -e 'alarm shift; exec @ARGV' "$@"; }

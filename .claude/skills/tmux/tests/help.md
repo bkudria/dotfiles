@@ -218,10 +218,11 @@ $ $DRIVE wait --help | grep -A1 -- '--channel C '
 ## The help says when the state root is refused
 
 ```scrut
-$ $DRIVE --help | grep -A2 '^State:'
-State: ${TMUX_TMPDIR:-/tmp}/drive-$UID/NAME/, removed by stop, or by the next start once
-the session is gone. drive refuses a state root that is a symlink, is not the caller's,
-or has a mode other than 700, since another user could have planted it there.
+$ $DRIVE --help | grep -A3 '^State:'
+State: ${TMUX_TMPDIR:-/tmp}/drive-$UID/SERVER/NAME/, removed by stop, or by the next start
+on that server once the session is gone. drive refuses a state directory that is a symlink,
+is not the caller's, or has a mode other than 700, since another user could have planted it
+there.
 ```
 
 ## No server was started

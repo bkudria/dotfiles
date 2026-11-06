@@ -26,7 +26,7 @@ DEFAULT_STABLE=500
 TYPE_CHUNK=200
 NAME_PATTERN='^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$'
 SIZE_PATTERN='^[1-9][0-9]*x[1-9][0-9]*$'
-STATE_ROOT="${TMUX_TMPDIR:-/tmp}/drive-$UID"
+STATE_BASE="${TMUX_TMPDIR:-/tmp}/drive-$UID"
 # The pane's own values must win over the caller's: TERM names tmux's terminal, and TMUX/TMUX_PANE
 # lead a program's tmux calls to this server rather than the caller's.
 PANE_OWNED_VARS=' TERM TMUX TMUX_PANE '
@@ -39,7 +39,12 @@ drive: run an interactive program in a private tmux server and drive it like a p
 Usage: drive <verb> [options] ...
        drive <verb> --help
 
-Every session lives on the tmux server named "drive" (tmux -L drive), never the default server.
+Every session lives on a private tmux server, never the default one. Each caller has its own,
+named for its scope: $DRIVE_SCOPE, or else $CLAUDE_CODE_SESSION_ID, which Claude Code sets for
+each session. The server is "drive-" and the first 12 hex digits of the scope's SHA-256; start's
+watch line names it. A caller with neither uses the server "drive". A verb reaches only the
+sessions on its caller's server, so callers in different scopes can use the same names. A scope
+takes the same characters as a session name; an empty one counts as unset.
 EOF
 }
 
@@ -58,7 +63,7 @@ help_start() {
     To set or hide a variable, run CMD through env, so the call still begins with drive:
     drive start -- env -u VAR NAME=VALUE CMD ...
     The pane stays after CMD exits, so its last screen and exit status stay readable.
-    Output is recorded raw to STATE/output.log. Prints "watch: tmux -L drive attach -t NAME"
+    Output is recorded raw to STATE/output.log. Prints "watch: tmux -L SERVER attach -t NAME"
     on stderr.
 EOF
 }
@@ -138,9 +143,10 @@ EOF
 
 help_outro() {
   cat <<'EOF'
-State: ${TMUX_TMPDIR:-/tmp}/drive-$UID/NAME/, removed by stop, or by the next start once
-the session is gone. drive refuses a state root that is a symlink, is not the caller's,
-or has a mode other than 700, since another user could have planted it there.
+State: ${TMUX_TMPDIR:-/tmp}/drive-$UID/SERVER/NAME/, removed by stop, or by the next start
+on that server once the session is gone. drive refuses a state directory that is a symlink,
+is not the caller's, or has a mode other than 700, since another user could have planted it
+there.
 
 Exit status:
   0    success; for wait, a channel was signalled or the screen was stable
@@ -181,9 +187,28 @@ for var in HOME PATH LANG LC_ALL LC_CTYPE TMUX_TMPDIR TERM; do
   [ -z "${!var+set}" ] || TMUX_COMMAND[${#TMUX_COMMAND[@]}]="$var=${!var}"
 done
 unset -v var
-TMUX_COMMAND=("${TMUX_COMMAND[@]}" tmux -u -L drive -f /dev/null)
+TMUX_COMMAND=("${TMUX_COMMAND[@]}" tmux -u -f /dev/null)
 # fd 9 holds the state root lock, which a server forked from this client would otherwise keep.
-tm() { "${TMUX_COMMAND[@]}" "$@" 9<&-; }
+tm() { "${TMUX_COMMAND[@]}" -L "$SERVER" "$@" 9<&-; }
+
+# scope_digest SCOPE: a fixed-length name for SCOPE. A socket path must fit in 104 bytes, and on a
+# case-insensitive filesystem names that differ only in case would share one socket.
+scope_digest() { perl -MDigest::SHA=sha256_hex -e 'print substr(sha256_hex(shift), 0, 12)' -- "$1"; }
+
+# select_server: set SERVER and STATE_ROOT from the caller's scope.
+select_server() {
+  local source=DRIVE_SCOPE scope
+  [ -n "${DRIVE_SCOPE-}" ] || source=CLAUDE_CODE_SESSION_ID
+  scope=${!source-}
+  if [ -z "$scope" ]; then
+    SERVER=drive
+  elif [[ $scope =~ $NAME_PATTERN ]]; then
+    SERVER=drive-$(scope_digest "$scope")
+  else
+    usage_error "invalid scope '$scope' in $source: use letters, digits, '_' and '-', up to 64, not starting with '-'"
+  fi
+  STATE_ROOT=$STATE_BASE/$SERVER
+}
 
 session_exists() { tm has-session -t "=$1" 2>/dev/null; }
 
@@ -198,14 +223,22 @@ state_dir() { echo "$STATE_ROOT/$1"; }
 owned_dir() { [ ! -L "$1" ] && [ -d "$1" ] && [ -O "$1" ]; }
 private_mode() { [ "$(perl -e 'printf "%o", (lstat shift)[2] & 07777' "$1")" = 700 ]; }
 
+check_private_dir() {
+  [ -e "$1" ] || [ -L "$1" ] || return 0
+  { owned_dir "$1" && private_mode "$1"; } || die "unsafe state dir $1"
+}
+
 check_state_root() {
-  [ -e "$STATE_ROOT" ] || [ -L "$STATE_ROOT" ] || return 0
-  { owned_dir "$STATE_ROOT" && private_mode "$STATE_ROOT"; } || die "unsafe state dir $STATE_ROOT"
+  check_private_dir "$STATE_BASE"
+  check_private_dir "$STATE_ROOT"
 }
 
 create_state_root() {
-  mkdir -m 700 "$STATE_ROOT" 2>/dev/null || check_state_root
-  [ -d "$STATE_ROOT" ] || die "cannot create $STATE_ROOT"
+  local dir
+  for dir in "$STATE_BASE" "$STATE_ROOT"; do
+    mkdir -m 700 "$dir" 2>/dev/null || check_private_dir "$dir"
+    [ -d "$dir" ] || die "cannot create $dir"
+  done
 }
 
 remove_state() {
@@ -318,7 +351,7 @@ cmd_start() {
     [ -z "$requested" ] || die "session '$name' already exists and may be another caller's; start yours under another name"
   done
   echo "$name"
-  echo "watch: tmux -L drive attach -t $name" >&2
+  echo "watch: tmux -L $SERVER attach -t $name" >&2
 }
 
 # launch NAME SIZE CWD CMD...: one tmux invocation, so the options are in force before the program
@@ -647,7 +680,7 @@ main() {
     start | type | key | screen | wait | stop)
       case ${1-} in
         -h | --help) "help_$verb" ;;
-        *) "cmd_$verb" "$@" ;;
+        *) select_server && "cmd_$verb" "$@" ;;
       esac
       ;;
     *) usage_error "unknown verb '$verb'" ;;

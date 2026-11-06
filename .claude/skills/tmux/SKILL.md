@@ -12,7 +12,7 @@ Drive an interactive terminal program directly: launch it in a detached session 
 
 | Dependency | Version | Notes |
 |---|---|---|
-| `tmux` | 3.3 or later | Runs a private server (`tmux -L drive`); the default server is never touched |
+| `tmux` | 3.3 or later | Runs a private server per Claude Code session (`tmux -L drive-<hash of the session id>`); the default server is never touched |
 | `bash` | 3.2 or later | `drive` runs under `/bin/bash` |
 | `perl` | any | Ships with macOS and most Linux distributions |
 
@@ -40,17 +40,17 @@ ${CLAUDE_SKILL_DIR}/scripts/drive --help
 
 ## Example
 
-Write `drive`'s full path, as shown here, at the start of every command, even though it repeats: the skill's `allowed-tools` rule matches only commands that begin with it, and any other form stops to ask the user's permission. That rules out holding the path in a variable (`D=...; $D start`) and putting `cd`, `export` or `NAME=value` in front of it. To set or hide the program's variables, run it through `env` after `--`: `start --name x -- env NAME=value prog`. Name the session with `--name`, so no command has to capture the generated name. Other agents may be driving programs on the same server, so make the name specific, such as the task plus a few random characters; a name already in use fails. Chain the commands that follow `start` in the same call with `&&`, so none of them reaches another caller's session when `start` fails.
+Write `drive`'s full path, as shown here, at the start of every command, even though it repeats: the skill's `allowed-tools` rule matches only commands that begin with it, and any other form stops to ask the user's permission. That rules out holding the path in a variable (`D=...; $D start`) and putting `cd`, `export` or `NAME=value` in front of it. To set or hide the program's variables, run it through `env` after `--`: `start --name x -- env NAME=value prog`. Name the session with `--name`, so no command has to capture the generated name. Each Claude Code session drives its programs on a server of its own, so a plain name for the task, such as `release`, is enough. Subagents of one session share its server, so each needs a name of its own, and a name already in use fails: chain the commands that follow `start` in the same call with `&&`, so none of them reaches another subagent's session when `start` fails.
 
 ```bash
-${CLAUDE_SKILL_DIR}/scripts/drive start --name release-q7x -- bin/release-wizard &&
-  ${CLAUDE_SKILL_DIR}/scripts/drive wait release-q7x &&
-  ${CLAUDE_SKILL_DIR}/scripts/drive screen release-q7x
-${CLAUDE_SKILL_DIR}/scripts/drive type release-q7x '2'
-${CLAUDE_SKILL_DIR}/scripts/drive key release-q7x Enter
-${CLAUDE_SKILL_DIR}/scripts/drive wait release-q7x
-${CLAUDE_SKILL_DIR}/scripts/drive screen release-q7x
-${CLAUDE_SKILL_DIR}/scripts/drive stop release-q7x
+${CLAUDE_SKILL_DIR}/scripts/drive start --name release -- bin/release-wizard &&
+  ${CLAUDE_SKILL_DIR}/scripts/drive wait release &&
+  ${CLAUDE_SKILL_DIR}/scripts/drive screen release
+${CLAUDE_SKILL_DIR}/scripts/drive type release '2'
+${CLAUDE_SKILL_DIR}/scripts/drive key release Enter
+${CLAUDE_SKILL_DIR}/scripts/drive wait release
+${CLAUDE_SKILL_DIR}/scripts/drive screen release
+${CLAUDE_SKILL_DIR}/scripts/drive stop release
 ```
 
 `type` does not press Enter: end the text with a newline, or follow it with `key NAME Enter`. Wait after every input before reading the screen. Always `stop` a started session, including after a failure.
@@ -58,9 +58,9 @@ ${CLAUDE_SKILL_DIR}/scripts/drive stop release-q7x
 A program that can say when it is done, such as a script the agent wrote or a wrapper around one, signals a channel by appending a line to a file, and `wait --channel` returns the moment it does instead of waiting for the screen to settle:
 
 ```bash
-${CLAUDE_SKILL_DIR}/scripts/drive start --name tests-k2m -- sh -c 'make test; echo >> "$DRIVE_CHANNELS/done"; exec sh'
-${CLAUDE_SKILL_DIR}/scripts/drive wait tests-k2m --channel done --timeout 600
-${CLAUDE_SKILL_DIR}/scripts/drive screen tests-k2m
+${CLAUDE_SKILL_DIR}/scripts/drive start --name tests -- sh -c 'make test; echo >> "$DRIVE_CHANNELS/done"; exec sh'
+${CLAUDE_SKILL_DIR}/scripts/drive wait tests --channel done --timeout 600
+${CLAUDE_SKILL_DIR}/scripts/drive screen tests
 ```
 
 ---
