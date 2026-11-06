@@ -291,9 +291,37 @@ $ within 10 $DRIVE start --name stream --size 40x10 -- perl -e '$| = 1; for (1 .
 whole-and-in-order
 ```
 
+## Output ending in a blank line reads cleanly
+
+A program whose last output is an empty line leaves the cursor on a blank row; screen prints the text above it and nothing on stderr.
+
+```scrut
+$ within 10 $DRIVE start --name blank --size 40x6 -- /bin/bash -c 'echo hello; echo; sleep 20' >/dev/null 2>&1 && until_screen blank hello >/dev/null && within 10 $DRIVE screen blank 2> blank.err; echo "exit=$? stderr=[$(cat blank.err)]"
+hello
+exit=0 stderr=[]
+```
+
+## A caller's perl Unicode settings do not reach screen
+
+With `PERL_UNICODE` set in the caller's environment and wide characters on the screen, screen still reads the pane and keeps its place for the next delta.
+
+```scrut
+$ within 10 $DRIVE start --name uni --size 30x6 -- /bin/bash -c 'for i in 1 2 3 4; do echo "l$i"; done; echo "漢字 l5"; read -r x; echo "got $x"; sleep 20' >/dev/null 2>&1 && until_screen uni l5 >/dev/null
+> PERL_UNICODE=SD PERL5OPT=-CS within 10 $DRIVE screen uni 2> uni.err; echo "exit=$? stderr=[$(cat uni.err)]"
+> within 10 $DRIVE type uni $'ok\n' && until_screen uni 'got ok' >/dev/null && PERL_UNICODE=SD within 10 $DRIVE screen uni
+l1
+l2
+l3
+l4
+漢字 l5
+exit=0 stderr=[]
+ok
+got ok
+```
+
 ## Nothing is left behind
 
 ```scrut
-$ for n in s sat gone clr wr stream; do within 10 $DRIVE stop $n; done; leftovers
+$ for n in s sat gone clr wr stream blank uni; do within 10 $DRIVE stop $n; done; leftovers
 clean
 ```

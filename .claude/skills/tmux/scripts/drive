@@ -16,6 +16,8 @@ for my $name (sort keys %ENV) {
 EOF
 }
 [ "${1-}" != start ] || CALLER_ENV=$(caller_environment)
+# drive's own perl must not take the caller's perl settings; the program still gets them from CALLER_ENV.
+unset PERL_UNICODE PERL5OPT
 
 DEFAULT_SIZE=120x40
 HISTORY_LIMIT=50000
@@ -50,8 +52,9 @@ help_start() {
                 replaces a session.
     --size WxH  terminal size (default $DEFAULT_SIZE)
     --cwd DIR   working directory, which must exist (default: the current one)
-    CMD gets the caller's whole environment plus DRIVE_SESSION=<name> and
-    DRIVE_CHANNELS=<dir> (see wait); TERM, TMUX and TMUX_PANE are tmux's own.
+    CMD gets the caller's exported variables (not exported shell functions) plus
+    DRIVE_SESSION=<name> and DRIVE_CHANNELS=<dir> (see wait); TERM, TMUX and
+    TMUX_PANE are tmux's own.
     To hide a variable: env -u VAR drive start ...
     The pane stays after CMD exits, so its last screen and exit status stay readable.
     Output is recorded raw to STATE/output.log. Prints "watch: tmux -L drive attach -t NAME"
@@ -427,7 +430,7 @@ sub rows_above {
   return '-' if $at <= 0;
   my $lo = $at < 3 ? 0 : $at - 3;
   return '' if $lo < $first;
-  return md5_hex(join "\n", map { s/\s+\z//r } @rows[$lo - $first .. $at - 1 - $first]);
+  return md5_hex(join "\n", map { ($_ // '') =~ s/\s+\z//r } @rows[$lo - $first .. $at - 1 - $first]);
 }
 my $from = $stored;
 my $low = $stored < 3 ? 0 : $stored - 3;
@@ -444,7 +447,8 @@ for my $i (0 .. $#lines) {
   print "$lines[$i]\n" if $line_end[$i] >= $from;
   $anchor = $line_start[$i] if $line_start[$i] <= $cursor && $cursor <= $line_end[$i];
 }
-if (open my $fh, '>', $anchor_file) { print $fh "$anchor ", rows_above($anchor), "\n" }
+my $anchor_line = "$anchor " . rows_above($anchor) . "\n";
+if (open my $fh, '>', $anchor_file) { print $fh $anchor_line }
 EOF
 }
 
