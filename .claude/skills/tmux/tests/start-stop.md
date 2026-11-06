@@ -146,7 +146,7 @@ c|
 
 ## TMUX inside the pane points at the private server, whatever the caller's TMUX says
 
-A program that runs `tmux wait-for` must reach the server drive started, not the one the caller sits in.
+A program that runs `tmux` itself must reach the server drive started, not the one the caller sits in.
 
 ```scrut
 $ TMUX=/elsewhere/default,1,0 within 10 $DRIVE start --name nested -- sh -c 'echo "[$TMUX]"; sleep 30' 2>/dev/null >/dev/null && until_screen nested '\[' && drv capture-pane -p -t =nested: | grep -o '\[.*/drive,'

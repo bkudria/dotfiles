@@ -1,6 +1,6 @@
 # tmux for Scripting
 
-Traps met when scripting tmux from outside a pane, each observed on tmux 3.7b. Most fail silently: a lost character, a missed signal, a stale environment. `drive` already avoids every one; read this when driving tmux directly or changing `drive`.
+Traps met when scripting tmux from outside a pane, each observed on tmux 3.7b. Most fail silently: a lost character, a missed signal, a stale environment. `drive` avoids every one, partly by not using tmux for the job at all; read this when driving tmux directly or changing `drive`.
 
 ---
 
@@ -23,6 +23,17 @@ Killing a blocked `wait-for` client (SIGTERM, SIGKILL or a `perl` alarm) leaves 
 | Redirect each background waiter's stdio and wait on explicit pids | A waiter holding stdout open hangs a surrounding `$(...)` |
 | Put waiters in their own process group | A signal to the script's group then cannot kill a waiter mid-wait and leave a ghost |
 
+### Why drive Counts Signals in Files
+
+`drive` does not use `wait-for`. Its programs append a line to `$DRIVE_CHANNELS/C`, and `wait` compares each channel's line count with the count it last used up.
+
+| `wait-for` problem | With counted lines |
+|---|---|
+| Two signals before a wait toggle the latch off, so the wait misses both | Any count above the used-up one returns the channel |
+| A deadline needs background waiters that must be released, never killed, or they turn into ghosts | Polling a file holds nothing on the server; an interrupted wait leaves nothing behind |
+| Clearing a stale latch takes a timed drain, which races a signal arriving mid-drain | Using up signals is writing the current count |
+| Channel names are global to the server, so `a` + `b-c` and `a-b` + `c` collide | Each session's channels live in its own state directory |
+
 ---
 
 ## send-keys
@@ -35,7 +46,12 @@ Killing a blocked `wait-for` client (SIGTERM, SIGKILL or a `perl` alarm) leaves 
 | An unknown key name such as `Entr` | Sent as the literal text `Entr`, exit 0 |
 | `-H` followed by hex bytes | Sends exactly those bytes; no parsing of `;`, `-` or key names |
 
-Send text as hex: `send-keys -t =NAME: -H $(printf %s "$text" | od -An -tx1)`. Converting LF to `0d` first makes a newline press Enter.
+Send text as hex: `send-keys -t =NAME: -H $(printf %s "$text" | od -v -An -tx1)`. Converting LF to `0d` first makes a newline press Enter.
+
+| Trap | Fix |
+|---|---|
+| Without `-v`, `od` prints a repeated 16-byte row as `*` | Always pass `-v` |
+| A command line over about 1000 bytes fails with `command too long` | Send the hex in chunks of a few hundred bytes |
 
 ### Key Names
 
@@ -95,6 +111,6 @@ Send text as hex: `send-keys -t =NAME: -H $(printf %s "$text" | od -An -tx1)`. C
 | The server keeps the environment of the client that started it; a later `FOO=b tmux new-session ...` still runs the command with the first `FOO` | A later caller's environment does not reach its program |
 | `new-session -e VAR=value` sets a variable for that session | Works, but puts the value on the tmux command line, where a trailing `;` splits it |
 | A trailing `;` on a command argument to `new-session` splits the tmux command line, and the words after it run as a new tmux command | User text must never reach tmux's argv |
-| Inside the pane, `TMUX` names the private server's socket | A bare `tmux wait-for -S "$DRIVE_SESSION-done"` from the program reaches the driver's server |
+| Inside the pane, `TMUX` names the private server's socket | A bare `tmux` command from the program reaches the driver's server |
 
 `drive start` therefore writes a launch file (`STATE/run`) that exports the caller's environment and `exec`s the command, and tmux runs only `/bin/bash STATE/run`.

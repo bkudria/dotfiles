@@ -78,36 +78,60 @@ $ within 20 $DRIVE wait ex --timeout 5
 [3]
 ```
 
-## A signalled channel is printed
+## start gives the program a channels directory
 
-A program signals with `tmux wait-for -S "$DRIVE_SESSION-<channel>"`; inside the pane, bare `tmux` reaches drive's server.
+A program signals channel C by appending a line to `$DRIVE_CHANNELS/C`.
 
 ```scrut
-$ run c sh -c 'sleep 0.3; tmux wait-for -S "$DRIVE_SESSION-done"; sleep 30' && within 20 $DRIVE wait c --channel done --channel err --timeout 5
+$ run envc sh -c 'echo "[$DRIVE_CHANNELS]"; sleep 30' && until_screen envc '^\[' && drv capture-pane -p -t =envc: | grep '^\[' | sed "s|$STATE_ROOT|STATE_ROOT|"; ls -d "$STATE_ROOT/envc/channels"
+[STATE_ROOT/envc/channels]
+*/envc/channels (glob)
+```
+
+## A signalled channel is printed
+
+```scrut
+$ run c sh -c 'sleep 0.3; echo >> "$DRIVE_CHANNELS/done"; sleep 30' && within 20 $DRIVE wait c --channel done --channel err --timeout 5
 done
 ```
 
 ```scrut
-$ run e sh -c 'sleep 0.3; tmux wait-for -S "$DRIVE_SESSION-err"; sleep 30' && within 20 $DRIVE wait e --channel done --channel err --timeout 5
+$ run e sh -c 'sleep 0.3; echo >> "$DRIVE_CHANNELS/err"; sleep 30' && within 20 $DRIVE wait e --channel done --channel err --timeout 5
 err
 ```
 
 ## A signal sent before wait is not lost
 
-tmux latches a signal nobody is waiting for, so the next wait on that channel returns at once.
-
 ```scrut
-$ run early sh -c 'tmux wait-for -S "$DRIVE_SESSION-done"; echo signalled; sleep 30' && until_screen early signalled && elapsed within 20 $DRIVE wait early --channel done --timeout 5 | ms_between 0 500
+$ run early sh -c 'echo >> "$DRIVE_CHANNELS/done"; echo signalled; sleep 30' && until_screen early signalled && elapsed within 20 $DRIVE wait early --channel done --timeout 5 | ms_between 0 500
 done
 exit=0 ms=0-500
 ```
 
-## wait records the channels it used
+## Two signals before wait still count
+
+A tmux `wait-for` latch is toggled off by a second signal; counted signals are not.
 
 ```scrut
-$ cat "$STATE_ROOT/c/channels"
+$ run two sh -c 'echo >> "$DRIVE_CHANNELS/done"; echo >> "$DRIVE_CHANNELS/done"; echo signalled; sleep 30' && until_screen two signalled && within 20 $DRIVE wait two --channel done --timeout 5
 done
-err
+```
+
+## Signals already seen are absorbed when wait returns
+
+Every signal sent before wait returned answers the same input, so the next wait does not return on the second of a pair.
+
+```scrut
+$ within 20 $DRIVE wait two --channel done --timeout 0.5; echo "exit=$?"
+exit=124
+```
+
+A signal that lands after wait returned is absorbed by the next `type`.
+
+```scrut
+$ run dup sh -c 'while read -r line; do echo >> "$DRIVE_CHANNELS/done"; sleep 0.3; echo >> "$DRIVE_CHANNELS/done"; done' && within 10 $DRIVE type dup $'go\n' && within 20 $DRIVE wait dup --channel done --timeout 5 && sleep 0.6 && within 10 $DRIVE type dup x && within 20 $DRIVE wait dup --channel done --timeout 0.5; echo "exit=$?"
+done
+exit=124
 ```
 
 ## With channels, a quiet screen is not enough unless --stable is given
@@ -122,27 +146,13 @@ $ within 20 $DRIVE wait q --channel done --stable 300 --timeout 5
 stable
 ```
 
-## A timed-out wait leaves no waiter behind to swallow the next signal
-
-A waiter killed while still registered stays on the server and takes the next signal on its channel. wait releases its own waiters by signalling them instead.
-
-```scrut
-$ run g sh -c 'tmux wait-for "$DRIVE_SESSION-go"; tmux wait-for -S "$DRIVE_SESSION-done"; sleep 30' && within 20 $DRIVE wait g --channel done --timeout 0.5; echo "exit=$?"
-exit=124
-```
-
-```scrut
-$ drv wait-for -S g-go && within 20 $DRIVE wait g --channel done --timeout 5
-done
-```
-
 ## A channel signalled just before the program exits wins over the exit
 
 Signalling is often the last thing a program does, so the exit and the signal land in the same poll. Repeated, since the two race.
 
 ```scrut
 $ for i in 1 2 3 4 5; do
->   run "x$i" sh -c 'sleep 0.2; tmux wait-for -S "$DRIVE_SESSION-done"; exit 0' && within 20 $DRIVE wait "x$i" --channel done --timeout 5
+>   run "x$i" sh -c 'sleep 0.2; echo >> "$DRIVE_CHANNELS/done"; exit 0' && within 20 $DRIVE wait "x$i" --channel done --timeout 5
 > done
 done
 done
@@ -155,7 +165,7 @@ The same when the program signalled and exited before wait started.
 
 ```scrut
 $ for i in 1 2 3 4 5; do
->   run "y$i" sh -c 'tmux wait-for -S "$DRIVE_SESSION-done"; exit 0' && until_dead "y$i" >/dev/null && within 20 $DRIVE wait "y$i" --channel done --timeout 5
+>   run "y$i" sh -c 'echo >> "$DRIVE_CHANNELS/done"; exit 0' && until_dead "y$i" >/dev/null && within 20 $DRIVE wait "y$i" --channel done --timeout 5
 > done
 done
 done
@@ -164,82 +174,53 @@ done
 done
 ```
 
-A signal that lands just after the exit still counts: here a child of the program sends it 50 ms after the program itself has gone.
+## An interrupted wait leaves nothing behind
 
 ```scrut
-$ for i in 1 2 3 4 5; do
->   run "z$i" sh -c 'trap "" HUP; (sleep 0.05; tmux wait-for -S "$DRIVE_SESSION-done") & exit 0' && sleep 0.03 && within 20 $DRIVE wait "z$i" --channel done --timeout 5
-> done
-done
-done
-done
-done
-done
-```
-
-## An interrupted wait releases its waiters
-
-A signal to wait's whole process group, as from Ctrl-C in a terminal or a job control timeout, must neither kill the waiters while they are registered nor leave them running. A waiter killed by a signal can exit before wait sees it go and still stay registered, so the waiters run in a process group of their own.
-
-```scrut
-$ run t sleep 30 && { perl -e 'setpgrp(0, 0); exec @ARGV' $DRIVE wait t --channel never --timeout 10 >/dev/null 2>&1 & pid=$!; }
-> for _ in $(seq 50); do new_wait_for | grep -q t-never && break; sleep 0.1; done; sleep 0.2
-> waiter=$(new_wait_for | awk '/t-never/ { print $1 }')
-> [ "$(ps -o pgid= -p "$waiter" | tr -d ' ')" != "$pid" ] && echo "waiter outside wait's process group"
-> kill -TERM -- "-$pid"; wait "$pid"; echo "exit=$?"; new_wait_for; no_ghost t-never
-waiter outside wait's process group
+$ run t sleep 30 && { within 20 $DRIVE wait t --channel never --timeout 10 >/dev/null 2>&1 & pid=$!; }
+> sleep 0.3; kill -TERM "$pid"; wait "$pid"; echo "exit=$?"; new_wait_for
+> echo >> "$STATE_ROOT/t/channels/never" && within 20 $DRIVE wait t --channel never --timeout 5
 exit=143
-no ghosts
+never
 ```
 
-## type and key first drain signals left over from before them
+## type and key first absorb signals sent before them
 
-A signal that lands after wait gave up, or while wait was releasing its waiters, stays latched and would end the next wait at once, though it answers an earlier input. Here the leftover latch is made directly.
+A signal sent before the input answers an earlier input, so it must not end the next wait.
 
 ```scrut
-$ run d cat && within 20 $DRIVE wait d --channel done --timeout 0.2; drv wait-for -S d-done && within 10 $DRIVE type d x && within 20 $DRIVE wait d --channel done --timeout 1; echo "exit=$?"
+$ run d cat && echo >> "$STATE_ROOT/d/channels/done" && within 10 $DRIVE type d x && within 20 $DRIVE wait d --channel done --timeout 0.5; echo "exit=$?"
 exit=124
 ```
 
 ```scrut
-$ drv wait-for -S d-done && within 10 $DRIVE key d Enter && within 20 $DRIVE wait d --channel done --timeout 1; echo "exit=$?"
+$ echo >> "$STATE_ROOT/d/channels/done" && within 10 $DRIVE key d Enter && within 20 $DRIVE wait d --channel done --timeout 0.5; echo "exit=$?"
 exit=124
 ```
 
-## Draining a channel with nothing latched leaves it working
-
-```scrut
-$ elapsed within 10 $DRIVE type d y | ms_between 0 500; no_ghost d-done
-exit=0 ms=0-500
-no ghosts
-```
-
-## Sending during a wait leaves that wait's channels alone
-
-A wait in progress holds a waiter on each of its channels, so nothing can be latched there, and releasing that waiter would end the wait with a signal the program never sent.
+## Sending during a wait leaves that wait running
 
 ```scrut
 $ { within 20 $DRIVE wait d --channel done --timeout 5 > during.txt 2>&1; echo "exit=$?" >> during.txt; } &
-> for _ in $(seq 50); do new_wait_for | grep -q d-done && break; sleep 0.1; done
-> within 10 $DRIVE type d w && sleep 0.3 && echo "still waiting: [$(cat during.txt)]" && drv wait-for -S d-done; wait; cat during.txt
+> sleep 0.3; within 10 $DRIVE type d w && sleep 0.3 && echo "still waiting: [$(cat during.txt)]" && echo >> "$STATE_ROOT/d/channels/done"; wait; cat during.txt
 still waiting: []
 done
 exit=0
 ```
 
-## An empty channels file drains nothing
+## Channel names cannot collide across sessions
+
+Session `a`'s channel `b-c` and session `a-b`'s channel `c` are different channels.
 
 ```scrut
-$ : > "$STATE_ROOT/d/channels" && within 10 $DRIVE type d z && echo sent
-sent
+$ run a sleep 30 && run a-b sh -c 'echo >> "$DRIVE_CHANNELS/c"; echo signalled; sleep 30' && until_screen a-b signalled && within 20 $DRIVE wait a --channel b-c --timeout 0.5; echo "exit=$?"
+exit=124
 ```
 
-## stop drains the session's channels, so a new session with the same name starts clean
-
-Latches live on the server, which outlives the session while another one runs.
+## A new session with a stopped session's name starts clean
 
 ```scrut
-$ run keep sleep 30 && run r cat && within 20 $DRIVE wait r --channel done --timeout 0.2; drv wait-for -S r-done && within 10 $DRIVE stop r && run r cat && within 20 $DRIVE wait r --channel done --timeout 1; echo "exit=$?"
+$ run r cat && echo >> "$STATE_ROOT/r/channels/done" && within 10 $DRIVE stop r && run r cat && within 20 $DRIVE wait r --channel done --timeout 0.5; echo "exit=$?"
 exit=124
 ```
 
@@ -254,7 +235,7 @@ exit=1
 ## Usage errors
 
 ```scrut
-$ for args in 'wait' 'wait q --stable abc' 'wait q --stable 0' 'wait q --timeout -1' 'wait q --timeout x' 'wait q --channel' 'wait q --channel a:b' 'wait q --bogus' 'wait q r' 'wait ../x'; do
+$ for args in 'wait' 'wait q --stable abc' 'wait q --stable 0' 'wait q --timeout -1' 'wait q --timeout x' 'wait q --channel' 'wait q --channel a:b' 'wait q --channel ../c' 'wait q --channel -c' 'wait q --bogus' 'wait q r' 'wait ../x'; do
 >   within 20 $DRIVE $args 2>&1 | head -n 1; echo "exit=${PIPESTATUS[0]}"
 > done
 drive: wait: missing session name
@@ -271,6 +252,10 @@ drive: wait: --channel needs a value
 exit=2
 drive: wait: invalid channel name 'a:b'
 exit=2
+drive: wait: invalid channel name '../c'
+exit=2
+drive: wait: invalid channel name '-c'
+exit=2
 drive: wait: unknown option '--bogus'
 exit=2
 drive: wait: too many arguments
@@ -283,13 +268,6 @@ exit=2
 $ within 20 $DRIVE wait nosuch 2>&1
 drive: no session 'nosuch'
 [1]
-```
-
-## No waiter or latch is left on any channel used
-
-```scrut
-$ no_ghost c-done c-err e-done e-err early-done q-done g-done x1-done y1-done z1-done
-no ghosts
 ```
 
 ## Nothing is left behind

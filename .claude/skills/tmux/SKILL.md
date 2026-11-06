@@ -54,6 +54,14 @@ name=$("$drive" start -- bin/release-wizard)
 
 Wait after every input before reading the screen. Always `stop` a started session, including after a failure.
 
+A program that can say when it is done, such as a script the agent wrote or a wrapper around one, signals a channel by appending a line to a file, and `wait --channel` returns the moment it does instead of waiting for the screen to settle:
+
+```bash
+name=$("$drive" start -- sh -c 'make test; echo >> "$DRIVE_CHANNELS/done"; exec sh')
+"$drive" wait "$name" --channel done --timeout 600
+"$drive" screen "$name"
+```
+
 ---
 
 ## Reference Files

@@ -174,9 +174,32 @@ $ $DRIVE screen --help | grep -A1 'rewritten in place'
 The program inherits the caller's environment, secrets included, unless the caller scrubs it.
 
 ```scrut
-$ $DRIVE start --help | grep -A1 "caller's whole environment"
-    CMD gets the caller's whole environment plus DRIVE_SESSION=<name>; TERM, TMUX and
-    TMUX_PANE are tmux's own. To hide a variable: env -u VAR drive start ...
+$ $DRIVE start --help | grep -A2 "caller's whole environment"
+    CMD gets the caller's whole environment plus DRIVE_SESSION=<name> and
+    DRIVE_CHANNELS=<dir> (see wait); TERM, TMUX and TMUX_PANE are tmux's own.
+    To hide a variable: env -u VAR drive start ...
+```
+
+A program signals a channel by appending a line to a file, and a signal answers only one input.
+
+```scrut
+$ $DRIVE wait --help | grep -A3 'a channel '
+      a channel   the program ran: echo >> "$DRIVE_CHANNELS/C"
+                  prints C, exit 0. Signals sent before wait started count;
+                  every signal sent by the time wait returns is used up.
+      an exit     the program ended: prints its status or signal:NAME, exit 3
+```
+
+```scrut
+$ $DRIVE wait --help | grep -A1 'type and key'
+    type and key first use up every signal already sent, so the next wait sees only
+    answers to the new input.
+```
+
+```scrut
+$ $DRIVE wait --help | grep -A1 -- '--channel C '
+    --channel C  letters, digits, '_' and '-', up to 64, not starting with '-'.
+                 Repeat to wait on several.
 ```
 
 ## No server was started
