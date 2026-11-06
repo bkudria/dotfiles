@@ -68,6 +68,7 @@ help_type() {
     Send TEXT byte for byte, as if typed. Nothing in it is interpreted: a leading '-', ';',
     '$', '#{...}' and UTF-8 arrive as written. A newline is sent as Enter (CR); send a raw
     LF with: drive key NAME C-j
+    Text that does not end in a newline is not submitted, and type says so on stderr.
     A program that reads whole lines gets at most the terminal's line limit per line
     (1024 bytes on macOS): a longer line loses its Enter, and the read never finishes.
     Send longer text some other way, such as through a file.
@@ -313,7 +314,7 @@ cmd_start() {
       launch "$name" "$size" "$cwd" "$@" && break
       session_exists "$name" || exit 1
     fi
-    [ -z "$requested" ] || die "session '$name' already exists"
+    [ -z "$requested" ] || die "session '$name' already exists and may be another caller's; start yours under another name"
   done
   echo "$name"
   echo "watch: tmux -L drive attach -t $name" >&2
@@ -365,6 +366,7 @@ cmd_type() {
   for ((i = 0; i < ${#bytes[@]}; i += TYPE_CHUNK)); do
     tm send-keys -t "=$1:" -H "${bytes[@]:i:TYPE_CHUNK}" || exit 1
   done
+  [[ $2 == *$'\n' ]] || echo "drive: typed without Enter; 'drive key $1 Enter' submits it" >&2
 }
 
 cmd_key() {

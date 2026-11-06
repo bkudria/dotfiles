@@ -64,6 +64,25 @@ $ hexecho h && within 10 $DRIVE type h $'a\nb\n' && received h
 61 0d 62 0d
 ```
 
+## Text without a trailing newline is typed but not submitted, and type says so
+
+The note goes to stderr and names the command that submits the text, so an agent sees it in the same call instead of waiting on a program that never got Enter.
+
+```scrut
+$ hexecho h && within 10 $DRIVE type h ab 2>&1 >/dev/null; echo "exit=$?"; received h
+drive: typed without Enter; 'drive key h Enter' submits it
+exit=0
+61 62
+```
+
+## Text ending in a newline is submitted without a note
+
+```scrut
+$ hexecho h && within 10 $DRIVE type h $'ab\n' 2>&1 >/dev/null; echo "exit=$?"; received h
+exit=0
+61 62 0d
+```
+
 ## Repeated bytes all arrive
 
 ```scrut

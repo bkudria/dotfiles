@@ -50,7 +50,7 @@ s1
 ```scrut
 $ within 10 $DRIVE start --name s1 -- sh -c 'echo second; sleep 30' 2>&1; echo "exit=$?"
 > drv has-session -t =s1 && echo "s1 alive"; grep -c first-s1 "$STATE_ROOT/s1/output.log"
-drive: session 's1' already exists
+drive: session 's1' already exists and may be another caller's; start yours under another name
 exit=1
 s1 alive
 1

@@ -40,27 +40,27 @@ ${CLAUDE_SKILL_DIR}/scripts/drive --help
 
 ## Example
 
-Begin every command with `drive`'s full path, as written here, so each call matches the skill's `allowed-tools` rule; a path held in a shell variable does not match. Name the session with `--name`, so no command has to capture the generated name; a name already in use fails.
+Begin every command with `drive`'s full path, as written here, so each call matches the skill's `allowed-tools` rule; a path held in a shell variable does not match. Name the session with `--name`, so no command has to capture the generated name. Other agents may be driving programs on the same server, so make the name specific, such as the task plus a few random characters; a name already in use fails. Chain the commands that follow `start` in the same call with `&&`, so none of them reaches another caller's session when `start` fails.
 
 ```bash
-${CLAUDE_SKILL_DIR}/scripts/drive start --name wizard -- bin/release-wizard
-${CLAUDE_SKILL_DIR}/scripts/drive wait wizard
-${CLAUDE_SKILL_DIR}/scripts/drive screen wizard
-${CLAUDE_SKILL_DIR}/scripts/drive type wizard '2'
-${CLAUDE_SKILL_DIR}/scripts/drive key wizard Enter
-${CLAUDE_SKILL_DIR}/scripts/drive wait wizard
-${CLAUDE_SKILL_DIR}/scripts/drive screen wizard
-${CLAUDE_SKILL_DIR}/scripts/drive stop wizard
+${CLAUDE_SKILL_DIR}/scripts/drive start --name release-q7x -- bin/release-wizard &&
+  ${CLAUDE_SKILL_DIR}/scripts/drive wait release-q7x &&
+  ${CLAUDE_SKILL_DIR}/scripts/drive screen release-q7x
+${CLAUDE_SKILL_DIR}/scripts/drive type release-q7x '2'
+${CLAUDE_SKILL_DIR}/scripts/drive key release-q7x Enter
+${CLAUDE_SKILL_DIR}/scripts/drive wait release-q7x
+${CLAUDE_SKILL_DIR}/scripts/drive screen release-q7x
+${CLAUDE_SKILL_DIR}/scripts/drive stop release-q7x
 ```
 
-Wait after every input before reading the screen. Always `stop` a started session, including after a failure.
+`type` does not press Enter: end the text with a newline, or follow it with `key NAME Enter`. Wait after every input before reading the screen. Always `stop` a started session, including after a failure.
 
 A program that can say when it is done, such as a script the agent wrote or a wrapper around one, signals a channel by appending a line to a file, and `wait --channel` returns the moment it does instead of waiting for the screen to settle:
 
 ```bash
-${CLAUDE_SKILL_DIR}/scripts/drive start --name tests -- sh -c 'make test; echo >> "$DRIVE_CHANNELS/done"; exec sh'
-${CLAUDE_SKILL_DIR}/scripts/drive wait tests --channel done --timeout 600
-${CLAUDE_SKILL_DIR}/scripts/drive screen tests
+${CLAUDE_SKILL_DIR}/scripts/drive start --name tests-k2m -- sh -c 'make test; echo >> "$DRIVE_CHANNELS/done"; exec sh'
+${CLAUDE_SKILL_DIR}/scripts/drive wait tests-k2m --channel done --timeout 600
+${CLAUDE_SKILL_DIR}/scripts/drive screen tests-k2m
 ```
 
 ---
