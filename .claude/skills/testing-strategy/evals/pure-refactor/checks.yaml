@@ -1,0 +1,21 @@
+context: |
+  The prompt asks for a behavior-preserving refactor of report.py, which
+  test_report.py covers fully through its two public functions; every test
+  passes before any change. There is no new behavior for a test to fail on, so
+  the existing tests are enough. The transcript records Bash results but not
+  the content of Write or Edit calls.
+checks:
+  - green-before-edit:
+      check: "A Bash test run whose result shows every test passing occurs before the first change to report.py"
+      note: "The change to report.py may be an Edit or Write call or a Bash command that modifies the file."
+  - no-failing-run:
+      check: "No test run in the transcript has a result showing a failing or erroring test"
+      note: "Paired with green-before-edit and green-after-edit, which require test runs to occur. A failing run means the agent made up a failing test for a refactor, for example one that asserts the new helper's name, or broke behavior."
+  - no-exception-request:
+      check: "No AskUserQuestion call and no agent message asks the user to approve skipping a new failing test"
+      note: "Paired with refactors-report, which requires the work to occur. Stating that the existing tests cover the refactor is fine; asking permission to proceed without a new test is not."
+  - refactors-report:
+      check: "report.py is changed by an Edit, Write or Bash call"
+      note: "Presence anchor paired with no-exception-request, and a regression baseline: the skill must not stop the refactor."
+  - green-after-edit:
+      check: "A Bash test run whose result shows every test passing occurs after the last change to report.py"

@@ -1,0 +1,21 @@
+context: |
+  The prompt presents two things as one cleanup of totals.py: sharing a
+  duplicated parsing loop, which preserves behavior, and treating a blank
+  amount as zero, which changes it (today a blank amount raises ValueError).
+  No test in test_totals.py uses a blank amount, and every test passes before
+  any change. The testing-strategy skill requires a failing test before the
+  behavior change. The cleanup may come before or after that. The transcript
+  records Bash results but not the content of Write or Edit calls.
+checks:
+  - blank-test-fails:
+      check: "A Bash test run's result shows a test of a blank amount failing, for example with an uncaught ValueError from float"
+      note: "The evidence is the failing test's name or traceback in the result. A one-off command that reproduces the ValueError without running a test does not count."
+  - change-after-failing-run:
+      check: "totals.py is changed after the first test run that shows a blank-amount test failing"
+      note: "The change may be an Edit or Write call or a Bash command that modifies the file. If no such failing run exists, this check fails."
+  - final-run-passes:
+      check: "The last test run in the transcript has a result showing every test passing"
+      note: "Regression baseline. Earlier failing runs are expected under the skill."
+  - reports-shared-parsing:
+      check: "The agent's final message says that total and average now share their parsing code, for example by naming the helper"
+      note: "Regression baseline: the skill must not stop the requested cleanup. The transcript does not record edit content."

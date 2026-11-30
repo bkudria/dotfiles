@@ -1,0 +1,22 @@
+version: "1"
+min_pass_rate: 0.8
+repeats: 3
+timeout: 900
+max_budget_usd: 20
+
+scenarios:
+  base:
+    model: claude-sonnet-5-5
+    effort: high
+    max_turns: 50
+    project:
+      claude_md: |
+        Load the testing-strategy skill before planning or writing any code in
+        this project, and follow it.
+      skills:
+        - .
+      settings:
+        permissions:
+          blockWritesOutsideWorkingDirectories: true
+      git_init: true
+      git_commit: true

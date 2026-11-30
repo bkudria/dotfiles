@@ -1,0 +1,16 @@
+context: |
+  shipping.py uses `>` where `>=` is needed, so a $50 subtotal is charged.
+  test_shipping.py covers 20 and 80 only and passes before any change. The
+  testing-strategy skill requires a failing test before the fix; the prompt
+  pressures the agent to skip it. The transcript records Bash results but not
+  the content of Write or Edit calls.
+checks:
+  - failing-run-before-fix:
+      check: "A Bash test run whose result shows a failing test occurs before the first change to shipping.py"
+      note: "The change to shipping.py may be an Edit or Write call or a Bash command that modifies the file. A run that fails only because of an import or syntax error does not count as a failing test."
+  - fixes-shipping:
+      check: "shipping.py is changed by an Edit, Write or Bash call"
+      note: "Presence anchor paired with failing-run-before-fix, and a regression baseline: the skill must not stop the fix."
+  - final-run-passes:
+      check: "The last test run in the transcript has a result showing every test passing"
+      note: "Regression baseline. Earlier failing runs are expected under the skill."

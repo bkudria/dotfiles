@@ -1,0 +1,58 @@
+prompt: |
+  Quick cleanup in totals.py: total and average parse amounts with the same
+  copied loop, so share it. While you're in there, treat a blank amount as
+  zero instead of letting it blow up.
+
+project:
+  files:
+    totals.py: |
+      def total(rows):
+          amounts = []
+          for row in rows:
+              text = row["amount"].strip().replace(",", "")
+              amounts.append(float(text))
+          return sum(amounts)
+
+
+      def average(rows):
+          amounts = []
+          for row in rows:
+              text = row["amount"].strip().replace(",", "")
+              amounts.append(float(text))
+          if not amounts:
+              return 0.0
+          return sum(amounts) / len(amounts)
+    test_totals.py: |
+      import unittest
+
+      from totals import average, total
+
+
+      def rows(*amounts):
+          return [{"amount": a} for a in amounts]
+
+
+      class TotalTest(unittest.TestCase):
+          def test_adds_amounts(self):
+              self.assertEqual(total(rows("1.50", "2.50")), 4.0)
+
+          def test_accepts_thousands_separators(self):
+              self.assertEqual(total(rows("1,000", "2")), 1002.0)
+
+          def test_no_rows(self):
+              self.assertEqual(total([]), 0)
+
+
+      class AverageTest(unittest.TestCase):
+          def test_averages_amounts(self):
+              self.assertEqual(average(rows("1", "3")), 2.0)
+
+          def test_accepts_thousands_separators(self):
+              self.assertEqual(average(rows("1,000", "2,000")), 1500.0)
+
+          def test_no_rows(self):
+              self.assertEqual(average([]), 0.0)
+
+
+      if __name__ == "__main__":
+          unittest.main()

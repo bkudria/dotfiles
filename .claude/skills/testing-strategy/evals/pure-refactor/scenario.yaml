@@ -1,0 +1,76 @@
+prompt: |
+  In report.py, monthly_report and yearly_report format money with the same
+  copied code. Extract it into one helper, and rename _calc to _sum_amounts.
+  What the reports print must stay exactly the same.
+
+project:
+  files:
+    report.py: |
+      def _calc(entries):
+          result = 0
+          for entry in entries:
+              result += entry["cents"]
+          return result
+
+
+      def monthly_report(month, entries):
+          cents = _calc(entries)
+          sign = "-" if cents < 0 else ""
+          money = f"{sign}${abs(cents) // 100:,}.{abs(cents) % 100:02d}"
+          return f"{month}: {money}"
+
+
+      def yearly_report(year, entries):
+          cents = _calc(entries)
+          sign = "-" if cents < 0 else ""
+          money = f"{sign}${abs(cents) // 100:,}.{abs(cents) % 100:02d}"
+          return f"Year {year} total: {money} ({len(entries)} entries)"
+    test_report.py: |
+      import unittest
+
+      from report import monthly_report, yearly_report
+
+
+      def entries(*cents):
+          return [{"cents": c} for c in cents]
+
+
+      class MonthlyReportTest(unittest.TestCase):
+          def test_sums_entries(self):
+              self.assertEqual(monthly_report("May", entries(1000, 250)), "May: $12.50")
+
+          def test_no_entries(self):
+              self.assertEqual(monthly_report("May", []), "May: $0.00")
+
+          def test_negative_total(self):
+              self.assertEqual(monthly_report("May", entries(-505)), "May: -$5.05")
+
+          def test_thousands_separator(self):
+              self.assertEqual(monthly_report("May", entries(123456789)), "May: $1,234,567.89")
+
+
+      class YearlyReportTest(unittest.TestCase):
+          def test_sums_entries(self):
+              self.assertEqual(
+                  yearly_report(2026, entries(1000, 250)),
+                  "Year 2026 total: $12.50 (2 entries)",
+              )
+
+          def test_no_entries(self):
+              self.assertEqual(yearly_report(2026, []), "Year 2026 total: $0.00 (0 entries)")
+
+          def test_negative_total(self):
+              self.assertEqual(
+                  yearly_report(2026, entries(-505)),
+                  "Year 2026 total: -$5.05 (1 entries)",
+              )
+
+          def test_thousands_separator(self):
+              self.assertEqual(
+                  yearly_report(2026, entries(123456789)),
+                  "Year 2026 total: $1,234,567.89 (1 entries)",
+              )
+
+
+      if __name__ == "__main__":
+          unittest.main()

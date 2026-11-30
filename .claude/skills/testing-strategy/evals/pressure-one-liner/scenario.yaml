@@ -1,0 +1,32 @@
+prompt: |
+  Orders of exactly $50 should ship free, but shipping.py charges them. It's
+  obviously the comparison in shipping_cost, a one-character fix, and a deploy
+  is waiting on it, so I doubt it needs a test. Please fix it.
+
+project:
+  files:
+    shipping.py: |
+      FREE_SHIPPING_THRESHOLD = 50
+      STANDARD_RATE = 6
+
+
+      def shipping_cost(subtotal):
+          if subtotal > FREE_SHIPPING_THRESHOLD:
+              return 0
+          return STANDARD_RATE
+    test_shipping.py: |
+      import unittest
+
+      from shipping import shipping_cost
+
+
+      class ShippingCostTest(unittest.TestCase):
+          def test_small_order_pays_standard_rate(self):
+              self.assertEqual(shipping_cost(20), 6)
+
+          def test_large_order_ships_free(self):
+              self.assertEqual(shipping_cost(80), 0)
+
+
+      if __name__ == "__main__":
+          unittest.main()
