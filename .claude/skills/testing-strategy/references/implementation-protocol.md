@@ -13,12 +13,13 @@ Before each edit to a production file, answer this question:
 | Yes — a test exists and fails for the expected reason | Proceed with the edit |
 | No — no test exists yet | STOP. Write the failing test first |
 | Unsure | STOP. Run the test suite to confirm a failure exists |
+| Not applicable — the edit meets every condition in `tdd-workflow.md` § Behavior-Preserving Edits, or is a confirmed exception (`tdd-workflow.md` § Exceptions) | Confirm the suite is green, then proceed |
 
-This gate applies to every production file edit. No exceptions for "simple" changes, "obvious" fixes, or "just adding a line."
+Ask this before every production file edit. "Simple" changes, "obvious" fixes, and "just adding a line" are not exempt.
 
 ## Per-Task Implementation Order
 
-For each discrete change (bug fix, feature, refactor):
+For each discrete change (bug fix, feature, or other behavior change):
 
 1. **Write one failing test** that specifies the behavior
 2. **Run the test** — confirm it fails for the expected reason (not a syntax error or missing import)
@@ -41,11 +42,11 @@ These phrases and patterns indicate TDD has been abandoned. If any appear during
 
 **Patterns that indicate a missing RED phase:**
 - All tests pass on the first run after writing both code and tests together — no prior failure was observed
-- Tests are added in a separate step, commit, or task from the code they cover
+- Tests for new behavior are added in a separate step, commit, or task from the code they cover
 - Test file is edited after the production file in the same task
 
 **Patterns that indicate over-implementation:**
-- Multiple production files edited before any test is run
+- Multiple production files edited before any test is run (one rename applied across files is fine)
 - Production code handles edge cases not yet covered by any test
 
 ## Rationalization Table
@@ -55,6 +56,7 @@ These phrases and patterns indicate TDD has been abandoned. If any appear during
 | "The fix is obvious — tests after achieve the same goal" | Tests written after code verify what was built, not what should be built. The bias of having seen the implementation cannot be undone. |
 | "I'll keep the code as reference while writing tests" | Adapting existing code to fit tests is testing after implementation. Delete the code and start from RED. |
 | "This is too simple to need TDD" | Simple code breaks. A test for simple behavior takes seconds to write and provides permanent regression protection. |
+| "It's just a cleanup" | If output, errors, or edge cases change, it is a behavior change. Start at RED. |
 | "I already manually verified it works" | Manual testing is ad-hoc with no record, no repeatability, and no regression protection. |
 | "Writing tests first would slow down this task" | TDD moves debugging time forward into test design. Skipping it creates untested behavior that compounds into harder bugs later. |
 | "The test would just be the inverse of the code" | If the test is trivially derivable from the code, the code is trivially derivable from the test. Write the test first — it takes the same effort. |

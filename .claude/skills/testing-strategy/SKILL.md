@@ -48,8 +48,8 @@ REFACTOR → clean up duplication, improve names, extract helpers
 
 **Exceptions** (confirm with your collaborator before applying):
 - Throwaway prototypes explicitly intended to be discarded
-- Generated code (code generators, scaffolding)
-- Configuration files
+- Generated code (code generators, scaffolding, automated migrations)
+- Static configuration files without logic
 
 See `references/tdd-workflow.md` for the complete workflow with examples, verification steps, and guidance on why test-first order matters.
 
@@ -57,7 +57,7 @@ See `references/tdd-workflow.md` for the complete workflow with examples, verifi
 
 Plans encode execution order. A plan that lists code changes first and tests second will be executed code-first -- violating TDD even when the author intends to follow it.
 
-**Rule**: Each planned change is a test-code pair. The test comes first.
+**Rule**: Each planned change that adds or alters behavior is a test-code pair. The test comes first. Changes that do neither follow `references/tdd-workflow.md` § Behavior-Preserving Edits.
 
 | Anti-pattern | Correct |
 |-------------|---------|
@@ -65,7 +65,7 @@ Plans encode execution order. A plan that lists code changes first and tests sec
 | "Fix the bug in X, then add tests for X" | "Write a test reproducing the bug in X, then fix X to make it pass" |
 | Tests grouped at the bottom of the plan | Tests interleaved with each change, always preceding the code |
 
-Before finalizing any implementation plan, verify: *Does every planned change specify which test will fail first?* If any change lacks a RED phase, restructure before proceeding.
+Before finalizing any implementation plan, verify: *Does every planned change that adds or alters behavior specify which test will fail first?* If any lacks a RED phase, restructure before proceeding.
 
 See `references/tdd-workflow.md` § Plan Review Checklist for the full verification checklist.
 
@@ -103,7 +103,7 @@ Ask: **"What is the observable requirement?"** Test at the level where that requ
 |-----------|------------|
 | Behavioral requirement at system boundary | Integration test |
 | Complex internal logic with many edge cases | Unit test |
-| Refactoring that preserves behavior | Existing tests suffice |
+| Refactoring that preserves behavior | Existing tests suffice if they cover the code; see `references/tdd-workflow.md` § Behavior-Preserving Edits |
 | Uncertain | Prefer integration level |
 
 Behavioral requirements (atomicity, error messages, output format) are system behaviors -- test them at the integration level. Internal logic (parsing, algorithms, transformations) with many paths belongs at the unit level. See `references/decision-framework.md` for the full decision flow.

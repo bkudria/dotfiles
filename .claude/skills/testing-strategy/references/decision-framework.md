@@ -64,9 +64,9 @@ When deciding what tests to write for a change:
 
 | Question | Answer | Action |
 |----------|--------|--------|
+| Is the change a refactoring that preserves existing behavior? | Yes | Existing tests suffice if they cover the code; see `tdd-workflow.md` § Behavior-Preserving Edits |
 | Does the change add or modify a behavioral requirement? | Yes | Write an integration test |
 | Does the change involve complex internal logic? | Yes | Write a unit test |
-| Is the change a refactoring that preserves existing behavior? | Yes | Existing tests should suffice |
 | None of the above? | -- | Prefer integration level; test at the boundary |
 
 When in doubt, prefer testing at the integration level. Integration tests verify behavior regardless of implementation, enabling refactoring without test changes.

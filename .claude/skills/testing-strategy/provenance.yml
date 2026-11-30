@@ -68,7 +68,10 @@ curation_decisions:
         The TDD cycle summary and test-first core principle were added
         to the SKILL.md body. The dogmatic tone was replaced with
         analytical framing. TypeScript examples were replaced with
-        language-agnostic pseudocode. The exceptions list was preserved.
+        language-agnostic pseudocode. The exceptions list intentionally
+        diverges from upstream: configuration is limited to static files
+        without logic, generated code includes automated migrations, and
+        behavior-preserving refactors need no new failing test.
         Verification checklist, red flags, and common rationalizations
         table were excluded from the body (rationalizations are covered
         in the reference file instead).
@@ -131,3 +134,5 @@ curation_decisions:
         gate, red flags list, and bug fix protocol are original content
         derived from analyzing session 358ef5c6 where TDD was not
         followed. Bulletproofing techniques from skillcraft were applied.
+        The ordering applies to behavior changes only, so refactors are
+        intentionally not listed among the changes that start at RED.

@@ -50,7 +50,7 @@ Run the test and confirm:
 |---------|--------|
 | Test fails with expected message | Proceed to GREEN |
 | Test errors (syntax, import, setup) | Fix the test code, re-run until it fails correctly |
-| Test passes immediately | The behavior already exists -- this test adds no value. Write a different test |
+| Test passes immediately | The behavior already exists -- this test adds no value. Write a different test (a characterization test passes by design; see § Behavior-Preserving Edits) |
 
 ## GREEN: Write Minimal Code
 
@@ -101,6 +101,14 @@ With all tests green, improve the code:
 - Re-run tests after each change to confirm they stay green
 - If a refactoring breaks a test, undo and reconsider
 
+## Behavior-Preserving Edits
+
+Refactoring, renaming, formatting, comments, and removal of unreferenced code change no observable behavior, so there is no new behavior for a test to fail on. They need no new failing test, provided that:
+
+- Existing tests exercise the code being edited. Where they do not, first write a characterization test that records current behavior; it is expected to pass immediately. Formatting, comments, and removal of unreferenced code need no such test.
+- The suite is green before the first edit, and the § REFACTOR constraints hold throughout.
+- Nothing observable changes. If any part does, or might, split that part out and start it at RED.
+
 ## Why Test-First Order Matters
 
 The order of the cycle is not ritual -- it serves a specific epistemic purpose.
@@ -115,7 +123,7 @@ A test written before implementation answers: *"What should this code do?"* It f
 
 ### Watching the test fail proves it tests something
 
-A test that passes immediately proves nothing. It might test existing behavior, test the wrong thing, or have a bug that makes it vacuously true. Watching it fail -- and confirming it fails for the expected reason -- establishes that the test will actually catch a regression.
+A test that passes immediately proves nothing about new behavior. It might test existing behavior, test the wrong thing, or have a bug that makes it vacuously true. Watching it fail -- and confirming it fails for the expected reason -- establishes that the test will actually catch a regression.
 
 ### Common objections analyzed
 
@@ -172,7 +180,7 @@ If the bug is in code without tests, this is an opportunity to add test coverage
 
 ## Plan Review Checklist
 
-Before finalizing an implementation plan, verify each item. Any failure means the plan encodes a code-first workflow and must be restructured.
+Before finalizing an implementation plan, verify each item. Any failure means the plan encodes a code-first workflow and must be restructured. Checks 1, 2 and 5 apply to every change except behavior-preserving edits and confirmed exceptions.
 
 | # | Check | Pass | Fail |
 |---|-------|------|------|
@@ -180,6 +188,6 @@ Before finalizing an implementation plan, verify each item. Any failure means th
 | 2 | Tests are interleaved with code changes, not grouped separately | Each change is a test-code pair in sequence | Plan has a "Changes" section and a separate "Tests" section |
 | 3 | Bug fixes start with a reproducing test | "Write a test that reproduces the bug, then fix it" | "Fix the bug in X, then add tests for X" |
 | 4 | Task descriptions use test-first language | "Write failing test for round-trip safety, then fix needs_quoting?" | "Fix needs_quoting?, then add round-trip tests" |
-| 5 | No change lacks a corresponding test | Every non-exception change has a RED phase | Code changes exist without any test specified (unless config or generated code) |
+| 5 | No change lacks a corresponding test | Every change this check applies to has a RED phase | A change this check applies to has no test specified |
 
 If any item fails, restructure the plan before proceeding to implementation. The ordering in the plan determines the ordering of execution.
