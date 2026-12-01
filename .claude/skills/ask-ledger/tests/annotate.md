@@ -111,11 +111,12 @@ toolu_mixed#0\tunknown (escaped)
 ## The lock
 
 `annotate` appends while holding a kernel lock on the store's `lock` file, so it waits for another holder. Here a
-background command holds the lock for a second.
+background command takes the lock, says so by creating `held`, and keeps it for a second.
 
 ```scrut {timeout: 20s}
-$ : > order.txt; lockf -k "$ASK_LEDGER_DIR/lock" sh -c 'sleep 1; echo "lock released" >> order.txt' &
-> sleep 0.3; ask-ledger annotate 'toolu_mixed#0' --cause other --reason 'Written under the lock.' > /dev/null && echo "annotation written" >> order.txt
+$ : > order.txt; lockf -k "$ASK_LEDGER_DIR/lock" sh -c 'touch held; sleep 1; echo "lock released" >> order.txt' &
+> until [ -e held ]; do sleep 0.05; done
+> ask-ledger annotate 'toolu_mixed#0' --cause other --reason 'Written under the lock.' > /dev/null && echo "annotation written" >> order.txt
 > wait; cat order.txt
 lock released
 annotation written
