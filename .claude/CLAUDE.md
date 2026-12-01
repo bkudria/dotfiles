@@ -12,13 +12,15 @@ When AskUserQuestion isn't available, as in subagents and headless runs, don't w
 
 ### Present before you ask
 
-**Every AskUserQuestion is preceded by a prose presentation in the response body.** Neither the question text nor the option descriptions are the presentation — compressing findings into them is the exact failure this rule exists to prevent. If a decision's terms first appear inside the call, the rule has already been broken. The question still restates its decision in one sentence, naming the item and any finding it turns on, because the dialog may hide the prose; that repeats the presentation and never replaces it.
+**Every question put to the user through a prompt (AskUserQuestion, `advanced-ask`, or any other picker or dialog) is preceded by a prose presentation in the response body.** Neither the question text nor the option descriptions are the presentation — compressing findings into them is the exact failure this rule exists to prevent. If a decision's terms first appear inside the call, the rule has already been broken. The question still restates its decision in one sentence, naming the item and any finding it turns on, because the dialog may hide the prose; that repeats the presentation and never replaces it.
 
 The presentation contains:
 
 - **The problem, stated directly.** For design decisions — anything changing architecture, spec text, or user-visible behavior — open with the problem and a concrete example, usually a failure, before any option analysis. The exposition is what lets the reader test the design against their own mental model; it surfaces the mismatched assumptions an option list hides.
 - **Each option's implications and trade-offs.**
 - **A recommendation.** Always. Missing information makes it caveated, never absent.
+
+Plan approval needs one too, and the plan can be it if it covers those three points. Put what it lacks, usually the rejected alternatives and their trade-offs, in the response just before ExitPlanMode, without asking for approval there. Don't repeat decisions the user already made while planning.
 
 It is a deliverable, not a status note — no terseness guidance overrides it. Stakes scale its depth, never whether it exists, and stakes follow decision weight rather than implementation effort: standing authorizations, permission grants, state-changing or hard-to-reverse actions, and anything persisting past the current task are heavy even when the work takes a minute.
 
