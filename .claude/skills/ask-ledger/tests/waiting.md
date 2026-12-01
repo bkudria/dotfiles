@@ -50,6 +50,24 @@ $ mkdir "$AL_TEST_TMP/nogap" && grep '"toolu_dismiss_differs"' "$FIXTURES/store/
 ask-ledger: no questions waiting for review with --since 30d
 ```
 
+The follow-up and the request are compared trimmed, with every run of whitespace as one space, so the request
+typed again with other spacing and line breaks is still the request. Whitespace is a space, a tab, a line feed, a
+carriage return, a vertical tab or a form feed.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/respaced" && grep '"toolu_dismiss_same"' "$FIXTURES/store/questions.jsonl" | jq -c '.request = "Tidy the build\n  script. " | .followup = "\tTidy  the\r\nbuild\u000bscript.\u000c"' > "$AL_TEST_TMP/respaced/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/respaced" ask-ledger list --waiting 2>&1
+ask-ledger: no questions waiting for review with --since 30d
+```
+
+A follow-up that is empty or only whitespace is no follow-up.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/blank" && grep '"toolu_dismiss_differs"' "$FIXTURES/store/questions.jsonl" | jq -c '.followup = ("", " \n\t") | .tool_use_id = "toolu_blank\(.followup | length)"' > "$AL_TEST_TMP/blank/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/blank" ask-ledger list --waiting 2>&1
+ask-ledger: no questions waiting for review with --since 30d
+```
+
 ## What leaves the queue
 
 A question that has been reviewed no longer waits, whatever the review concluded.

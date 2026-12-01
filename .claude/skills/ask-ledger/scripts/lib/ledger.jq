@@ -127,11 +127,19 @@ def known($by_id; $command):
 
 def selected($cwd; $since; $until): counted and ($cwd == "" or (.r.cwd | under($cwd))) and within($since; $until);
 
+# Trimmed, with every run of spaces, tabs and line breaks as one space. Splitting and joining takes linear
+# time, where jq's gsub takes time quadratic in the number of matches.
+def squeezed:
+  reduce ("\t", "\n", "\r", "\u000b", "\u000c") as $blank (.; split($blank) | join(" "))
+  | split(" ") | map(select(. != "")) | join(" ");
+
+def followup_says_more: (.followup // "" | squeezed) as $said | $said != "" and $said != (.request // "" | squeezed);
+
 # Holds for a question of any age: the window is the caller's to apply.
 def waiting:
   .annotation == null and (.ignored | not)
   and ((.outcome | IN("other_option", "partial", "typed", "mixed", "clarify"))
-       or (.outcome == "dismissed" and .r.followup != null and (.r.followup_gap | IN(0, 1)) and .r.followup != .r.request));
+       or (.outcome == "dismissed" and (.r.followup_gap | IN(0, 1)) and (.r | followup_says_more)));
 
 # The index is negated so that, after the reversal, the questions of one call stay in index order.
 def newest_first: sort_by([.asked, .r.tool_use_id, -(.r.question_index)]) | reverse;

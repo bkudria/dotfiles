@@ -234,7 +234,8 @@ One line per question, newest first. Its fields, in order:
 start) that have no review, whose cwd the ignore file does not match, and whose outcome is
   other_option, partial, typed, mixed or clarify, or
   dismissed, when the user's next message followed at once (at most one assistant message
-  between) and is not the request that led to the question, repeated.
+  between), is not blank and is not the request that led to the question, repeated. The two
+  are compared trimmed, with every run of whitespace as one space.
 Filters:
   --cwd PATH   questions asked in PATH or beneath it. A relative PATH starts at the current
                directory; . and .. are resolved in the text alone, so PATH need not exist and
