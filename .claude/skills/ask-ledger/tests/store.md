@@ -119,3 +119,35 @@ jq: error * (glob)
 ask-ledger: jq failed (exit 5) on the store in <tmp>/bad
 exit 1
 ```
+
+## An empty store
+
+A `questions.jsonl` without records is a store with nothing in it, not an error.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/none" && : > "$AL_TEST_TMP/none/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/none" ask-ledger list 2>&1; echo "exit $?"; ASK_LEDGER_DIR="$AL_TEST_TMP/none" ask-ledger report | head -n 1
+ask-ledger: no questions
+exit 0
+acceptance\t0/0\t- (escaped)
+```
+
+## Commands that do not list
+
+`report`, `show` and `annotate` read the store the same way: the same notice for a line that is not a record, the
+same exit 1 without `questions.jsonl`.
+
+```scrut
+$ cp -R "$FIXTURES/torn" "$AL_TEST_TMP/torn"
+> for c in report "show toolu_whole_a#0" "annotate toolu_whole_a#0 --cause other --reason x"; do ASK_LEDGER_DIR="$AL_TEST_TMP/torn" ask-ledger $c 2>&1 > /dev/null | rel; done
+> for c in report "show toolu_whole_a#0" "annotate toolu_whole_a#0 --cause other --reason x"; do ASK_LEDGER_DIR="$AL_TEST_TMP/missing" ask-ledger $c 2>&1 | rel; echo "exit ${PIPESTATUS[0]}"; done
+ask-ledger: skipped 1 line that is not a record in <tmp>/torn/questions.jsonl: line 2
+ask-ledger: skipped 1 line that is not a record in <tmp>/torn/questions.jsonl: line 2
+ask-ledger: skipped 1 line that is not a record in <tmp>/torn/questions.jsonl: line 2
+ask-ledger: cannot read <tmp>/missing/questions.jsonl; set ASK_LEDGER_DIR to the directory that holds the ledger
+exit 1
+ask-ledger: cannot read <tmp>/missing/questions.jsonl; set ASK_LEDGER_DIR to the directory that holds the ledger
+exit 1
+ask-ledger: cannot read <tmp>/missing/questions.jsonl; set ASK_LEDGER_DIR to the directory that holds the ledger
+exit 1
+```

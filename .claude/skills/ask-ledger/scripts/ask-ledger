@@ -62,20 +62,19 @@ answered (an empty answer says so on stderr), 1 the store or a tool (jq, lockf) 
 EOF
 }
 
-# optional <file>: the file when it is readable, else /dev/null.
-optional() {
+optional_file() {
   if [ -r "$1" ]; then printf '%s\n' "$1"; else printf '/dev/null\n'; fi
 }
 
 JQ_ARGS=()
-# run_jq <command> [<id>...]: runs lib/<command>.jq over the store, with the JQ_ARGS options and the ids as
-# its positional arguments.
+# run_jq <command> [<id>...]: the ids become the program's positional arguments.
 run_jq() {
   local status program=$LIB/$1.jq
   shift
   [ -r "$DIR/questions.jsonl" ] ||
     fail "cannot read $DIR/questions.jsonl; set ASK_LEDGER_DIR to the directory that holds the ledger"
-  jq -n -R -r -L "$LIB" --arg dir "$DIR" --rawfile annotations "$(optional "$DIR/annotations.jsonl")" --rawfile ignore "$(optional "$DIR/ignore")" \
+  jq -n -R -r -L "$LIB" --arg dir "$DIR" \
+    --rawfile annotations "$(optional_file "$DIR/annotations.jsonl")" --rawfile ignore "$(optional_file "$DIR/ignore")" \
     ${JQ_ARGS[@]+"${JQ_ARGS[@]}"} -f "$program" --args "$@" < "$DIR/questions.jsonl"
   status=$?
   case $status in
@@ -86,7 +85,6 @@ run_jq() {
   esac
 }
 
-# abs_path <path>: the path with a leading ~/ expanded, made absolute, without trailing slashes.
 abs_path() {
   local p=$1
   case $p in \~/*) p=$HOME/${p#\~/} ;; esac
@@ -95,12 +93,11 @@ abs_path() {
   printf '%s\n' "$p"
 }
 
-# check_regex <flag> <value>: a usage error unless jq accepts the value as a regular expression.
 check_regex() {
-  jq -n --arg re "$2" '"" | test($re)' > /dev/null 2>&1 || usage_error "$1 $2 is not a regular expression"
+  local flag=$1 value=$2
+  jq -n --arg re "$value" '"" | test($re)' > /dev/null 2>&1 || usage_error "$flag $value is not a regular expression"
 }
 
-# read_clock: sets NOW to the current time in epoch seconds; ASK_LEDGER_NOW, when set, stands in for the clock.
 read_clock() {
   if [ -n "${ASK_LEDGER_NOW-}" ]; then
     NOW=$(jq -n --arg t "$ASK_LEDGER_NOW" '$t | fromdateiso8601' 2> /dev/null) ||
@@ -110,10 +107,10 @@ read_clock() {
   fi
 }
 
-# bound <flag> <value>: the JSON bound of a --since/--until value, or a usage error.
-bound() {
-  jq -n -c -L "$LIB" --arg v "$2" --argjson now "$NOW" 'import "ledger" as l; l::bound($v; $now)' 2> /dev/null ||
-    usage_error "$1 $2 is not a timestamp (2026-10-30T10:00:00Z, 2026-10-30) or an age (30m, 2h, 7d)"
+time_bound() {
+  local flag=$1 value=$2
+  jq -n -c -L "$LIB" --arg v "$value" --argjson now "$NOW" 'import "ledger" as l; l::bound($v; $now)' 2> /dev/null ||
+    usage_error "$flag $value is not a timestamp (2026-10-30T10:00:00Z, 2026-10-30) or an age (30m, 2h, 7d)"
 }
 
 CWD='' SINCE=null UNTIL=null FILTERS='' TAKEN=0
@@ -126,8 +123,8 @@ take_filter() {
       [ $# -ge 2 ] || usage_error "$1 needs a value"
       case $1 in
         --cwd) CWD=$(abs_path "$2") ;;
-        --since) SINCE=$(bound "$1" "$2") || exit ;;
-        --until) UNTIL=$(bound "$1" "$2") || exit ;;
+        --since) SINCE=$(time_bound "$1" "$2") || exit ;;
+        --until) UNTIL=$(time_bound "$1" "$2") || exit ;;
       esac
       FILTERS+=" $1 $2"
       TAKEN=2
@@ -177,7 +174,7 @@ EOF
     esac
   done
   local window
-  window=$(bound --since "$WINDOW")
+  window=$(time_bound --since "$WINDOW")
   JQ_ARGS=(--arg cwd "$CWD" --argjson since "$SINCE" --argjson until "$UNTIL" --argjson window "$window" --arg causes "$CAUSES")
   run_jq report
 }
@@ -248,7 +245,7 @@ EOF
     shift
   done
   if [ "$waiting" = true ] && [ "$SINCE" = null ]; then
-    SINCE=$(bound --since "$WINDOW")
+    SINCE=$(time_bound --since "$WINDOW")
     FILTERS=" --since $WINDOW$FILTERS"
   fi
   JQ_ARGS=(--argjson limit "$limit" --arg cwd "$CWD" --arg grep "$grep" --argjson since "$SINCE" --argjson until "$UNTIL"
@@ -324,6 +321,14 @@ EOF
 # shellcheck disable=SC2016 # the script's $1 is its own argument
 APPEND='[ ! -s "$1" ] || [ -z "$(tail -c 1 "$1")" ] || echo >> "$1"; cat >> "$1"'
 
+is_cause() {
+  local known
+  for known in $CAUSES; do
+    [ "$known" != "$1" ] || return 0
+  done
+  return 1
+}
+
 cmd_annotate() {
   [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
     cat << 'EOF'
@@ -365,10 +370,7 @@ EOF
   [ ${#ids[@]} -gt 0 ] || usage_error "annotate needs at least one id"
   [ -n "$cause" ] || usage_error "annotate needs --cause"
   [ -n "$reason" ] || usage_error "annotate needs --reason"
-  case " $CAUSES " in
-    *" $cause "*) ;;
-    *) usage_error "--cause $cause is not one of ${CAUSES// /, }" ;;
-  esac
+  is_cause "$cause" || usage_error "--cause $cause is not one of ${CAUSES// /, }"
   need jq
   need lockf
   read_clock

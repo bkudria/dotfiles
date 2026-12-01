@@ -78,6 +78,14 @@ exit 2
 nothing appended
 ```
 
+Two causes in one value are not a cause.
+
+```scrut
+$ ask-ledger annotate 'toolu_mixed#0' --cause 'wrong_pick missing_option' --reason 'x' 2>&1; echo "exit $?"
+ask-ledger: --cause wrong_pick missing_option is not one of wrong_pick, missing_option, missing_context, bad_question, other, not_divergence, unknown; see ask-ledger annotate --help
+exit 2
+```
+
 ## The file
 
 A store without `annotations.jsonl` gets one. A reason is stored as one JSON line whatever it contains.

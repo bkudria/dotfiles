@@ -41,6 +41,14 @@ toolu_dismiss_differs#0\tdismissed (escaped)
 toolu_dismiss_gap1#0\tdismissed (escaped)
 ```
 
+A follow-up whose distance from the question is not recorded does not count either.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/nogap" && grep '"toolu_dismiss_differs"' "$FIXTURES/store/questions.jsonl" | jq -c '.followup_gap = null' > "$AL_TEST_TMP/nogap/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/nogap" ask-ledger list --waiting 2>&1
+ask-ledger: no questions waiting for review with --since 30d
+```
+
 ## What leaves the queue
 
 A question that has been reviewed no longer waits, whatever the review concluded.
