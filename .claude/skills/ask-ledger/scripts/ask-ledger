@@ -164,9 +164,11 @@ The scoreboard, one fact per line: a key, then its values. Lines, in output orde
   outcome NAME count         questions by outcome (list --help names the outcomes)
   ignored count              questions left out of every other line because their cwd matches the
                              ignore file
-  waiting count              questions waiting for review that were asked in the last 30 days:
-                             what list --waiting lists
-  waiting_older count        questions that would wait but were asked earlier
+  waiting count              questions waiting for review that were asked in the last 30 days, or
+                             from T on with --since T: as many as list --waiting prints with the
+                             same filters and --limit 0
+  waiting_older count        questions that would wait but were asked before those 30 days; 0 with
+                             --since, which leaves earlier questions out of every line
   reviewed CAUSE count       reviewed questions by the cause of their latest review
 A month, a project, an outcome or a cause without questions has no line; the other lines always
 print.
@@ -190,8 +192,8 @@ EOF
       *) usage_error "report takes no operand" ;;
     esac
   done
-  local window
-  window=$(time_bound --since "$WINDOW")
+  local window=$SINCE
+  [ "$window" != null ] || window=$(time_bound --since "$WINDOW")
   JQ_ARGS=(--arg cwd "$CWD" --argjson since "$SINCE" --argjson until "$UNTIL" --argjson window "$window")
   run_jq report
 }

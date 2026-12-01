@@ -71,6 +71,20 @@ waiting_older\t1 (escaped)
 10
 ```
 
+`--since T` moves the start of the window to T, as it does for `list --waiting`, so `waiting` is the number of
+rows `list --waiting` prints with the same filters and `--limit 0`. A question asked before T is left out of every
+line, so `waiting_older` is then 0. Each line below: `waiting`, `waiting_older`, the rows of the list.
+
+```scrut
+$ for filters in '--since 2026-10-01' '--since 2026-11-25' '--since 90d --cwd /Users/dev/beta' '--since 2026-10-01 --until 2026-11-20'; do
+>   ask-ledger report $filters | grep '^waiting' | cut -f 2 | tr '\n' ' '; ask-ledger list --waiting $filters --limit 0 | wc -l | tr -d ' '
+> done
+11 0 11
+4 0 4
+6 0 6
+5 0 5
+```
+
 Reviewed questions by the cause of their latest review. An ignored question is left out of these lines as well:
 the review of `toolu_scratch_root` (`not_divergence`) is not counted.
 
