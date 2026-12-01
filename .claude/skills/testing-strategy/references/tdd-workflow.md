@@ -132,16 +132,16 @@ A test that passes immediately proves nothing about new behavior. It might test 
 | "I'll write tests after to verify" | Tests passing immediately provide no evidence they catch bugs. You never see them fail, so you never confirm they test the right thing. |
 | "I already manually tested the edge cases" | Manual testing is ad-hoc with no record, no repeatability, and no regression protection. It answers "it worked when I tried it" rather than "it works." |
 | "Deleting working code is wasteful" | Sunk cost. The choice is between code you can trust (rewritten with TDD) and code you cannot (written without test-first verification). |
-| "I'll keep code as reference while writing tests" | Adapting existing code to fit tests is testing after implementation. The bias of having seen the implementation cannot be undone by writing tests around it. |
+| "I'll keep code as reference while writing tests" | Adapting code written before its test is testing after implementation. The bias of having seen the implementation cannot be undone by writing tests around it. |
 | "TDD slows me down" | TDD moves debugging time forward into test design. The total time is typically lower because bugs are caught before they compound. |
 | "This is too simple to need TDD" | Simple code breaks. A test for simple behavior takes seconds to write and provides permanent regression protection. |
-| "Exploration requires code first" | Exploration is valid. Discard the exploration code, then start the real implementation with TDD. Exploration code is not production code. |
+| "Exploration requires code first" | Exploration is valid. Discard the agent's own exploration code, then start the real implementation with TDD. Exploration code is not production code. |
 
 ## Exceptions
 
 TDD is the default for all production code. The following are recognized exceptions -- confirm with your collaborator before applying them:
 
-- **Throwaway prototypes** -- Code explicitly intended to be discarded after learning. If the prototype becomes production code, stop and restart with TDD.
+- **Throwaway prototypes** -- Code explicitly intended to be discarded after learning. If the agent's own prototype becomes production code, stop and restart with TDD.
 - **Generated code** -- Output from code generators, scaffolding tools, or automated migrations.
 - **Configuration files** -- Static configuration that does not contain logic.
 

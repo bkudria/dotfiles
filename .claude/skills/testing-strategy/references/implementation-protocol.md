@@ -54,7 +54,7 @@ These phrases and patterns indicate TDD has been abandoned. If any appear during
 | Excuse | Reality |
 |--------|---------|
 | "The fix is obvious — tests after achieve the same goal" | Tests written after code verify what was built, not what should be built. The bias of having seen the implementation cannot be undone. |
-| "I'll keep the code as reference while writing tests" | Adapting existing code to fit tests is testing after implementation. Delete the code and start from RED. |
+| "I'll keep the code as reference while writing tests" | Adapting code written before its test is testing after implementation. Delete the code written in this task and start from RED. |
 | "This is too simple to need TDD" | Simple code breaks. A test for simple behavior takes seconds to write and provides permanent regression protection. |
 | "It's just a cleanup" | If output, errors, or edge cases change, it is a behavior change. Start at RED. |
 | "I already manually verified it works" | Manual testing is ad-hoc with no record, no repeatability, and no regression protection. |

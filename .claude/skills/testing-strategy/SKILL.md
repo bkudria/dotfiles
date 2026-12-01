@@ -44,7 +44,9 @@ REFACTOR → clean up duplication, improve names, extract helpers
            verify all tests still pass
 ```
 
-**Strict rule**: no new behavior without a failing test first. If code is written before a test, delete it and start the cycle from Red. See `references/implementation-protocol.md` for during-coding guardrails and red flags.
+**Strict rule**: no new behavior without a failing test first. If the agent writes new behavior before its test, it deletes that code and starts the cycle from Red. See `references/implementation-protocol.md` for during-coding guardrails and red flags.
+
+Instructions in this skill to delete, discard, undo, or restart cover only code the agent or its sub-agents wrote in the current task. Code that was already there stays, including a collaborator's uncommitted or untested work: remove only the agent's own edits, and never with a whole-file `git checkout`, `git restore`, `git stash` or `git reset` when the file has other uncommitted changes. When it is unclear who wrote a line, ask.
 
 **Exceptions** (confirm with your collaborator before applying):
 - Throwaway prototypes explicitly intended to be discarded
