@@ -89,20 +89,33 @@ find_store() {
   fi
 }
 
-optional_file() {
-  if [ -r "$1" ]; then printf '%s\n' "$1"; else printf '/dev/null\n'; fi
+NO_FILE=/dev/null
+STORE_FILE=''
+# store_file <name>: sets STORE_FILE to that file of the store, or to NO_FILE when the store has none.
+store_file() {
+  STORE_FILE=$NO_FILE
+  [ -e "$DIR/$1" ] || return 0
+  [ ! -d "$DIR/$1" ] || fail "$DIR/$1 is a directory, not a file"
+  [ -r "$DIR/$1" ] || fail "$DIR/$1 is there but cannot be read"
+  STORE_FILE=$DIR/$1
 }
 
 JQ_ARGS=()
 # run_jq <command> [<id>...]: the ids become the program's positional arguments.
 run_jq() {
-  local status program=$LIB/$1.jq
+  local status program=$LIB/$1.jq questions annotations ignore
   shift
-  [ -r "$DIR/questions.jsonl" ] ||
+  store_file questions.jsonl
+  [ "$STORE_FILE" != "$NO_FILE" ] ||
     fail "cannot read $DIR/questions.jsonl; set ASK_LEDGER_DIR to the directory that holds the ledger"
+  questions=$STORE_FILE
+  store_file annotations.jsonl
+  annotations=$STORE_FILE
+  store_file ignore
+  ignore=$STORE_FILE
   jq -n -R -r -L "$LIB" --arg dir "$DIR" --arg causes "$CAUSES" \
-    --rawfile annotations "$(optional_file "$DIR/annotations.jsonl")" --rawfile ignore "$(optional_file "$DIR/ignore")" \
-    ${JQ_ARGS[@]+"${JQ_ARGS[@]}"} -f "$program" --args "$@" < "$DIR/questions.jsonl"
+    --rawfile annotations "$annotations" --rawfile ignore "$ignore" \
+    ${JQ_ARGS[@]+"${JQ_ARGS[@]}"} -f "$program" --args "$@" < "$questions"
   status=$?
   case $status in
     0) ;;

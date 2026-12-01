@@ -86,6 +86,37 @@ toolu_whole_a#0\taccepted\t- (escaped)
 toolu_whole_b#0\tother_option\t- (escaped)
 ```
 
+## A file that cannot be read
+
+A store file that is there but cannot be read is not taken for a missing or an empty one: exit 1, and the notice
+names the file.
+
+```scrut
+$ for file in ignore annotations.jsonl questions.jsonl; do
+>   own_store "locked-$file" && chmod a-r "$ASK_LEDGER_DIR/$file"; ask-ledger list 2>&1 | rel; echo "exit ${PIPESTATUS[0]}"; chmod u+r "$ASK_LEDGER_DIR/$file"
+> done
+ask-ledger: <tmp>/locked-ignore/ignore is there but cannot be read
+exit 1
+ask-ledger: <tmp>/locked-annotations.jsonl/annotations.jsonl is there but cannot be read
+exit 1
+ask-ledger: <tmp>/locked-questions.jsonl/questions.jsonl is there but cannot be read
+exit 1
+```
+
+Neither is a directory in the file's place.
+
+```scrut
+$ for file in ignore annotations.jsonl questions.jsonl; do
+>   own_store "dir-$file" && rm "$ASK_LEDGER_DIR/$file" && mkdir "$ASK_LEDGER_DIR/$file"; ask-ledger report 2>&1 | rel; echo "exit ${PIPESTATUS[0]}"
+> done
+ask-ledger: <tmp>/dir-ignore/ignore is a directory, not a file
+exit 1
+ask-ledger: <tmp>/dir-annotations.jsonl/annotations.jsonl is a directory, not a file
+exit 1
+ask-ledger: <tmp>/dir-questions.jsonl/questions.jsonl is a directory, not a file
+exit 1
+```
+
 ## Lines that are not records
 
 A line of `questions.jsonl` that is not valid JSON is skipped, and one stderr line names the file and the line
@@ -118,38 +149,37 @@ The same holds for `annotations.jsonl`. Here two junk lines and a blank one foll
 annotations still apply.
 
 ```scrut
-$ printf '%s\n' 'not json' '' '{"id":"toolu_other#0","reviewed_at":"2026-11-29T09:00:00Z","cause":"other","reason":"Half a li' >> "$ASK_LEDGER_DIR/annotations.jsonl"
+$ own_store junk && printf '%s\n' 'not json' '' '{"id":"toolu_other#0","reviewed_at":"2026-11-29T09:00:00Z","cause":"other","reason":"Half a li' >> "$ASK_LEDGER_DIR/annotations.jsonl"
 > ask-ledger list --limit 0 2> err.txt | cut -f 1,9 | grep -e reviewed -e 'toolu_other#'; rel < err.txt
 toolu_other#0\t- (escaped)
 toolu_reviewed#0\twrong_pick (escaped)
 toolu_reviewed_typed#0\tmissing_option (escaped)
-ask-ledger: skipped 2 lines that are not records in <tmp>/store/annotations.jsonl: lines 5, 7
+ask-ledger: skipped 2 lines that are not records in <tmp>/junk/annotations.jsonl: lines 5, 7
 ```
 
 The notice lists at most five line numbers.
 
 ```scrut
-$ printf '%s\n' 'a' 'b' 'c' 'd' 'e' >> "$ASK_LEDGER_DIR/annotations.jsonl"
+$ own_store junk7 && printf '%s\n' 'not json' '' 'a' 'b' 'c' 'd' 'e' 'f' >> "$ASK_LEDGER_DIR/annotations.jsonl"
 > ask-ledger list --limit 1 2>&1 > /dev/null | rel
-ask-ledger: skipped 7 lines that are not records in <tmp>/store/annotations.jsonl: lines 5, 7, 8, 9, 10 and 2 more
+ask-ledger: skipped 7 lines that are not records in <tmp>/junk7/annotations.jsonl: lines 5, 7, 8, 9, 10 and 2 more
 ask-ledger: 35 more questions; narrow the filters or pass a larger --limit (0 removes it)
 ```
 
-An annotation is a JSON object with a string `id` and one of the seven causes. Any other object is skipped and
-reported like a line that is not JSON, and reviews nothing: below, `toolu_superset` (no cause) and `toolu_other` (a
-cause that does not exist) still wait, and `toolu_reviewed` (a null cause) keeps its earlier review. `{}` and a
-numeric id are reported too. (The first command puts the fixture's `annotations.jsonl` back.)
+An annotation is a JSON object with a string `id` and one of the seven causes. Anything else that is JSON is
+skipped and reported like a line that is not, and reviews nothing: below, `toolu_superset` (no cause) and
+`toolu_other` (a cause that does not exist, an array, a string) still wait, and `toolu_reviewed` (a null cause)
+keeps its earlier review. `{}` and a numeric id are reported too.
 
 ```scrut
-$ cp "$FIXTURES/store/annotations.jsonl" "$ASK_LEDGER_DIR/"
-> printf '%s\n' '{"id":"toolu_superset#0","reason":"No cause."}' '{"id":"toolu_other#0","cause":"made_up","reason":"x"}' '{"id":"toolu_reviewed#0","cause":null}' '{}' '{"id":7,"cause":"other"}' >> "$ASK_LEDGER_DIR/annotations.jsonl"
+$ own_store reviews && printf '%s\n' '{"id":"toolu_superset#0","reason":"No cause."}' '{"id":"toolu_other#0","cause":"made_up","reason":"x"}' '{"id":"toolu_reviewed#0","cause":null}' '{}' '{"id":7,"cause":"other"}' '["toolu_other#0","other"]' '"toolu_other#0"' >> "$ASK_LEDGER_DIR/annotations.jsonl"
 > ask-ledger list --limit 0 2> err.txt | cut -f 1,9 | grep -e 'toolu_other#' -e superset -e 'toolu_reviewed#'; rel < err.txt
 > ask-ledger list --waiting 2> /dev/null | cut -f 1 | head -n 2 | tr '\n' ' '; echo
 > ask-ledger report 2> /dev/null | grep '^reviewed'
 toolu_other#0\t- (escaped)
 toolu_superset#0\t- (escaped)
 toolu_reviewed#0\twrong_pick (escaped)
-ask-ledger: skipped 5 lines that are not records in <tmp>/store/annotations.jsonl: lines 5, 6, 7, 8, 9
+ask-ledger: skipped 7 lines that are not records in <tmp>/reviews/annotations.jsonl: lines 5, 6, 7, 8, 9 and 2 more
 toolu_other#0 toolu_superset#0 
 reviewed\twrong_pick\t1 (escaped)
 reviewed\tmissing_option\t1 (escaped)
