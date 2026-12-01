@@ -90,7 +90,7 @@ def skipped_notice($file):
 
 def ignore_lines($text):
   $text | split("\n") | to_entries
-  | map({l: (.key + 1), re: .value} | select(.re | test("\\S") and (startswith("#") | not))
+  | map({l: (.key + 1), re: (.value | sub("\\s+$"; ""))} | select(.re | test("^\\s*(#|$)") | not)
         | .valid = (.re as $re | try ("" | test($re) | true) catch false));
 
 def counted: .human and (.review_dialog | not);

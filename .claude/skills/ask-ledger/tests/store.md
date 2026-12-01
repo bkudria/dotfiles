@@ -157,22 +157,31 @@ reviewed\tmissing_option\t1 (escaped)
 
 ## The ignore file
 
-A line starting with `#` is a comment even when, read as a regular expression, it would match: with only the
-comment below, nothing is ignored and `toolu_ignored` waits like any other question. (The first command puts the
-fixture's `annotations.jsonl` back.)
+A line whose first character, after any whitespace, is `#` is a comment even when, read as a regular expression,
+it would match: with only the two comments below, nothing is ignored and `toolu_ignored` waits like any other
+question.
 
 ```scrut
-$ cp "$FIXTURES/store/annotations.jsonl" "$ASK_LEDGER_DIR/"
-> printf '%s\n' '#|scratch' > "$ASK_LEDGER_DIR/ignore"; ask-ledger list --waiting --limit 0 | grep -c ignored
+$ own_store comments && printf '%s\n' '#|scratch' '  #|scratch' > "$ASK_LEDGER_DIR/ignore"
+> ask-ledger list --waiting --limit 0 | grep -c ignored
 1
 ```
 
-A line that is not a regular expression is skipped and reported; the other lines still apply. A pattern matches
-anywhere in the cwd unless it is anchored: `beta$` ignores the 14 questions asked in `/Users/dev/beta`, five of
-which would wait.
+Whitespace at the end of a line is not part of its pattern, and neither is the carriage return of a file with
+CRLF line ends: the fixture's pattern still matches the two questions asked in scratch.
 
 ```scrut
-$ printf '%s\n' 'scratch(' '' 'beta$' > "$ASK_LEDGER_DIR/ignore"
+$ own_store crlf && printf '# Scratch projects\r\n\r\n^/Users/dev/scratch(/|$) \t\r\n' > "$ASK_LEDGER_DIR/ignore"
+> ask-ledger report 2>&1 | grep -e '^ignored' -e skipped
+ignored\t2 (escaped)
+```
+
+A line that is not a regular expression is skipped and reported, without the whitespace at its end; the other
+lines still apply. A pattern matches anywhere in the cwd unless it is anchored: `beta$` ignores the 14 questions
+asked in `/Users/dev/beta`, five of which would wait.
+
+```scrut
+$ own_store patterns && printf '%s\n' 'scratch(  ' '' 'beta$' > "$ASK_LEDGER_DIR/ignore"
 > ask-ledger list --waiting --limit 0 2> err.txt | cut -f 1,3; rel < err.txt
 toolu_other#0\t/Users/dev/alpha (escaped)
 toolu_superset#0\t/Users/dev/alpha (escaped)
@@ -180,7 +189,7 @@ toolu_mixed#0\t/Users/dev/alpha (escaped)
 toolu_dismiss_differs#0\t/Users/dev/alpha (escaped)
 toolu_ignored#0\t/Users/dev/scratch/sandbox (escaped)
 toolu_clarify#0\t/Users/dev/alpha (escaped)
-ask-ledger: skipped line 1 of <tmp>/store/ignore, which is not a regular expression: scratch(
+ask-ledger: skipped line 1 of <tmp>/patterns/ignore, which is not a regular expression: scratch(
 ```
 
 ## A record jq cannot process

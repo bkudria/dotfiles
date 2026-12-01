@@ -22,6 +22,13 @@ mkdir -p "$AL_TEST_TMP/bin"
 ln -sf "$AL_TEST_ROOT/scripts/ask-ledger" "$AL_TEST_TMP/bin/ask-ledger"
 export PATH="$AL_TEST_TMP/bin:$PATH"
 
+# own_store <name>: points ASK_LEDGER_DIR at a new copy of fixtures/store, named <name> in the document's temp
+# directory, for a case that changes the store.
+own_store() {
+  export ASK_LEDGER_DIR="$AL_TEST_TMP/$1"
+  cp -R "$FIXTURES/store" "$ASK_LEDGER_DIR"
+}
+
 # Prints its input with the document's temp directory replaced by "<tmp>", so expectations stay
 # independent of TMPDIR.
 rel() {

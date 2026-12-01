@@ -48,8 +48,10 @@ The store is the directory $ASK_LEDGER_DIR (set but empty is a usage error), and
 variable ${XDG_DATA_HOME:-~/.local/share}/ask-ledger:
   questions.jsonl     one record per question
   annotations.jsonl   one line per review of a question; a question's latest line counts
-  ignore              one regular expression per line, matched anywhere in a question's cwd; blank
-                      lines and lines starting with # are skipped
+  ignore              one regular expression per line, matched anywhere in a question's cwd.
+                      Whitespace at the end of a line, a carriage return included, is dropped. A
+                      blank line is skipped, and so is a comment: a line whose first character
+                      after any whitespace is #
 A line that cannot be used is skipped and named on stderr: one that is not a JSON object, a
 question that is not a version-1 record (v is 1, tool_use_id is a string, question_index is a
 number), an annotation whose id is not a string or whose cause annotate does not accept, an
