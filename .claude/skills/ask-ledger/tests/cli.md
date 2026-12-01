@@ -17,8 +17,8 @@ same
 Usage: ask-ledger <command> [<args>] [options]
 ```
 
-The index lists every command, and each command answers `-h` and `--help` with its usage without reading a store
-or the clock.
+The index lists every command, and each command answers `-h` and `--help` with its usage and exit 0, without
+reading a store or the clock.
 
 ```scrut
 $ for c in report list show annotate; do grep -q "^  $c " help.txt || echo "missing $c"; done; echo indexed
@@ -26,15 +26,15 @@ indexed
 ```
 
 ```scrut
-$ for c in report list show annotate; do for flag in -h --help; do ASK_LEDGER_DIR=/nonexistent ASK_LEDGER_NOW=noon ask-ledger $c $flag | head -n 1 | cut -d ' ' -f 1-3; done; done
-Usage: ask-ledger report
-Usage: ask-ledger report
-Usage: ask-ledger list
-Usage: ask-ledger list
-Usage: ask-ledger show
-Usage: ask-ledger show
-Usage: ask-ledger annotate
-Usage: ask-ledger annotate
+$ for c in report list show annotate; do for flag in -h --help; do ASK_LEDGER_DIR=/nonexistent ASK_LEDGER_NOW=noon ask-ledger $c $flag > usage.txt; echo "exit $? $(head -n 1 usage.txt | cut -d ' ' -f 1-3)"; done; done
+exit 0 Usage: ask-ledger report
+exit 0 Usage: ask-ledger report
+exit 0 Usage: ask-ledger list
+exit 0 Usage: ask-ledger list
+exit 0 Usage: ask-ledger show
+exit 0 Usage: ask-ledger show
+exit 0 Usage: ask-ledger annotate
+exit 0 Usage: ask-ledger annotate
 ```
 
 ```scrut
@@ -48,6 +48,39 @@ Usage: ask-ledger annotate <id>... --cause C --reason TEXT
 ## What the help states
 
 `--help` is the documentation, so the statements a caller depends on are pinned here.
+
+The index gives the meaning of each exit status.
+
+```scrut
+$ ask-ledger --help | sed -n '/Exit status:/,$p'
+`ask-ledger <command> --help` describes each command's fields and options. Exit status: 0
+answered (an empty answer says so on stderr), 1 the store or a tool (jq, lockf) is unusable,
+2 usage error.
+```
+
+`report --help` describes every key `report` prints.
+
+```scrut
+$ ask-ledger report --help > report-help.txt
+> ask-ledger report | cut -f 1 | uniq | while read -r key; do grep -q "^  $key " report-help.txt && echo "$key"; done | paste -s -d ' ' -
+acceptance month project gates non_gates outcome ignored waiting waiting_older reviewed
+```
+
+`list --help` describes every outcome; the fixture has a question of each of the twelve, which `report` counts.
+
+```scrut
+$ ask-ledger list --help | sed -n '/^  outcome /,/^  recommended /p' > outcomes-help.txt
+> ask-ledger report | grep '^outcome' | cut -f 2 | while read -r name; do grep -q -E "^(  outcome {6}| {15})([a-z_]+, )*$name(,|  )" outcomes-help.txt && echo "$name"; done | paste -s -d ' ' -
+accepted other_option partial typed mixed picked no_answer dismissed clarify timeout not_shown unanswered
+```
+
+`annotate --help` describes every cause that the `--cause` error lists.
+
+```scrut
+$ ask-ledger annotate --help > causes-help.txt
+> ask-ledger annotate 'toolu_mixed#0' --cause none --reason x 2>&1 | sed -e 's/.* is not one of //' -e 's/;.*//' | tr -d ',' | tr ' ' '\n' | while read -r name; do grep -q "^ \{19\}$name  " causes-help.txt && echo "$name"; done | paste -s -d ' ' -
+wrong_pick missing_option missing_context bad_question other not_divergence unknown
+```
 
 How a field is escaped, which a caller needs to split a line and to read a field back.
 
