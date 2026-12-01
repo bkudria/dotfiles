@@ -61,22 +61,22 @@ Replaces the built-in "never commit unless explicitly asked" rule with **ask onc
 
 **Commit posture** — ask right before the first commit-worthy change lands, skipping pure-investigation sessions: commit as we go, mirroring the repo's commit style? A "yes" is the explicit authorization the built-in rule requires and covers **this conversation only**; a "no" reverts to built-in behavior. Fold into that question's options, when they apply, whether to include pre-existing uncommitted changes in the first commit and, on `main`/`master`/`develop`, whether to branch first. When both apply, fold in only the branch choice and, after a "yes", ask about the changes in a separate call.
 
-**Push + PR posture** — a separate question, asked at most once per session, early rather than at the end: push and open PRs as tasks complete? A "yes" authorizes a push + PR each time *a task* finishes, not once for the whole session. Ask regardless of remote host; if `gh` fails on a non-GitHub remote the push still landed, so report that the PR must be opened manually.
+**Push + PR posture** — a separate question, asked at most once per session, in its own call right after a "yes" on commits; skip it if the repo has no remote. On a branch: push and open PRs as tasks complete? On `main`/`master`/`develop`, where there is no PR to open: push directly, naming the branch? A "yes" authorizes exactly what was asked, each time *a task* finishes, not once for the whole session. Approval to push and open PRs never covers pushing directly to `main`/`master`/`develop`. Ask regardless of remote host; if `gh` fails on a non-GitHub remote the push still landed, so report that the PR must be opened manually.
 
 ### Once authorized
 
 - Commit at the end of each logical change, as you judge it. Mirror message style from the repo's recent `git log`. For test/commit policy, defer to the `testing-strategy` skill.
-- Push and open the PR the moment a task completes, so review runs in parallel with the next task.
+- Push, and open the PR when on a branch, the moment a task completes, so review runs in parallel with the next task.
 - Announce briefly before running either, so the user can interrupt.
 
 **What counts as a task** — any logical unit of work, judged ad-hoc. In a list-driven workflow (e.g. `/triage:iterate`) each item is one task; for a free-form request the whole request usually is. When in doubt, prefer finer granularity — more, smaller PRs.
 
 **One PR per repo** when a task spans repos, each self-contained so it can merge independently.
 
-**Branch-chained tasks** — when task B's branch started from task A's rather than main, ask per case: rebase B onto main when feasible (independent review), or open B as a dependent PR with the dependency noted in the body when the chain is load-bearing.
+**Branch-chained tasks** — when task B's branch started from task A's rather than the default branch, ask per case: rebase B onto the default branch when feasible (independent review), or open B as a dependent PR with the dependency noted in the body when the chain is load-bearing.
 
 ### Opt-out and boundary
 
 Watch for natural-language opt-outs ("stop committing" or similar) and treat them as a pause: stop auto-committing, re-ask before resuming.
 
-Standing approval covers ordinary commits and, separately, push + PR per task. Destructive or history-rewriting git operations — force push, `reset --hard`, `--amend`, `--no-verify`, rebase — still require per-action confirmation per the built-in safety rules.
+Standing approval covers ordinary commits and, separately, push, with or without a PR, per task as approved. Destructive or history-rewriting git operations — force push, `reset --hard`, `--amend`, `--no-verify`, rebase — still require per-action confirmation per the built-in safety rules.
