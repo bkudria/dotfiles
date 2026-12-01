@@ -158,8 +158,9 @@ A month, a project, an outcome or a cause without questions has no line; the oth
 print.
 Filters choose the questions every line counts:
   --cwd PATH   questions asked in PATH or beneath it
-  --since T, --until T   questions asked from T on, or up to T; a day or a minute covers all of
-               itself
+  --since T, --until T   questions asked from T on, or up to T. T is a timestamp
+               (2026-10-30T10:00:00Z, 2026-10-30T10:00Z, 2026-10-30; a day or a minute covers all
+               of itself) or an age (90s, 30m, 2h, 7d, 1w)
 EOF
     exit 0
   }
@@ -212,8 +213,9 @@ Filters:
   --cwd PATH   questions asked in PATH or beneath it
   --grep RE    questions whose header, question or an option label matches the regular
                expression; a pattern without an uppercase letter matches any case
-  --since T, --until T   questions asked from T on, or up to T; a day or a minute covers all of
-               itself
+  --since T, --until T   questions asked from T on, or up to T. T is a timestamp
+               (2026-10-30T10:00:00Z, 2026-10-30T10:00Z, 2026-10-30; a day or a minute covers all
+               of itself) or an age (90s, 30m, 2h, 7d, 1w)
   --limit N    at most N questions (default 20; 0 removes the limit); a stderr line counts the
                rest
 EOF

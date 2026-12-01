@@ -34,8 +34,8 @@ Every record has origin `cli` and a `session_cwd` equal to its `cwd` unless the 
 | toolu_sdk | 11-10 10:00 | alpha | Format | Markdown | HTML | other_option | origin `sdk`: not human |
 | toolu_private_var_folders | 11-09 13:00 | /private/var/folders/zz/T/run | Commas | Always | Never | other_option | session under `/private/var/folders`: not human |
 | toolu_var_folders | 11-09 12:00 | /var/folders/zz/T/run | Quotes | Double | Single | other_option | session under `/var/folders`: not human |
-| toolu_tmp_root | 11-09 11:00 | /tmp/eval-run-2 | Indent | Two | Four | other_option | session under `/tmp`: not human |
-| toolu_tmp_session | 11-09 10:00 | alpha | Driver | Postgres | MySQL | other_option | session_cwd `/private/tmp/eval-run-1`: not human |
+| toolu_tmp_root | 11-09 11:00 | /tmp/throwaway-2 | Indent | Two | Four | other_option | session under `/tmp`: not human |
+| toolu_tmp_session | 11-09 10:00 | alpha | Driver | Postgres | MySQL | other_option | session_cwd `/private/tmp/throwaway-1`: not human |
 | toolu_ledger | 11-08 10:00 | alpha | Ledger | none | No new dependency | picked | a review dialog |
 | toolu_ignored | 11-07 10:00 | scratch/sandbox | Editor | Vim | Emacs | other_option | cwd matches the ignore file |
 | toolu_reviewed | 11-06 10:00 | alpha | Queue | Redis | In-process | other_option | annotated `unknown`, then `wrong_pick` |
