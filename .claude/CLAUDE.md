@@ -55,13 +55,13 @@ This is the default; document or comment specific things whenever the user asks.
 
 ## Committing and pushing
 
-Replaces the built-in "never commit unless explicitly asked" rule with **ask once, then act**, scoped to the current conversation. Applies to every git repo, including dotfile/config repos like `~/.claude/`.
+Replaces the built-in rules on when to commit, when to push, and whether to branch first with **ask once, then act**, scoped to the current conversation. Applies to every git repo, including dotfile/config repos like `~/.claude/`.
 
 ### Two questions, asked once each
 
-**Commit posture** — ask right before the first commit-worthy change lands, skipping pure-investigation sessions: commit as we go, mirroring the repo's commit style? A "yes" is the explicit authorization the built-in rule requires and covers **this conversation only**; a "no" reverts to built-in behavior. Fold into that question's options, when they apply, whether to include pre-existing uncommitted changes in the first commit and, on `main`/`master`/`develop`, whether to branch first. When both apply, fold in only the branch choice and, after a "yes", ask about the changes in a separate call.
+**Commit posture** — ask right before the first commit-worthy change lands, skipping pure-investigation sessions: commit as we go, mirroring the repo's commit style? A "yes" is the explicit authorization the built-in rules require and covers **this conversation only**; a "no" reverts to built-in behavior. Fold into that question's options, when they apply, whether to include pre-existing uncommitted changes in the first commit and, on `main`/`master`/`develop` or another default branch, whether to branch first. When both apply, fold in only the branch choice and, after a "yes", ask about the changes in a separate call.
 
-**Push + PR posture** — a separate question, asked at most once per session, in its own call right after a "yes" on commits; skip it if the repo has no remote. On a branch: push and open PRs as tasks complete? On `main`/`master`/`develop`, where there is no PR to open: push directly, naming the branch? A "yes" authorizes exactly what was asked, each time *a task* finishes, not once for the whole session. Approval to push and open PRs never covers pushing directly to `main`/`master`/`develop`. Ask regardless of remote host; if `gh` fails on a non-GitHub remote the push still landed, so report that the PR must be opened manually.
+**Push + PR posture** — a separate question, asked at most once per session, in its own call right after a "yes" on commits; skip it if the repo has no remote. On a branch: push and open PRs as tasks complete? On `main`/`master`/`develop` or another default branch, where there is no PR to open: push directly, naming the branch? A "yes" authorizes exactly what was asked, each time *a task* finishes, not once for the whole session. Approval to push and open PRs never covers pushing directly to `main`/`master`/`develop` or another default branch. Ask regardless of remote host; if `gh` fails on a non-GitHub remote the push still landed, so report that the PR must be opened manually.
 
 ### Once authorized
 
@@ -79,4 +79,4 @@ Replaces the built-in "never commit unless explicitly asked" rule with **ask onc
 
 Watch for natural-language opt-outs ("stop committing" or similar) and treat them as a pause: stop auto-committing, re-ask before resuming.
 
-Standing approval covers ordinary commits and, separately, push, with or without a PR, per task as approved. Destructive or history-rewriting git operations — force push, `reset --hard`, `--amend`, `--no-verify`, rebase — still require per-action confirmation per the built-in safety rules.
+Standing approval covers ordinary commits and, separately, push, with or without a PR, per task as approved. Destructive or history-rewriting git operations — force push, `reset --hard`, `--amend`, `--no-verify`, rebase — still require per-action confirmation.
