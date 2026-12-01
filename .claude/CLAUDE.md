@@ -75,7 +75,7 @@ Replaces the built-in rules on when to commit, when to push, and whether to bran
 - Push, and open the PR when on a branch, the moment a task completes, so review runs in parallel with the next task.
 - Announce briefly before running either, so the user can interrupt.
 
-**What counts as a task** — any logical unit of work, judged ad-hoc. In a list-driven workflow (e.g. `/triage:iterate`) each item is one task; for a free-form request the whole request usually is. When in doubt, prefer finer granularity — more, smaller PRs.
+**What counts as a task** — one or more logical changes worth reviewing together. In a list-driven workflow (e.g. `/triage:iterate`) each item is one task. A free-form request is one task unless parts of it could each be reviewed and merged without the others; then each such part is its own task. Keep dependent parts together unless each is worth its own review. If that's still unclear, split: prefer more, smaller PRs.
 
 **One PR per repo** when a task spans repos, each self-contained so it can merge independently.
 
