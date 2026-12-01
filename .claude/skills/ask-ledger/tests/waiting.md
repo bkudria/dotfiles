@@ -1,0 +1,105 @@
+---
+prepend: [setup.md]
+---
+
+# ask-ledger list --waiting
+
+The review queue: the questions whose answer needs the user's reason. Values come from `fixtures/FACTS.md`.
+
+## Which answers wait
+
+An answer that left the recommendation (`other_option`, `partial`) or carries typed text (`typed`, `mixed`) waits,
+whether or not the question recommended anything. An accepted recommendation, a plain pick and an unanswered
+question do not.
+
+```scrut
+$ ask-ledger list --waiting --limit 0 | cut -f 1,5 | grep -e accepted -e 'toolu_other#' -e set -e typed_ -e mixed -e picked -e three -e gate
+toolu_other#0\tother_option (escaped)
+toolu_superset#0\tpartial (escaped)
+toolu_subset#0\tpartial (escaped)
+toolu_typed_marked#0\ttyped (escaped)
+toolu_mixed#0\tmixed (escaped)
+toolu_typed_plain#0\ttyped (escaped)
+toolu_gate2#0\tother_option (escaped)
+```
+
+A question the user chose to talk through (`clarify`) waits. One that timed out, was never shown or has no result
+does not.
+
+```scrut
+$ ask-ledger list --waiting --limit 0 | cut -f 1,5 | grep -e clarify -e timeout -e not_shown -e none
+toolu_clarify#0\tclarify (escaped)
+```
+
+A dismissed question waits when the user's next message came right after it (no assistant message between, or
+one) and says something other than the request that led to the question. The follow-ups of `toolu_dismiss_same`
+(the request again), `_silent` (none), `_gap2` and `_late` (two and three assistant messages later) do not count.
+
+```scrut
+$ ask-ledger list --waiting --limit 0 | cut -f 1,5 | grep dismiss
+toolu_dismiss_differs#0\tdismissed (escaped)
+toolu_dismiss_gap1#0\tdismissed (escaped)
+```
+
+## What leaves the queue
+
+A question that has been reviewed no longer waits, whatever the review concluded.
+
+```scrut
+$ ask-ledger list --limit 0 | grep -c reviewed; ask-ledger list --waiting --limit 0 | grep -c reviewed
+2
+0
+[1]
+```
+
+A question whose cwd matches a line of the store's `ignore` file does not wait. Each line is a regular expression
+tested against the cwd; blank lines and lines starting with `#` are skipped. Plain `list` still shows the question.
+
+```scrut
+$ cat "$ASK_LEDGER_DIR/ignore"; ask-ledger list --limit 0 | grep -c ignored; ask-ledger list --waiting --limit 0 | grep -c ignored
+# Scratch projects: choices made there say nothing about real work.
+
+^/Users/dev/scratch(/|$)
+1
+0
+[1]
+```
+
+## The window
+
+Only questions asked in the last 30 days wait: `toolu_clarify` was asked exactly 30 days before the clock and is
+the oldest in the queue; `toolu_old_other`, one second older, is left out.
+
+```scrut
+$ ask-ledger list --waiting --limit 0 | cut -f 1,2 | tail -n 1; ask-ledger list --waiting --limit 0 | grep -c old_other
+toolu_clarify#0\t2026-10-31T12:00:00Z (escaped)
+0
+[1]
+```
+
+`--since` replaces the window, in either direction.
+
+```scrut
+$ ask-ledger list --waiting --limit 0 --since 2026-10-01 | cut -f 1 | tail -n 2
+> ask-ledger list --waiting --limit 0 --since 2026-11-25 | cut -f 1 | tr '\n' ' '; echo
+toolu_clarify#0
+toolu_old_other#0
+toolu_other#0 toolu_superset#0 toolu_subset#0 toolu_typed_marked#0 
+```
+
+## The whole queue
+
+```scrut
+$ ask-ledger list --waiting | cut -f 1 | tr '\n' ' '; echo
+toolu_other#0 toolu_superset#0 toolu_subset#0 toolu_typed_marked#0 toolu_mixed#0 toolu_typed_plain#0 toolu_dismiss_differs#0 toolu_dismiss_gap1#0 toolu_gate2#0 toolu_clarify#0 
+```
+
+## An empty queue
+
+The stderr line names the window in force as the `--since` that would set it.
+
+```scrut
+$ ask-ledger list --waiting --cwd /Users/dev/alpha/tools 2>&1; echo "exit $?"
+ask-ledger: no questions waiting for review with --since 30d --cwd /Users/dev/alpha/tools
+exit 0
+```

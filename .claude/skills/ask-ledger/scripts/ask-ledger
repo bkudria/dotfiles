@@ -6,46 +6,68 @@ set -u
 SELF=$(cd "$(dirname "$(readlink -f "$0")")" && pwd -P)
 LIB=$SELF/lib
 CMD=''
-DIR=$ASK_LEDGER_DIR
+DIR=${ASK_LEDGER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/ask-ledger}
 NOW=''
+WINDOW=30d
 
 notice() { printf 'ask-ledger: %s\n' "$1" >&2; }
 usage_error() {
   notice "$1; see ask-ledger ${CMD:+$CMD }--help"
   exit 2
 }
+fail() {
+  notice "$1"
+  exit 1
+}
+need() { command -v "$1" > /dev/null 2>&1 || fail "$1 is required but is not on PATH"; }
 
 index_help() {
   cat << 'EOF'
 Usage: ask-ledger <command> [<args>] [options]
 
 Reads the ask ledger: one record for every question Claude asked through AskUserQuestion, with
-what was recommended and what the user chose. The store is the directory $ASK_LEDGER_DIR:
+what was recommended and what the user chose. The store is the directory $ASK_LEDGER_DIR, else
+${XDG_DATA_HOME:-~/.local/share}/ask-ledger:
   questions.jsonl     one record per question
   annotations.jsonl   one line per review of a question; a question's latest line counts
+  ignore              one regular expression per line, matched anywhere in a question's cwd; blank
+                      lines and lines starting with # are skipped
+A line of these files that cannot be read as what it should be is skipped and named on stderr.
 Output is one record per line, tab-separated, "-" for an empty field; a tab, a newline or a
 backslash inside a field is written \t, \n or \\.
 
 Commands:
-  list [filters]    one line per question, newest first
+  list [--waiting] [filters]   one line per question, newest first; --waiting is the review queue
 
 Only questions a person answered count: origin cli, in a session that did not start under /tmp,
 /private/tmp, /var/folders or /private/var/folders. The review's own dialogs (header exactly
-"Ledger") do not count either.
+"Ledger") do not count either. A question whose cwd matches the ignore file still counts, but
+never waits for review.
 
 A time T is a timestamp (2026-10-30T10:00:00Z, 2026-10-30T10:00Z, 2026-10-30) or an age (90s, 30m,
 2h, 7d, 1w). $ASK_LEDGER_NOW, a timestamp to the second, stands in for the current time.
 
 `ask-ledger <command> --help` describes each command's fields and options. Exit status: 0 answered
-(an empty answer says so on stderr), 2 usage error.
+(an empty answer says so on stderr), 1 the store or jq is unusable, 2 usage error.
 EOF
+}
+
+# optional <file>: the file when it is readable, else /dev/null.
+optional() {
+  if [ -r "$1" ]; then printf '%s\n' "$1"; else printf '/dev/null\n'; fi
 }
 
 JQ_ARGS=()
 # run_jq <command>: runs lib/<command>.jq over the store, with the JQ_ARGS options.
 run_jq() {
-  jq -n -R -r -L "$LIB" --rawfile annotations "$DIR/annotations.jsonl" ${JQ_ARGS[@]+"${JQ_ARGS[@]}"} \
-    -f "$LIB/$1.jq" < "$DIR/questions.jsonl"
+  local status
+  [ -r "$DIR/questions.jsonl" ] ||
+    fail "cannot read $DIR/questions.jsonl; set ASK_LEDGER_DIR to the directory that holds the ledger"
+  jq -n -R -r -L "$LIB" --arg dir "$DIR" --rawfile annotations "$(optional "$DIR/annotations.jsonl")" --rawfile ignore "$(optional "$DIR/ignore")" \
+    ${JQ_ARGS[@]+"${JQ_ARGS[@]}"} -f "$LIB/$1.jq" < "$DIR/questions.jsonl"
+  status=$?
+  # 141: the reader closed the pipe before jq had written everything.
+  [ $status -eq 0 ] || [ $status -eq 141 ] || fail "jq failed (exit $status) on the store in $DIR"
 }
 
 # abs_path <path>: the path with a leading ~/ expanded, made absolute, without trailing slashes.
@@ -81,7 +103,7 @@ bound() {
 cmd_list() {
   [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
     cat << 'EOF'
-Usage: ask-ledger list [--cwd PATH] [--grep RE] [--since T] [--until T] [--limit N]
+Usage: ask-ledger list [--waiting] [--cwd PATH] [--grep RE] [--since T] [--until T] [--limit N]
 
 One line per question, newest first: id, asked, cwd, header, outcome, recommended, answer, cause.
   id           <tool_use_id>#<index of the question in its call, from 0>
@@ -101,6 +123,11 @@ One line per question, newest first: id, asked, cwd, header, outcome, recommende
   answer       the labels picked, joined with " | ", then any typed text in double quotes,
                its whitespace runs as one space, cut to 60 characters (ending with …)
   cause        the cause its latest review recorded
+--waiting lists the review queue: questions asked in the last 30 days (--since T sets another start)
+that have no review, whose cwd the ignore file does not match, and whose outcome is
+  other_option, partial, typed, mixed or clarify, or
+  dismissed, when the user's next message followed at once (at most one assistant message between)
+  and is not the request that led to the question, repeated.
 Filters:
   --cwd PATH   questions asked in PATH or beneath it
   --grep RE    questions whose header, question or an option label matches the regular expression;
@@ -110,10 +137,12 @@ Filters:
 EOF
     exit 0
   }
+  need jq
   read_clock
-  local limit=20 cwd='' grep='' since=null until=null filters=''
+  local limit=20 cwd='' grep='' since=null until=null filters='' waiting=false
   while [ $# -gt 0 ]; do
     case $1 in
+      --waiting) waiting=true ;;
       --cwd | --grep)
         [ $# -ge 2 ] || usage_error "$1 needs a value"
         if [ "$1" = --cwd ]; then
@@ -141,8 +170,12 @@ EOF
     esac
     shift
   done
+  if [ "$waiting" = true ] && [ "$since" = null ]; then
+    since=$(bound --since "$WINDOW")
+    filters=" --since $WINDOW$filters"
+  fi
   JQ_ARGS=(--argjson limit "$limit" --arg cwd "$cwd" --arg grep "$grep" --argjson since "$since" --argjson until "$until"
-    --arg filters "$filters")
+    --arg filters "$filters" --argjson waiting "$waiting")
   run_jq list
 }
 

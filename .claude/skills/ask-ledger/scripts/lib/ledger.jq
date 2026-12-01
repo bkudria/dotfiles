@@ -1,5 +1,6 @@
 # ledger.jq: the rules for reading the ask ledger, as one jq module (import "ledger" as l).
-# A program runs as: jq -n -R -L <this dir>, reading questions.jsonl on stdin.
+# A program runs as: jq -n -R -L <this dir> --arg dir <store directory> --rawfile annotations <annotations.jsonl> --rawfile ignore <ignore> -f <program>,
+# reading questions.jsonl on stdin.
 # Lines starting with "#:" document a public function.
 
 #: Prints "ask-ledger: <text>" on stderr; emits nothing.
@@ -65,20 +66,56 @@ def human:
 #: True when the fact record is one of the review's own dialogs.
 def review_dialog: .header == "Ledger";
 
-#: The latest annotation of each question, from the text of annotations.jsonl: {<id>: {id, reviewed_at, cause, reason}}.
-def annotations($text):
-  reduce ($text | split("\n")[] | select(length > 0) | fromjson) as $a ({}; .[$a.id] = $a);
+#: The JSON objects among a stream of raw lines, as {rows: [<object>...], skipped: [<line number>...]}; a blank line is neither.
+def parse(lines):
+  reduce (foreach lines as $text (0; . + 1; {l: ., $text})) as $line ({rows: [], skipped: []};
+    ($line.text | try fromjson catch null) as $e
+    | if ($e | type) == "object" then .rows += [$e]
+      elif $line.text | test("\\S") then .skipped += [$line.l]
+      else . end);
 
-#: Every stored question as {id, asked, outcome, human, review_dialog, annotation, r}: id is <tool_use_id>#<question_index>, asked is the UTC second it was asked (null when unknown), annotation its latest annotation or null, r the fact record. $annotations is the text of annotations.jsonl.
-def questions($annotations):
-  annotations($annotations) as $notes
-  | [inputs | fromjson
+#: Prints the notice of the lines of $file that l::parse skipped; emits nothing. Input: the skipped line numbers.
+def skipped_notice($file):
+  if length == 0 then empty
+  elif length == 1 then notice("skipped 1 line that is not a record in \($file): line \(.[0])")
+  else
+    notice("skipped \(length) lines that are not records in \($file): lines \(.[:5] | map(tostring) | join(", "))"
+      + (if length > 5 then " and \(length - 5) more" else "" end))
+  end;
+
+#: The ignore file's lines, from its text, as {l, re, valid}: blank lines and lines starting with "#" left out; valid says whether re is a regular expression.
+def ignore_lines($text):
+  $text | split("\n") | to_entries
+  | map({l: (.key + 1), re: .value} | select(.re | test("\\S") and (startswith("#") | not))
+        | .valid = (.re as $re | try ("" | test($re) | true) catch false));
+
+#: Every stored question as {id, asked, outcome, human, review_dialog, ignored, annotation, r}: id is <tool_use_id>#<question_index>, asked is the UTC second it was asked (null when unknown), ignored says whether its cwd matches a pattern of the ignore file, annotation is the last line of annotations.jsonl with its id or null, r the fact record. Lines of questions.jsonl and annotations.jsonl that are not records are reported on stderr.
+def questions:
+  $ARGS.named as $store
+  | parse($store.annotations | split("\n")[]) as $reviews
+  | (reduce ($reviews.rows[] | select(.id | type == "string")) as $a ({}; .[$a.id] = $a)) as $notes
+  | ignore_lines($store.ignore) as $ignore
+  | [$ignore[] | select(.valid) | .re] as $patterns
+  | parse(inputs) as $parsed
+  | ($parsed.skipped | skipped_notice("\($store.dir)/questions.jsonl")),
+    ($reviews.skipped | skipped_notice("\($store.dir)/annotations.jsonl")),
+    ($ignore[] | select(.valid | not)
+     | notice("skipped line \(.l) of \($store.dir)/ignore, which is not a regular expression: \(.re)")),
+    [$parsed.rows[]
      | "\(.tool_use_id)#\(.question_index)" as $id
+     | .cwd as $cwd
      | {id: $id, asked: (.asked_at | if type == "string" then .[:19] + "Z" else null end),
-        outcome: outcome, human: human, review_dialog: review_dialog, annotation: $notes[$id], r: .}];
+        outcome: outcome, human: human, review_dialog: review_dialog,
+        ignored: any($patterns[]; . as $re | $cwd | strings | test($re)), annotation: $notes[$id], r: .}];
 
 #: True for a question that counts: a person answered it, and it is not a review dialog.
 def counted: .human and (.review_dialog | not);
+
+#: True for a question that waits for review.
+def waiting:
+  .annotation == null and (.ignored | not)
+  and ((.outcome | IN("other_option", "partial", "typed", "mixed", "clarify"))
+       or (.outcome == "dismissed" and .r.followup != null and .r.followup_gap <= 1 and .r.followup != .r.request));
 
 #: The questions newest first; the questions of one call stay in index order.
 def newest_first: sort_by([.asked, .r.tool_use_id, -(.r.question_index)]) | reverse;

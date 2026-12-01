@@ -313,3 +313,15 @@ $ ask-ledger list --cwd /nowhere --grep index --since 7d --limit 5 2>&1; echo "e
 ask-ledger: no questions with --cwd /nowhere --grep index --since 7d
 exit 0
 ```
+
+## A reader that stops early
+
+When the reader of a long listing closes the pipe, the command ends quietly with status 0. The store here is 3000
+copies of one record under different ids.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/big" && sed -n 8p "$FIXTURES/store/questions.jsonl" | jq -c 'range(0; 3000) as $i | .tool_use_id = "toolu_big\($i)"' > "$AL_TEST_TMP/big/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/big" ask-ledger list --limit 0 2> err.txt | head -n 1 | cut -f 1; echo "exit ${PIPESTATUS[0]}"; cat err.txt
+toolu_big999#0
+exit 0
+```

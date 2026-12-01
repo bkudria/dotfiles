@@ -61,3 +61,16 @@ exit 2
 ask-ledger: ASK_LEDGER_NOW=2026-11-30 is not a timestamp like 2026-10-30T10:00:00Z; see ask-ledger list --help
 exit 2
 ```
+
+## Tools
+
+Without `jq` on `PATH` a command cannot read the store: exit 1. Help still prints.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/nojq" && for tool in bash dirname readlink cat date; do ln -s "$(command -v $tool)" "$AL_TEST_TMP/nojq/"; done
+> PATH="$AL_TEST_TMP/nojq" "$AL_TEST_TMP/bin/ask-ledger" list 2>&1; echo "exit $?"
+> PATH="$AL_TEST_TMP/nojq" "$AL_TEST_TMP/bin/ask-ledger" list --help | head -n 1 | cut -d ' ' -f 1-3
+ask-ledger: jq is required but is not on PATH
+exit 1
+Usage: ask-ledger list
+```

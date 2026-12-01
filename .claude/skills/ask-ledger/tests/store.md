@@ -1,0 +1,121 @@
+---
+prepend: [setup.md]
+---
+
+# The store
+
+## Where it is
+
+The store is `$ASK_LEDGER_DIR`. Without it, or with it empty, the store is `ask-ledger` under `$XDG_DATA_HOME`,
+and without that under `~/.local/share`. The shared setup points `HOME` and `XDG_DATA_HOME` into the document's
+temp directory, so none of these commands can reach a real store. Here the store under `XDG_DATA_HOME` holds only
+`toolu_gate4` and the one under `HOME` only `toolu_gate5`.
+
+```scrut
+$ cp -R "$FIXTURES/store" "$XDG_DATA_HOME/ask-ledger" && mkdir -p "$HOME/.local/share" && cp -R "$FIXTURES/store" "$HOME/.local/share/ask-ledger"
+> sed -n 2p "$FIXTURES/store/questions.jsonl" > "$XDG_DATA_HOME/ask-ledger/questions.jsonl"
+> sed -n 1p "$FIXTURES/store/questions.jsonl" > "$HOME/.local/share/ask-ledger/questions.jsonl"
+> env -u ASK_LEDGER_DIR ask-ledger list | cut -f 1
+> ASK_LEDGER_DIR= ask-ledger list | cut -f 1
+> env -u ASK_LEDGER_DIR -u XDG_DATA_HOME ask-ledger list | cut -f 1
+toolu_gate4#0
+toolu_gate4#0
+toolu_gate5#0
+```
+
+A directory without `questions.jsonl` is not a store: exit 1, and the notice names the file.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/empty"; ASK_LEDGER_DIR="$AL_TEST_TMP/empty" ask-ledger list 2>&1 | rel; echo "exit ${PIPESTATUS[0]}"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/missing" ask-ledger list --waiting 2>&1 | rel; echo "exit ${PIPESTATUS[0]}"
+ask-ledger: cannot read <tmp>/empty/questions.jsonl; set ASK_LEDGER_DIR to the directory that holds the ledger
+exit 1
+ask-ledger: cannot read <tmp>/missing/questions.jsonl; set ASK_LEDGER_DIR to the directory that holds the ledger
+exit 1
+```
+
+## Optional files
+
+`annotations.jsonl` and `ignore` are optional. `fixtures/torn` has neither.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/bare" && sed -n '1p;4p' "$FIXTURES/torn/questions.jsonl" > "$AL_TEST_TMP/bare/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/bare" ask-ledger list 2>&1 | cut -f 1,5,8
+toolu_whole_a#0\taccepted\t- (escaped)
+toolu_whole_b#0\tother_option\t- (escaped)
+```
+
+## Lines that are not records
+
+A line of `questions.jsonl` that is not valid JSON is skipped, and one stderr line names the file and the line
+numbers. A blank line is skipped silently. In `fixtures/torn`, line 2 is cut off and line 3 is blank.
+
+```scrut
+$ ASK_LEDGER_DIR="$FIXTURES/torn" ask-ledger list 2> err.txt | cut -f 1; echo "exit ${PIPESTATUS[0]}"; sed "s|$FIXTURES|<fixtures>|" err.txt
+toolu_whole_a#0
+toolu_whole_b#0
+exit 0
+ask-ledger: skipped 1 line that is not a record in <fixtures>/torn/questions.jsonl: line 2
+```
+
+The same holds for `annotations.jsonl`. Here two junk lines and a blank one follow the three annotations; the
+annotations still apply.
+
+```scrut
+$ printf '%s\n' 'not json' '' '{"id":"toolu_other#0","reviewed_at":"2026-11-29T09:00:00Z","cause":"other","reason":"Half a li' >> "$ASK_LEDGER_DIR/annotations.jsonl"
+> ask-ledger list --limit 0 2> err.txt | cut -f 1,8 | grep -e reviewed -e 'toolu_other#'; rel < err.txt
+toolu_other#0\t- (escaped)
+toolu_reviewed#0\twrong_pick (escaped)
+toolu_reviewed_typed#0\tmissing_option (escaped)
+ask-ledger: skipped 2 lines that are not records in <tmp>/store/annotations.jsonl: lines 4, 6
+```
+
+The notice lists at most five line numbers. A JSON object that names no question is not reported; it applies to
+nothing.
+
+```scrut
+$ printf '%s\n' '{}' 'a' 'b' 'c' 'd' 'e' >> "$ASK_LEDGER_DIR/annotations.jsonl"
+> ask-ledger list --limit 1 2>&1 > /dev/null | rel
+ask-ledger: skipped 7 lines that are not records in <tmp>/store/annotations.jsonl: lines 4, 6, 8, 9, 10 and 2 more
+ask-ledger: 30 more questions; narrow the filters or pass a larger --limit (0 removes it)
+```
+
+## The ignore file
+
+A line starting with `#` is a comment even when, read as a regular expression, it would match: with only the
+comment below, nothing is ignored and `toolu_ignored` waits like any other question. (The first command puts the
+fixture's `annotations.jsonl` back.)
+
+```scrut
+$ cp "$FIXTURES/store/annotations.jsonl" "$ASK_LEDGER_DIR/"
+> printf '%s\n' '#|scratch' > "$ASK_LEDGER_DIR/ignore"; ask-ledger list --waiting --limit 0 | grep -c ignored
+1
+```
+
+A line that is not a regular expression is skipped and reported; the other lines still apply. A pattern matches
+anywhere in the cwd unless it is anchored: `beta$` ignores the 13 questions asked in `/Users/dev/beta`, five of
+which would wait.
+
+```scrut
+$ printf '%s\n' 'scratch(' '' 'beta$' > "$ASK_LEDGER_DIR/ignore"
+> ask-ledger list --waiting --limit 0 2> err.txt | cut -f 1,3; rel < err.txt
+toolu_other#0\t/Users/dev/alpha (escaped)
+toolu_superset#0\t/Users/dev/alpha (escaped)
+toolu_mixed#0\t/Users/dev/alpha (escaped)
+toolu_dismiss_differs#0\t/Users/dev/alpha (escaped)
+toolu_ignored#0\t/Users/dev/scratch/sandbox (escaped)
+toolu_clarify#0\t/Users/dev/alpha (escaped)
+ask-ledger: skipped line 1 of <tmp>/store/ignore, which is not a regular expression: scratch(
+```
+
+## A record jq cannot process
+
+A record whose fields have the wrong type makes the store unusable: exit 1, after jq's own message.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/bad" && sed -n 1p "$FIXTURES/store/questions.jsonl" | jq -c '.question_index = "first"' > "$AL_TEST_TMP/bad/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/bad" ask-ledger list 2>&1 | rel; echo "exit ${PIPESTATUS[0]}"
+jq: error * (glob)
+ask-ledger: jq failed (exit 5) on the store in <tmp>/bad
+exit 1
+```

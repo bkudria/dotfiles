@@ -23,11 +23,13 @@ def wanted:
   l::counted
   and ($cwd == "" or (.r.cwd | l::under($cwd)))
   and ($grep == "" or (.r | matches($grep)))
-  and l::within($since; $until);
+  and l::within($since; $until)
+  and (($waiting | not) or l::waiting);
 
-(l::questions($annotations) | map(select(wanted)) | l::newest_first) as $found
+(l::questions | map(select(wanted)) | l::newest_first) as $found
 | (if $limit == 0 then $found | length else $limit end) as $shown
 | ($found[:$shown][] | row),
-  (select($found == []) | l::notice("no questions\(if $filters != "" then " with\($filters)" else "" end)")),
+  (select($found == [])
+   | l::notice("no questions\(if $waiting then " waiting for review" else "" end)\(if $filters != "" then " with\($filters)" else "" end)")),
   (($found | length) - $shown | select(. > 0)
    | l::notice("\(.) more question\(if . == 1 then "" else "s" end); narrow the filters or pass a larger --limit (0 removes it)"))
