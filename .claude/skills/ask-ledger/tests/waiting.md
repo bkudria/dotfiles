@@ -33,7 +33,8 @@ toolu_clarify#0\tclarify (escaped)
 
 A dismissed question waits when the user's next message came right after it (no assistant message between, or
 one) and says something other than the request that led to the question. The follow-ups of `toolu_dismiss_same`
-(the request again), `_silent` (none), `_gap2` and `_late` (two and three assistant messages later) do not count.
+(the request again), `_silent` (none), `_gap2` and `_late` (two and three assistant messages later) do not count,
+and `_unsaid`, whose record holds a gap of 0 and no follow-up, has none to count.
 
 ```scrut
 $ ask-ledger list --waiting --limit 0 | cut -f 1,5 | grep dismiss

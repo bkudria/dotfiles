@@ -76,7 +76,7 @@ The notice lists at most five line numbers.
 $ printf '%s\n' 'a' 'b' 'c' 'd' 'e' >> "$ASK_LEDGER_DIR/annotations.jsonl"
 > ask-ledger list --limit 1 2>&1 > /dev/null | rel
 ask-ledger: skipped 7 lines that are not records in <tmp>/store/annotations.jsonl: lines 5, 7, 8, 9, 10 and 2 more
-ask-ledger: 33 more questions; narrow the filters or pass a larger --limit (0 removes it)
+ask-ledger: 35 more questions; narrow the filters or pass a larger --limit (0 removes it)
 ```
 
 An annotation is a JSON object with a string `id` and one of the seven causes. Any other object is skipped and

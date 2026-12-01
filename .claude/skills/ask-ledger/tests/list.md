@@ -42,12 +42,14 @@ toolu_clarify#0\tclarify (escaped)
 ```
 
 An answered question with recommended options is `accepted` when the picks are exactly the recommended labels and
-nothing was typed. A `typed` that is an empty string, as on `toolu_accepted`, is nothing typed.
+nothing was typed. A `typed` that is an empty string, as on `toolu_accepted`, is nothing typed. The order of the
+picks does not matter: `toolu_reordered` picked its two recommended labels in the other order.
 
 ```scrut
-$ ask-ledger list --limit 0 | cut -f 1,5 | grep -e 'toolu_accepted#' -e 'three#0'
-toolu_accepted#0\taccepted (escaped)
-toolu_three#0\taccepted (escaped)
+$ ask-ledger list --limit 0 | cut -f 1,5,6,7 | grep -e 'toolu_accepted#' -e 'three#0' -e reordered
+toolu_accepted#0\taccepted\tReuse the parser\tReuse the parser (escaped)
+toolu_three#0\taccepted\tWhole module\tWhole module (escaped)
+toolu_reordered#0\taccepted\tREADME | Changelog\tChangelog | README (escaped)
 ```
 
 It is `other_option` when no pick is a recommended label, and `partial` when the picks overlap the recommended
@@ -188,7 +190,7 @@ $ ask-ledger list --limit 0 | cut -f 1,4 | grep -e sdk -e vscode -e tmp_ -e var_
 toolu_picked#0\tLedger format (escaped)
 toolu_timeout#0\tPort (escaped)
 toolu_ignored#0\tEditor (escaped)
-34
+36
 ```
 
 ## Limit
@@ -198,15 +200,15 @@ At most 20 questions unless `--limit` says otherwise; when questions are left ou
 ```scrut
 $ ask-ledger list 2> err.txt | wc -l | tr -d ' '; cat err.txt
 20
-ask-ledger: 14 more questions; narrow the filters or pass a larger --limit (0 removes it)
+ask-ledger: 16 more questions; narrow the filters or pass a larger --limit (0 removes it)
 ```
 
 ```scrut
-$ ask-ledger list --limit 3 2> err.txt | cut -f 1; cat err.txt; ask-ledger list --limit 33 2>&1 > /dev/null
+$ ask-ledger list --limit 3 2> err.txt | cut -f 1; cat err.txt; ask-ledger list --limit 35 2>&1 > /dev/null
 toolu_accepted#0
 toolu_other#0
 toolu_superset#0
-ask-ledger: 31 more questions; narrow the filters or pass a larger --limit (0 removes it)
+ask-ledger: 33 more questions; narrow the filters or pass a larger --limit (0 removes it)
 ask-ledger: 1 more question; narrow the filters or pass a larger --limit (0 removes it)
 ```
 
@@ -214,7 +216,7 @@ A limit of 0 removes it; nothing is left out and nothing is said on stderr.
 
 ```scrut
 $ ask-ledger list --limit 0 2> err.txt | wc -l | tr -d ' '; wc -c < err.txt | tr -d ' '
-34
+36
 0
 ```
 
@@ -236,9 +238,9 @@ $ ask-ledger list --limit 0 --cwd /Users/dev/alpha/tools | cut -f 1,3
 > ask-ledger list --limit 0 --cwd /Users/dev/alph 2> /dev/null | wc -l | tr -d ' '
 > ask-ledger list --limit 0 --cwd / | wc -l | tr -d ' '
 toolu_picked#0\t/Users/dev/alpha/tools (escaped)
-17
+19
 0
-34
+36
 ```
 
 A trailing slash, a path relative to the current directory and a leading `~/` are resolved first.
@@ -284,13 +286,15 @@ toolu_other#0\t/Users/dev/alpha (escaped)
 ```
 
 `--grep RE` keeps questions whose header, question or an option label matches the regular expression. Option
-descriptions are not searched (`JSON file` appears only in one).
+descriptions are not searched (`JSON file` appears only in one), and a label is searched without its
+recommendation marker: `(Recommended)` stands on most questions as shown and matches none.
 
 ```scrut
 $ ask-ledger list --limit 0 --grep 'index' | cut -f 1; echo ---
 > ask-ledger list --limit 0 --grep '^Next step$' | wc -l | tr -d ' '; echo ---
 > ask-ledger list --limit 0 --grep 'Flat f' | cut -f 1; echo ---
-> ask-ledger list --limit 0 --grep 'JSON file' 2> /dev/null | wc -l | tr -d ' '
+> ask-ledger list --limit 0 --grep 'JSON file' 2> /dev/null | wc -l | tr -d ' '; echo ---
+> ask-ledger list --limit 0 --grep '\(recommended\)' 2>&1
 toolu_other#0
 toolu_superset#0
 ---
@@ -299,6 +303,8 @@ toolu_superset#0
 toolu_other#0
 ---
 0
+---
+ask-ledger: no questions with --grep \(recommended\)
 ```
 
 A pattern without an uppercase letter matches any case; one with an uppercase letter matches case exactly. A

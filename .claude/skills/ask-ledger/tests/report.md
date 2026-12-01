@@ -10,18 +10,18 @@ Values come from the "Derived totals" of `fixtures/FACTS.md`. Each line is a key
 
 The headline: of the questions that recommended an option and got an answer, how many answers were exactly the
 recommendation. Questions that are not human, review dialogs and ignored questions are left out: with them the
-figure would be 8/24.
+figure would be 9/25.
 
 ```scrut
 $ ask-ledger report | head -n 1
-acceptance\t8/16\t50% (escaped)
+acceptance\t9/17\t53% (escaped)
 ```
 
 The same figure by the month the question was asked, newest first. The months add up to the headline.
 
 ```scrut
 $ ask-ledger report | grep '^month'
-month\t2026-11\t4/11\t36% (escaped)
+month\t2026-11\t5/12\t42% (escaped)
 month\t2026-10\t2/3\t67% (escaped)
 month\t2026-09\t1/1\t100% (escaped)
 month\t2026-08\t1/1\t100% (escaped)
@@ -34,7 +34,7 @@ no line.
 
 ```scrut
 $ ask-ledger report | grep '^project'
-project\t/Users/dev/alpha\t5/9\t56% (escaped)
+project\t/Users/dev/alpha\t6/10\t60% (escaped)
 project\t/Users/dev/beta\t2/6\t33% (escaped)
 project\t/Users/dev/acme\t1/1\t100% (escaped)
 ```
@@ -45,7 +45,7 @@ questions. The two add up to the headline.
 ```scrut
 $ ask-ledger report | grep gates
 gates\t4/5\t80% (escaped)
-non_gates\t4/11\t36% (escaped)
+non_gates\t5/12\t42% (escaped)
 ```
 
 ## Counts
@@ -55,7 +55,7 @@ Questions by outcome, in a fixed order; an outcome no question has is left out. 
 
 ```scrut
 $ ask-ledger report | grep '^outcome' | cut -f 2,3 | tr '\t\n' '= '; echo
-accepted=8 other_option=4 partial=2 typed=3 mixed=1 picked=3 no_answer=1 dismissed=6 clarify=1 timeout=1 not_shown=1 unanswered=1 
+accepted=9 other_option=4 partial=2 typed=3 mixed=1 picked=3 no_answer=1 dismissed=7 clarify=1 timeout=1 not_shown=1 unanswered=1 
 ```
 
 How many questions the ignore file leaves out of every other line, how many wait for review inside the 30-day
@@ -94,10 +94,10 @@ is a gate is still settled over the whole store: in November only two of the fiv
 
 ```scrut
 $ ask-ledger report --since 2026-11-01 --until 2026-11-30 | grep -v -e '^outcome' -e '^project'
-acceptance\t4/11\t36% (escaped)
-month\t2026-11\t4/11\t36% (escaped)
+acceptance\t5/12\t42% (escaped)
+month\t2026-11\t5/12\t42% (escaped)
 gates\t1/2\t50% (escaped)
-non_gates\t3/9\t33% (escaped)
+non_gates\t4/10\t40% (escaped)
 ignored\t2 (escaped)
 waiting\t9 (escaped)
 waiting_older\t0 (escaped)

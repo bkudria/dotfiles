@@ -16,7 +16,7 @@ Every record has origin `cli` and a `session_cwd` equal to its `cwd` unless the 
 | toolu_subset | 11-26 10:00 | beta | Checks | Lint, Format | Lint | partial | multi-select; waiting |
 | toolu_typed_marked | 11-25 10:00 | beta | Rename | Rename now | typed, 83 characters | typed | waiting |
 | toolu_mixed | 11-24 10:00 | alpha | Release | Changelog | Changelog and typed text | mixed | multi-select; waiting |
-| toolu_picked | 11-23 10:00 | alpha/tools | Ledger format | none | `Tabs<TAB>(4 wide)` | picked | the label holds a tab |
+| toolu_picked | 11-23 10:00 | alpha/tools | Ledger format | none | `Tabs<TAB>(4 wide)` | picked | session_cwd alpha; the label holds a tab |
 | toolu_typed_plain | 11-22 10:00 | beta | Layout | none | typed | typed | the text holds a newline, a run of spaces and a backslash; waiting |
 | toolu_three#0 | 11-21 10:00 | alpha | Scope | Whole module | Whole module | accepted | one call, three questions, stored in the order 2, 0, 1 |
 | toolu_three#1 | 11-21 10:00 | alpha | Naming | snake_case | no answer | no_answer | |
@@ -29,7 +29,9 @@ Every record has origin `cli` and a `session_cwd` equal to its `cwd` unless the 
 | toolu_dismiss_gap1 | 11-16 10:00 | beta | Logging | Structured logs | | dismissed | follow-up at gap 1; waiting |
 | toolu_dismiss_gap2 | 11-15 10:00 | beta | Cleanup | Proceed | | dismissed | follow-up at gap 2 |
 | toolu_dismiss_late | 11-14 10:00 | alpha | Upgrade | Proceed | | dismissed | follow-up at gap 3 |
+| toolu_dismiss_unsaid | 11-14 11:00 | alpha | Backup | Nightly | | dismissed | gap 0 without a follow-up |
 | toolu_timeout | 11-13 10:00 | alpha | Port | 8080 | | timeout | session_cwd `/tmpfs/alpha`, which is not under `/tmp` |
+| toolu_reordered | 11-12 11:00 | alpha | Docs | README, Changelog | Changelog, README | accepted | multi-select; picked in the other order |
 | toolu_not_shown | 11-12 10:00 | beta | Theme | none | | not_shown | |
 | toolu_none | 11-11 10:00 | beta | Locale | en-US | | unanswered | result `none` |
 | toolu_vscode | 11-10 11:00 | alpha | Sidebar | Left | Right | other_option | origin `claude-vscode`: not human |
@@ -60,22 +62,22 @@ The option labels Continue, Skip, Pause appear on five records (the gate). Proce
 
 ## Derived totals
 
-41 records. Human records that are not review dialogs: 34 (17 asked in alpha or beneath it, 14 in beta, 1 in
-acme, 2 in scratch or beneath it). The two in scratch are ignored, leaving 32.
+43 records. Human records that are not review dialogs: 36 (19 asked in alpha or beneath it, 14 in beta, 1 in
+acme, 2 in scratch or beneath it). The two in scratch are ignored, leaving 34.
 
 | Figure | Value | Records |
 |---|---|---|
-| acceptance | 8/16 | accepted: accepted, three#0, moved, acme, gate1, gate3, gate4, gate5; the other 8: other, reviewed, gate2, old_other, superset, subset, typed_marked, mixed |
-| 2026-11 | 4/11 | |
+| acceptance | 9/17 | accepted: accepted, three#0, reordered, moved, acme, gate1, gate3, gate4, gate5; the other 8: other, reviewed, gate2, old_other, superset, subset, typed_marked, mixed |
+| 2026-11 | 5/12 | |
 | 2026-10 | 2/3 | acme, gate3, old_other |
 | 2026-09 | 1/1 | gate4 |
 | 2026-08 | 1/1 | gate5 |
-| /Users/dev/alpha | 5/9 | |
+| /Users/dev/alpha | 6/10 | |
 | /Users/dev/beta | 2/6 | moved among them |
 | /Users/dev/acme | 1/1 | acme |
 | gates | 4/5 | |
-| other questions | 4/11 | |
-| outcomes | accepted 8, other_option 4, partial 2, typed 3, mixed 1, picked 3, no_answer 1, dismissed 6, clarify 1, timeout 1, not_shown 1, unanswered 1 | |
+| other questions | 5/12 | |
+| outcomes | accepted 9, other_option 4, partial 2, typed 3, mixed 1, picked 3, no_answer 1, dismissed 7, clarify 1, timeout 1, not_shown 1, unanswered 1 | |
 | ignored | 2 | ignored, scratch_root |
 | waiting inside the window | 10 | other, superset, subset, typed_marked, mixed, typed_plain, dismiss_differs, dismiss_gap1, gate2, clarify |
 | waiting, older | 1 | old_other |
