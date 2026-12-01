@@ -64,6 +64,16 @@ $ cp -R "$FIXTURES/store" "$AL_TEST_TMP/fifth" && grep '"toolu_dismiss_same"' "$
 ["toolu_ledger_batch#0",true,true,false,true]
 ```
 
+A menu of a single label is a menu like any other: here five questions offer `Reuse the parser` and nothing else,
+and each is a gate.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/single" && sed -n 8p "$FIXTURES/store/questions.jsonl" | jq -c 'range(0; 5) as $i | .tool_use_id = "toolu_single\($i)" | .options |= .[:1]' > "$AL_TEST_TMP/single/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/single" ask-ledger show 'toolu_single0#0' 'toolu_single4#0' | jq -c '[.id, [.options[].label], .gate]'
+["toolu_single0#0",["Reuse the parser"],true]
+["toolu_single4#0",["Reuse the parser"],true]
+```
+
 A question without option labels is never a gate, however many such questions the store holds: here five.
 
 ```scrut

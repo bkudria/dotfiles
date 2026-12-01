@@ -45,14 +45,17 @@ toolu_chars100#0\t12345678901234567890123456789012345678901234567890123456789012
 toolu_chars10#0\tOne break? (escaped)
 ```
 
-Only the first 600 characters of a question are read. When they shrink to fewer than 100, the `…` still says that
-more follows: here one word, 700 spaces and another word. A question without text is `-`.
+Only the first 600 characters of a question are read. Here a question is one word, a run of spaces and another
+word. With 592 spaces it has 600 characters, and both words print. With 593 the last letter is the 601st and is
+not read, and the `…` says that more follows although what was read shrinks to fewer than 100 characters. A
+question without text is `-`.
 
 ```scrut
-$ mkdir "$AL_TEST_TMP/gaps" && sed -n 8p "$FIXTURES/store/questions.jsonl" | jq -c '.question = ("word" + (" " * 700) + "tail", null) | .tool_use_id = "toolu_\(.question | type)"' > "$AL_TEST_TMP/gaps/questions.jsonl"
+$ mkdir "$AL_TEST_TMP/gaps" && sed -n 8p "$FIXTURES/store/questions.jsonl" | jq -c '.question = ("word" + " " * (592, 593) + "tail", null) | .tool_use_id = "toolu_chars\(.question | length)"' > "$AL_TEST_TMP/gaps/questions.jsonl"
 > ASK_LEDGER_DIR="$AL_TEST_TMP/gaps" ask-ledger list | cut -f 1,5
-toolu_string#0\tword … (escaped)
-toolu_null#0\t- (escaped)
+toolu_chars601#0\tword tai… (escaped)
+toolu_chars600#0\tword tail (escaped)
+toolu_chars0#0\t- (escaped)
 ```
 
 ## Outcome
@@ -197,13 +200,15 @@ $ ask-ledger list --limit 0 | cut -f 1,8 | grep typed_plain
 toolu_typed_plain#0\t"Neither: keep the layout in docs\\\\layout.md" (escaped)
 ```
 
-Only the first 600 characters of typed text are read. When they shrink to fewer than 60, the `…` still says that
-more follows: here one word, 700 spaces and another word.
+Only the first 600 characters of typed text are read, as with a question. Here the text is one word, a run of
+spaces and another word: with 592 spaces both words print, and with 593 the 601st character is not read and the
+`…` says that more follows.
 
 ```scrut
-$ mkdir "$AL_TEST_TMP/spaces" && grep '"toolu_typed_plain"' "$FIXTURES/store/questions.jsonl" | jq -c '.typed = "word" + (" " * 700) + "tail"' > "$AL_TEST_TMP/spaces/questions.jsonl"
-> ASK_LEDGER_DIR="$AL_TEST_TMP/spaces" ask-ledger list | cut -f 8
-"word …"
+$ mkdir "$AL_TEST_TMP/spaces" && grep '"toolu_typed_plain"' "$FIXTURES/store/questions.jsonl" | jq -c '.typed = "word" + " " * (592, 593) + "tail" | .tool_use_id = "toolu_chars\(.typed | length)"' > "$AL_TEST_TMP/spaces/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/spaces" ask-ledger list | cut -f 1,8
+toolu_chars601#0\t"word tai…" (escaped)
+toolu_chars600#0\t"word tail" (escaped)
 ```
 
 ## Cause
@@ -465,6 +470,20 @@ ask-ledger: --since 999999999999d is not a timestamp (2026-10-30T10:00:00Z, 2026
 exit 2
 ask-ledger: --until 999999999999d is not a timestamp (2026-10-30T10:00:00Z, 2026-10-30) or an age (30m, 2h, 7d); see ask-ledger report --help
 exit 2
+```
+
+An age that a date can be worked out for is accepted, also one that reaches back before the year 0 (99999999
+days) and one of ten digits (1000000000 seconds). Every question was asked after either, so `--since` keeps all 36
+and `--until` none.
+
+```scrut
+$ for age in 99999999d 1000000000s; do ask-ledger list --limit 0 --since $age | wc -l | tr -d ' '; ask-ledger list --until $age 2>&1; echo "exit $?"; done
+36
+ask-ledger: no questions with --until 99999999d
+exit 0
+36
+ask-ledger: no questions with --until 1000000000s
+exit 0
 ```
 
 ## An empty answer

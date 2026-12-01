@@ -60,6 +60,17 @@ $ mkdir "$AL_TEST_TMP/respaced" && grep '"toolu_dismiss_same"' "$FIXTURES/store/
 ask-ledger: no questions waiting for review with --since 30d
 ```
 
+A follow-up that is the request in other letter case, without its final full stop, or cut short after its first
+words is not the request, and its question waits. The request here is `Tidy the build script.`
+
+```scrut
+$ mkdir "$AL_TEST_TMP/near" && grep '"toolu_dismiss_same"' "$FIXTURES/store/questions.jsonl" | jq -c '({capitals: "TIDY THE BUILD SCRIPT.", unstopped: "Tidy the build script", start: "Tidy the build"} | to_entries[]) as $f | .followup = $f.value | .tool_use_id = "toolu_\($f.key)"' > "$AL_TEST_TMP/near/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/near" ask-ledger list --waiting | cut -f 1
+toolu_unstopped#0
+toolu_start#0
+toolu_capitals#0
+```
+
 A follow-up that is empty or only whitespace is no follow-up.
 
 ```scrut

@@ -163,14 +163,14 @@ Usage: ask-ledger list
 
 When jq fails for a reason of its own, the tool is unusable: exit 1 after jq's message, never a usage error. Each
 stand-in for jq below ends with a status jq has for such a failure: 2 for a bad invocation or a file it cannot
-open, 5 for an error while its program runs. The commands reach it while reading the clock, a time, a pattern
-and, twice, the store.
+open, 5 for an error while its program runs. The commands reach it while reading the clock, the time of `--since`,
+the time of `--until`, a pattern and, twice, the store.
 
 ```scrut
 $ for status in 2 5; do
 >   mkdir "$AL_TEST_TMP/jq$status" && printf '%s\n' '#!/bin/sh' 'echo "jq: error: cannot go on" >&2' "exit $status" > "$AL_TEST_TMP/jq$status/jq" && chmod +x "$AL_TEST_TMP/jq$status/jq"
 >   PATH="$AL_TEST_TMP/jq$status:$PATH" ask-ledger report 2>&1; echo "exit $?"
->   for c in "list --since 1d" "list --grep x" "show toolu_other#0" "annotate toolu_other#0 --cause other --reason x"; do PATH="$AL_TEST_TMP/jq$status:$PATH" env -u ASK_LEDGER_NOW ask-ledger $c 2>&1 | rel; echo "exit ${PIPESTATUS[0]}"; done
+>   for c in "list --since 1d" "list --until 1d" "list --grep x" "show toolu_other#0" "annotate toolu_other#0 --cause other --reason x"; do PATH="$AL_TEST_TMP/jq$status:$PATH" env -u ASK_LEDGER_NOW ask-ledger $c 2>&1 | rel; echo "exit ${PIPESTATUS[0]}"; done
 > done
 jq: error: cannot go on
 ask-ledger: jq failed (exit 2)
@@ -182,10 +182,16 @@ jq: error: cannot go on
 ask-ledger: jq failed (exit 2)
 exit 1
 jq: error: cannot go on
+ask-ledger: jq failed (exit 2)
+exit 1
+jq: error: cannot go on
 ask-ledger: jq failed (exit 2) on the store in <tmp>/store
 exit 1
 jq: error: cannot go on
 ask-ledger: jq failed (exit 2) on the store in <tmp>/store
+exit 1
+jq: error: cannot go on
+ask-ledger: jq failed (exit 5)
 exit 1
 jq: error: cannot go on
 ask-ledger: jq failed (exit 5)
