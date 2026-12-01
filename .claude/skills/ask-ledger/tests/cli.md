@@ -45,18 +45,10 @@ Usage: ask-ledger show <id>...
 Usage: ask-ledger annotate <id>... --cause C --reason TEXT
 ```
 
-## What the help states
+## The help and the commands
 
-`--help` is the documentation, so the statements a caller depends on are pinned here.
-
-The index gives the meaning of each exit status.
-
-```scrut
-$ ask-ledger --help | sed -n '/Exit status:/,$p'
-`ask-ledger <command> --help` describes each command's fields and options. Exit status: 0
-answered (an empty answer says so on stderr), 1 the store or a tool (jq, lockf) is unusable,
-2 usage error.
-```
+`help.md` holds each help in full. The cases here check it against the commands: what a command prints or accepts,
+its help describes.
 
 `report --help` describes every key `report` prints.
 
@@ -89,65 +81,6 @@ accepted other_option partial typed mixed picked no_answer dismissed clarify tim
 $ ask-ledger annotate --help > causes-help.txt
 > ask-ledger annotate 'toolu_mixed#0' --cause none --reason x 2>&1 | sed -e 's/.* is not one of //' -e 's/;.*//' | tr -d ',' | tr ' ' '\n' | while read -r name; do grep -q "^ \{19\}$name  " causes-help.txt && echo "$name"; done | paste -s -d ' ' -
 wrong_pick missing_option missing_context bad_question other not_divergence unknown
-```
-
-Every time is UTC, and each help that speaks of a time, a day or a month says so.
-
-```scrut
-$ for c in "" report list show annotate; do ask-ledger $c --help | grep -q UTC && echo "${c:-index} says UTC"; done
-index says UTC
-report says UTC
-list says UTC
-show says UTC
-annotate says UTC
-```
-
-`report --help` says how to see the questions behind its `waiting` count.
-
-```scrut
-$ ask-ledger report --help | grep -c 'list --waiting --limit 0 prints the whole'
-1
-```
-
-`annotate --help` says what a recorded review does afterwards: `show` reads it back, a later one for the same id
-replaces it, and its question does not return to the queue.
-
-```scrut
-$ ask-ledger annotate --help > annotate-help.txt; for said in 'show <id> reads' 'replaces it' 'does not return'; do grep -c "$said" annotate-help.txt; done | paste -s -d ' ' -
-1 1 1
-```
-
-How a field is escaped, which a caller needs to split a line and to read a field back.
-
-```scrut
-$ ask-ledger --help | grep -A 2 '^Output is'
-Output is one record per line, tab-separated, "-" for an empty field. Inside a field a tab, a
-newline, a carriage return and a backslash are written \t, \n, \r and \\, and any other control
-character or DEL as \u00XX. show prints JSON.
-```
-
-Which lines of the store are left out, and that the caller is told.
-
-```scrut
-$ ask-ledger --help | grep -A 4 '^A line that cannot be used'
-A line that cannot be used is skipped and named on stderr: one that is not a JSON object, a
-question that is not a version-1 record (v is 1, tool_use_id is a string, question_index is a
-number), an annotation whose id is not a string or whose cause annotate does not accept, an
-ignore line that is not a regular expression. A blank line is skipped without a word, and so is
-a comment in the ignore file.
-```
-
-A `--cwd` that names the wrong directory answers with nothing instead of an error, so both commands that take it
-say how the path is read.
-
-```scrut
-$ for c in report list; do ask-ledger $c --help | grep -A 2 -e '^  --cwd PATH'; done
-  --cwd PATH   questions asked in PATH or beneath it. A relative PATH starts at the current
-               directory; . and .. are resolved in the text alone, so PATH need not exist and
-               symbolic links are not followed
-  --cwd PATH   questions asked in PATH or beneath it. A relative PATH starts at the current
-               directory; . and .. are resolved in the text alone, so PATH need not exist and
-               symbolic links are not followed
 ```
 
 ## Usage errors
