@@ -5,6 +5,10 @@
 
 def notice($text): "ask-ledger: \($text)\n" | stderr | empty;
 
+# Ends the program with $text on stderr and the exit status the dispatcher reads as a usage error. jq ends
+# with no status above 5 by itself.
+def refuse($text): $text | halt_error(64);
+
 def two_hex_digits: [(. / 16 | floor), . % 16] | map("0123456789abcdef"[.:. + 1]) | join("");
 
 def control_characters_escaped:
@@ -52,7 +56,7 @@ def bound($spec; $now):
       else null end
     ) catch null) as $b
     | if $b and ($b.from | todate)[:$b.digits] == $spec[:$b.digits] then {from: ($b.from | todate), to: ($b.from + $b.span | todate)}
-      else error("not a timestamp or an age: \($spec)") end
+      else refuse("") end
   end;
 
 # A question without a time lies inside no bound. null sorts below every string, so only the upper bound has
@@ -121,11 +125,10 @@ def questions:
         $human, $review_dialog,
         ignored: any($patterns[]; . as $re | $cwd | strings | test($re)), annotation: $notes[$id], r: .}];
 
-# The dispatcher reads exit status 2 as a usage error that has already been reported.
 def known($by_id; $command):
   map(select($by_id[.] == null)) as $unknown
   | if $unknown == [] then .
-    else "ask-ledger: not in the store: \($unknown | join(", ")); see ask-ledger \($command) --help\n" | halt_error(2) end;
+    else refuse("ask-ledger: not in the store: \($unknown | join(", ")); see ask-ledger \($command) --help\n") end;
 
 def selected($cwd; $since; $until): counted and ($cwd == "" or (.r.cwd | under($cwd))) and within($since; $until);
 

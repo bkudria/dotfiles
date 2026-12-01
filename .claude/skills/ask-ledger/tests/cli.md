@@ -162,14 +162,16 @@ exit 2
 ## The clock
 
 `ASK_LEDGER_NOW` stands in for the current time (`list.md` shows ages counted back from it). A value that is not a
-timestamp to the second is a usage error.
+timestamp to the second is a usage error, and the notice names the index help, which describes the variable.
 
 ```scrut
-$ ASK_LEDGER_NOW=noon ask-ledger list 2>&1; echo "exit $?"; ASK_LEDGER_NOW=2026-11-30 ask-ledger list 2>&1; echo "exit $?"
-ask-ledger: ASK_LEDGER_NOW=noon is not a timestamp like 2026-10-30T10:00:00Z; see ask-ledger list --help
+$ ASK_LEDGER_NOW=noon ask-ledger list 2>&1; echo "exit $?"; ASK_LEDGER_NOW=2026-11-30 ask-ledger report 2>&1; echo "exit $?"
+> ask-ledger --help | grep -c 'ASK_LEDGER_NOW'
+ask-ledger: ASK_LEDGER_NOW=noon is not a timestamp like 2026-10-30T10:00:00Z; see ask-ledger --help
 exit 2
-ask-ledger: ASK_LEDGER_NOW=2026-11-30 is not a timestamp like 2026-10-30T10:00:00Z; see ask-ledger list --help
+ask-ledger: ASK_LEDGER_NOW=2026-11-30 is not a timestamp like 2026-10-30T10:00:00Z; see ask-ledger --help
 exit 2
+1
 ```
 
 Without it the clock is the system's, which every fixture question lies more than a second behind.
@@ -197,6 +199,31 @@ exit 1
 ask-ledger: jq is required but is not on PATH
 exit 1
 Usage: ask-ledger list
+```
+
+When jq fails for a reason of its own, the tool is unusable: exit 1 after jq's message, never a usage error. The
+stand-in for jq below ends with 2, the status jq has for a bad invocation and for a file it cannot open. The
+commands reach it while reading the clock, a time, a pattern and, twice, the store.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/jq2" && printf '%s\n' '#!/bin/sh' 'echo "jq: error: Could not open the file" >&2' 'exit 2' > "$AL_TEST_TMP/jq2/jq" && chmod +x "$AL_TEST_TMP/jq2/jq"
+> PATH="$AL_TEST_TMP/jq2:$PATH" ask-ledger report 2>&1; echo "exit $?"
+> for c in "list --since 1d" "list --grep x" "show toolu_other#0" "annotate toolu_other#0 --cause other --reason x"; do PATH="$AL_TEST_TMP/jq2:$PATH" env -u ASK_LEDGER_NOW ask-ledger $c 2>&1 | rel; echo "exit ${PIPESTATUS[0]}"; done
+jq: error: Could not open the file
+ask-ledger: jq failed (exit 2)
+exit 1
+jq: error: Could not open the file
+ask-ledger: jq failed (exit 2)
+exit 1
+jq: error: Could not open the file
+ask-ledger: jq failed (exit 2)
+exit 1
+jq: error: Could not open the file
+ask-ledger: jq failed (exit 2) on the store in <tmp>/store
+exit 1
+jq: error: Could not open the file
+ask-ledger: jq failed (exit 2) on the store in <tmp>/store
+exit 1
 ```
 
 `annotate` also needs `lockf`.

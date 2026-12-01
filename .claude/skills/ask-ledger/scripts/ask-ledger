@@ -27,6 +27,19 @@ fail() {
 }
 need() { command -v "$1" > /dev/null 2>&1 || fail "$1 is required but is not on PATH"; }
 
+# A jq program ends with this status to refuse what it was given (refuse in lib/ledger.jq). Any other failure
+# is jq's own.
+REFUSED=64
+# after_check <jq status> <reporter> <message>: for a jq program that checks one value and prints nothing
+# when it refuses it.
+after_check() {
+  case $1 in
+    0) ;;
+    "$REFUSED") "$2" "$3" ;;
+    *) fail "jq failed (exit $1)" ;;
+  esac
+}
+
 index_help() {
   cat << 'EOF'
 Usage: ask-ledger <command> [<args>] [options]
@@ -119,8 +132,8 @@ run_jq() {
   status=$?
   case $status in
     0) ;;
-    2) exit 2 ;; # the program reported a usage error
-    141) ;;      # the reader closed the pipe before jq had written everything
+    "$REFUSED") exit 2 ;; # the program has reported the usage error
+    141) ;;               # the reader closed the pipe before jq had written everything
     *) fail "jq failed (exit $status) on the store in $DIR" ;;
   esac
 }
@@ -144,13 +157,14 @@ abs_path() {
 
 check_regex() {
   local flag=$1 value=$2
-  jq -n --arg re "$value" '"" | test($re)' > /dev/null 2>&1 || usage_error "$flag $value is not a regular expression"
+  jq -n -L "$LIB" --arg re "$value" 'import "ledger" as l; try ("" | test($re)) catch l::refuse("")' > /dev/null
+  after_check $? usage_error "$flag $value is not a regular expression"
 }
 
 read_clock() {
   if [ -n "${ASK_LEDGER_NOW-}" ]; then
-    NOW=$(jq -n --arg t "$ASK_LEDGER_NOW" '$t | fromdateiso8601' 2> /dev/null) ||
-      usage_error "ASK_LEDGER_NOW=$ASK_LEDGER_NOW is not a timestamp like 2026-10-30T10:00:00Z"
+    NOW=$(jq -n -L "$LIB" --arg t "$ASK_LEDGER_NOW" 'import "ledger" as l; try ($t | fromdateiso8601) catch l::refuse("")')
+    after_check $? environment_error "ASK_LEDGER_NOW=$ASK_LEDGER_NOW is not a timestamp like 2026-10-30T10:00:00Z"
   else
     NOW=$(date +%s)
   fi
@@ -158,8 +172,8 @@ read_clock() {
 
 time_bound() {
   local flag=$1 value=$2
-  jq -n -c -L "$LIB" --arg v "$value" --argjson now "$NOW" 'import "ledger" as l; l::bound($v; $now)' 2> /dev/null ||
-    usage_error "$flag $value is not a timestamp (2026-10-30T10:00:00Z, 2026-10-30) or an age (30m, 2h, 7d)"
+  jq -n -c -L "$LIB" --arg v "$value" --argjson now "$NOW" 'import "ledger" as l; l::bound($v; $now)'
+  after_check $? usage_error "$flag $value is not a timestamp (2026-10-30T10:00:00Z, 2026-10-30) or an age (30m, 2h, 7d)"
 }
 
 CWD='' SINCE=null UNTIL=null FILTERS='' TAKEN=0
