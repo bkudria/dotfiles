@@ -233,6 +233,11 @@ the options, so an id that begins with a dash goes after it.
                    unknown          the user cannot recall
                  When two fit, the first of bad_question, missing_context, missing_option,
                  wrong_pick wins.
+                 On a repeating menu (show calls it a gate), a pick that only paces the work, such
+                 as Pause where Continue was recommended, is not_divergence: it says nothing about
+                 the recommendation. A pick that turns the recommended work down, such as Skip
+                 where Implement was recommended, is wrong_pick, with a reason that says the user
+                 wanted less.
   --reason TEXT  the user's reason in a sentence or two; for wrong_pick, whether the user wanted
                  less, more, or something different
 The append holds a lock on the store's lock file (lockf) and waits for another holder.
