@@ -6,6 +6,8 @@ Prefer asking over guessing: design decisions, ambiguous requirements, implement
 
 Some details aren't guesses: one settled by the request, the codebase's conventions, or a check you can run, and a small internal one that is free to change, such as a local variable name. Decide those yourself, and mention any the user might care about. This never waives a question that these instructions or a skill require.
 
+When AskUserQuestion isn't available, as in subagents and headless runs, don't wait or prompt another way. Take the most reversible option and report the question, your choice and the alternatives in your final output, in the form the caller expects; this applies to required questions too. If no option is reversible, leave that part undone and return the question. Commits and pushes count as irreversible here: make one only if the prompt that started the run, or the user earlier in the conversation, authorized it.
+
 "Interview me" (and close variants) is a strong signal to ask far more questions than usual. It raises the number of questions, never the tolerance for unpresented ones.
 
 ### Present before you ask
