@@ -51,6 +51,19 @@ $ ask-ledger show 'toolu_gate1#0' 'toolu_gate2#0' 'toolu_gate3#0' 'toolu_dismiss
 ["toolu_other#0",false]
 ```
 
+A question asked in a cwd the ignore file matches counts toward the five like any other a person answered. With a
+fifth Proceed, Stop question, asked in scratch, that menu is a gate: for the fifth question, for the four, and for
+the two that do not count themselves, whose labels are on five questions that do.
+
+```scrut
+$ cp -R "$FIXTURES/store" "$AL_TEST_TMP/fifth" && grep '"toolu_dismiss_same"' "$FIXTURES/store/questions.jsonl" | jq -c '.cwd = "/Users/dev/scratch" | .tool_use_id = "toolu_stop_scratch"' >> "$AL_TEST_TMP/fifth/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/fifth" ask-ledger show 'toolu_stop_scratch#0' 'toolu_dismiss_same#0' 'toolu_sdk_stop#0' 'toolu_ledger_batch#0' | jq -c '[.id, .human, .review_dialog, .ignored, .gate]'
+["toolu_stop_scratch#0",true,false,true,true]
+["toolu_dismiss_same#0",true,false,false,true]
+["toolu_sdk_stop#0",false,false,false,true]
+["toolu_ledger_batch#0",true,true,false,true]
+```
+
 A question without option labels is never a gate, however many such questions the store holds: here five.
 
 ```scrut

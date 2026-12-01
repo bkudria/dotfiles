@@ -30,17 +30,19 @@ toolu_three#2
 
 ## The question
 
-The question's text follows its header. A run of whitespace reads as one space, and so does a single tab or line
-break. Text of exactly 100 characters is printed whole; with one character more, the first 99 and a closing `…`
-are.
+The question's text follows its header. A run of whitespace reads as one space, and so does a single tab, line
+feed or carriage return. Text of exactly 100 characters is printed whole; with one character more, the first 99
+and a closing `…` are.
 
 ```scrut
-$ mkdir "$AL_TEST_TMP/asked" && sed -n 8p "$FIXTURES/store/questions.jsonl" | jq -c '.question = ("One\ttab?", "Which  one:\n\tthis or that?", "1234567890" * 10, "1234567890" * 10 + "1") | .tool_use_id = "toolu_chars\(.question | length)"' > "$AL_TEST_TMP/asked/questions.jsonl"
+$ mkdir "$AL_TEST_TMP/asked" && sed -n 8p "$FIXTURES/store/questions.jsonl" | jq -c '.question = ("A\rreturn?", "One\ttab?", "One\nbreak?", "Which  one:\n\tthis or that?", "1234567890" * 10, "1234567890" * 10 + "1") | .tool_use_id = "toolu_chars\(.question | length)"' > "$AL_TEST_TMP/asked/questions.jsonl"
 > ASK_LEDGER_DIR="$AL_TEST_TMP/asked" ask-ledger list | cut -f 1,5
+toolu_chars9#0\tA return? (escaped)
 toolu_chars8#0\tOne tab? (escaped)
 toolu_chars26#0\tWhich one: this or that? (escaped)
 toolu_chars101#0\t123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789… (escaped)
 toolu_chars100#0\t1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890 (escaped)
+toolu_chars10#0\tOne break? (escaped)
 ```
 
 Only the first 600 characters of a question are read. When they shrink to fewer than 100, the `…` still says that

@@ -198,6 +198,14 @@ $ own_store comments && printf '%s\n' '#|scratch' '  #|scratch' > "$ASK_LEDGER_D
 1
 ```
 
+A `#` further along makes no comment: `scratch#?` is a pattern, and it matches the two questions asked in scratch.
+
+```scrut
+$ own_store hash && printf '%s\n' 'scratch#?' > "$ASK_LEDGER_DIR/ignore"
+> ask-ledger report | grep '^ignored'
+ignored\t2 (escaped)
+```
+
 Whitespace at the end of a line is not part of its pattern, and neither is the carriage return of a file with
 CRLF line ends: the fixture's pattern still matches the two questions asked in scratch.
 
@@ -205,6 +213,16 @@ CRLF line ends: the fixture's pattern still matches the two questions asked in s
 $ own_store crlf && printf '# Scratch projects\r\n\r\n^/Users/dev/scratch(/|$) \t\r\n' > "$ASK_LEDGER_DIR/ignore"
 > ask-ledger report 2>&1 | grep -e '^ignored' -e skipped
 ignored\t2 (escaped)
+```
+
+Whitespace at the start of a line is part of its pattern: ` notes` matches the cwd `/w/field notes` and not
+`/w/notes`.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/blanks" && sed -n '8p;9p' "$FIXTURES/store/questions.jsonl" | jq -c '.cwd = if .tool_use_id == "toolu_accepted" then "/w/field notes" else "/w/notes" end' > "$AL_TEST_TMP/blanks/questions.jsonl" && printf '%s\n' ' notes' > "$AL_TEST_TMP/blanks/ignore"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/blanks" ask-ledger show 'toolu_accepted#0' 'toolu_other#0' | jq -c '[.cwd, .ignored]'
+["/w/field notes",true]
+["/w/notes",false]
 ```
 
 A line that is not a regular expression is skipped and reported, without the whitespace at its end; the other
