@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# ask-ledger: read the ledger of questions Claude asked through AskUserQuestion.
+# Usage: ask-ledger <command> [<args>] [options]; `ask-ledger --help` lists the commands.
+set -u
+
+SELF=$(cd "$(dirname "$(readlink -f "$0")")" && pwd -P)
+LIB=$SELF/lib
+CMD=''
+DIR=$ASK_LEDGER_DIR
+
+notice() { printf 'ask-ledger: %s\n' "$1" >&2; }
+usage_error() {
+  notice "$1; see ask-ledger ${CMD:+$CMD }--help"
+  exit 2
+}
+
+index_help() {
+  cat << 'EOF'
+Usage: ask-ledger <command> [<args>] [options]
+
+Reads the ask ledger: one record for every question Claude asked through AskUserQuestion, with
+what was recommended and what the user chose. The store is the directory $ASK_LEDGER_DIR; its
+questions.jsonl holds one record per line.
+Output is one record per line, tab-separated.
+
+Commands:
+  list    one line per question, newest first
+
+`ask-ledger <command> --help` describes each command's fields.
+EOF
+}
+
+# run_jq <command>: runs lib/<command>.jq over the stored questions.
+run_jq() {
+  jq -n -R -r -L "$LIB" -f "$LIB/$1.jq" < "$DIR/questions.jsonl"
+}
+
+cmd_list() {
+  [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
+    cat << 'EOF'
+Usage: ask-ledger list
+
+One line per question, newest first: id, asked, cwd, header, outcome.
+  id       <tool_use_id>#<index of the question in its call, from 0>
+  asked    when the question was asked, UTC
+  cwd      the working directory of the call
+  outcome  accepted      the picks are exactly the recommended options
+           other_option  no pick is a recommended option
+           partial       some picks are recommended options, but not exactly those
+           typed         the user typed an answer and picked no listed option
+           mixed         the user picked listed options and typed text as well
+           picked        listed picks on a question that recommended nothing
+           no_answer     the dialog was answered, this question was not
+           dismissed, clarify, timeout, not_shown   the dialog ended without an answer:
+                         Esc or Cancel, "Chat about this", no answer in time, never shown
+           unanswered    no result was recorded
+EOF
+    exit 0
+  }
+  run_jq list
+}
+
+case ${1-} in
+  '' | -h | --help)
+    index_help
+    exit 0
+    ;;
+  list)
+    CMD=$1
+    shift
+    ;;
+  *) usage_error "unknown command \"$1\"" ;;
+esac
+"cmd_$CMD" "$@"
