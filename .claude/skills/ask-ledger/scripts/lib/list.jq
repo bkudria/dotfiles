@@ -3,9 +3,9 @@ import "ledger" as l;
 def labels: join(" | ");
 
 # Only the first 600 characters are scanned for whitespace runs: jq's gsub takes time quadratic in the
-# number of matches.
+# number of matches. It is also slow to start, so text whose every run is one space already goes around it.
 def start($most):
-  (.[:600] | gsub("\\s+"; " ")) as $text
+  (.[:600] | if test("[^\\S ]|  ") then gsub("\\s+"; " ") else . end) as $text
   | if ($text | length) > $most or length > 600 then $text[:$most - 1] + "…" else $text end;
 
 def answer: .chosen + [.typed | select(. != null and . != "") | start(60) | "\"\(.)\""] | labels;
