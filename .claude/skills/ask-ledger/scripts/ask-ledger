@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ask-ledger: read the ledger of questions Claude asked through AskUserQuestion.
+# ask-ledger: report on the ledger of questions Claude asked through AskUserQuestion, and record their reviews.
 # Usage: ask-ledger <command> [<args>] [options]; `ask-ledger --help` lists the commands.
 set -u
 
@@ -44,9 +44,10 @@ index_help() {
   cat << 'EOF'
 Usage: ask-ledger <command> [<args>] [options]
 
-Reads the ask ledger: one record for every question Claude asked through AskUserQuestion, with
-what was recommended and what the user chose. A review adds the user's reason for an answer
-that left the recommendation.
+The ask ledger holds one record for every question Claude asked through AskUserQuestion, with
+what was recommended and what the user chose. A review adds the user's reason where an answer
+calls for one: a pick that left the recommendation, an answer the user typed (also when nothing
+was recommended), "Chat about this", or a dismissal that the user followed with something new.
 
 Commands:
   report [filters]             the scoreboard: how often the recommendation was accepted, the
@@ -79,8 +80,9 @@ left out of report and of the review queue; list without --waiting still shows i
 Output is one record per line, tab-separated, "-" for an empty field. Inside a field a tab, a
 newline, a carriage return and a backslash are written \t, \n, \r and \\, and any other control
 character or DEL as \u00XX. show prints JSON.
-A time T is a timestamp (2026-10-30T10:00:00Z, 2026-10-30T10:00Z, 2026-10-30) or an age (90s,
-30m, 2h, 7d, 1w). $ASK_LEDGER_NOW, a timestamp to the second, stands in for the current time.
+Every time is UTC. A time T is a timestamp (2026-10-30T10:00:00Z, 2026-10-30T10:00Z, 2026-10-30)
+or an age (90s, 30m, 2h, 7d, 1w). $ASK_LEDGER_NOW, a timestamp to the second, stands in for the
+current time.
 
 `ask-ledger <command> --help` describes each command's fields and options. Exit status: 0
 answered (an empty answer says so on stderr), 1 the store or a tool (jq, lockf) is unusable,
@@ -208,7 +210,7 @@ The scoreboard, one fact per line: a key, then its values. Lines, in output orde
   acceptance k/n pct         of the questions that recommended an option and got an answer (n),
                              those answered with exactly the recommendation (k); pct is "-" when
                              n is 0
-  month YYYY-MM k/n pct      the same by the month the question was asked, newest first
+  month YYYY-MM k/n pct      the same by the UTC month the question was asked in, newest first
   project CWD k/n pct        the same by the cwd of the call, largest n first, for each cwd with
                              10 or more such questions
   projects_other k/n pct count
@@ -225,18 +227,19 @@ The scoreboard, one fact per line: a key, then its values. Lines, in output orde
   ignored count              questions left out of every other line because their cwd matches the
                              ignore file
   waiting count              questions waiting for review that were asked in the last 30 days, or
-                             from T on with --since T: as many as list --waiting prints with the
-                             same filters and --limit 0
+                             from T on with --since T. list --waiting --limit 0 prints the whole
+                             queue: with the same filters, one line for each of these questions
   waiting_older count        questions that would wait but were asked before those 30 days; 0 with
                              --since, which leaves earlier questions out of every line
-  reviewed CAUSE count       reviewed questions by the cause of their latest review
+  reviewed CAUSE count       reviewed questions by the cause of their latest review (annotate
+                             --help names the causes)
 A month, a project, an outcome or a cause without questions has no line; the other lines always
 print.
 Filters choose the questions every line counts:
   --cwd PATH   questions asked in PATH or beneath it. A relative PATH starts at the current
                directory; . and .. are resolved in the text alone, so PATH need not exist and
                symbolic links are not followed
-  --since T, --until T   questions asked from T on, or up to T. T is a timestamp
+  --since T, --until T   questions asked from T on, or up to T. T is a UTC timestamp
                (2026-10-30T10:00:00Z, 2026-10-30T10:00Z, 2026-10-30; a day or a minute covers all
                of itself) or an age (90s, 30m, 2h, 7d, 1w)
 EOF
@@ -287,7 +290,8 @@ One line per question, newest first. Its fields, in order:
   cause        the cause its latest review recorded (annotate --help names the causes)
 --waiting lists the review queue: questions asked in the last 30 days (--since T sets another
 start) that have no review, whose cwd the ignore file does not match, and whose outcome is
-  other_option, partial, typed, mixed or clarify, or
+  other_option, partial or clarify, or
+  typed or mixed, also when the question recommended nothing, or
   dismissed, when the user's next message followed at once (at most one assistant message
   between), is not blank and is not the request that led to the question, repeated. The two
   are compared trimmed, with every run of whitespace as one space.
@@ -295,9 +299,10 @@ Filters:
   --cwd PATH   questions asked in PATH or beneath it. A relative PATH starts at the current
                directory; . and .. are resolved in the text alone, so PATH need not exist and
                symbolic links are not followed
-  --grep RE    questions whose header, question or an option label matches the regular
-               expression; a pattern without an uppercase letter matches any case
-  --since T, --until T   questions asked from T on, or up to T. T is a timestamp
+  --grep RE    questions whose header, question or an option label (without its recommendation
+               marker) matches the regular expression; a pattern without an uppercase letter
+               matches any case
+  --since T, --until T   questions asked from T on, or up to T. T is a UTC timestamp
                (2026-10-30T10:00:00Z, 2026-10-30T10:00Z, 2026-10-30; a day or a minute covers all
                of itself) or an age (90s, 30m, 2h, 7d, 1w)
   --limit N    at most N questions (default 20; 0 removes the limit); a stderr line counts the
@@ -356,9 +361,9 @@ Keys that show works out:
   ignored        true when the cwd matches the ignore file
   marked         true when an option is recommended
   gate           true when its option labels, as a set whatever their case and order, are on five or
-                 more of the questions a person answered outside the review's own dialogs: a repeating
-                 menu such as Continue / Skip / Pause. Never true without option labels
-  annotation     its latest review as {id, reviewed_at, cause, reason}, or null
+                 more of the questions a person answered outside the review's own dialogs: a
+                 repeating menu such as Continue / Skip / Pause. Never true without option labels
+  annotation     its latest review as {id, reviewed_at, cause, reason}, reviewed_at in UTC, or null
   siblings       the other questions of its call, in call order, each as
                  {id, header, question, recommended, chosen, typed, outcome}
 
@@ -385,8 +390,8 @@ Keys of the stored record (null where one does not apply):
   request                              the typed user message that opened the turn
   prose, prose_message_chars           the assistant's text of the turn before the question; how many
                                        of its characters sit in the question's own message
-  followup, followup_at, followup_gap  the first typed user message after the result, its time, and
-                                       how many assistant messages lie between
+  followup, followup_at, followup_gap  the first typed user message after the result, its UTC time,
+                                       and how many assistant messages lie between
 EOF
 }
 
@@ -427,17 +432,27 @@ annotate_help() {
 Usage: ask-ledger annotate <id>... --cause C --reason TEXT
 
 Records the review of questions: appends one line per id to annotations.jsonl,
-{id, reviewed_at, cause, reason}, and prints each id with its cause. A reviewed question leaves
-the review queue; annotating it again replaces what was recorded. An id that is not in the store
-is a usage error, and then nothing is recorded for any id. -- ends the options, so an id that
-begins with a dash goes after it.
-  --cause C      why the answer left the recommendation, one of:
+{id, reviewed_at, cause, reason} with reviewed_at the current UTC time, and prints each id with
+its cause. show <id> reads a recorded review back, as the question's annotation. A later annotate
+for the same id replaces it. A reviewed question leaves the review queue and does not return to
+it, whatever the cause. One call gives all its ids the same cause and reason: name every question
+of a dialog that was dismissed or answered with "Chat about this" to review them together.
+An id that is not in the store is a usage error, and then nothing is recorded for any id. -- ends
+the options, so an id that begins with a dash goes after it.
+  --cause C      what the review found, one of:
                    wrong_pick       the recommended option was the wrong one
-                   missing_option   what the user wanted was not among the options
-                   missing_context  the question was asked without something Claude should have known
-                   bad_question     the question should not have been asked, or not this way
+                   missing_option   what the user wanted was not among the options; also for an
+                                    answer typed because no option fitted, recommended or not
+                   missing_context  the question was asked without something Claude should have
+                                    known; also when the user typed that, or chose "Chat about
+                                    this" to say it
+                   bad_question     the question should not have been asked, or not this way; also
+                                    when the user dismissed it, or chose "Chat about this", because
+                                    of how it was put
                    other            a reason none of these covers
-                   not_divergence   the answer did not leave the recommendation after all
+                   not_divergence   nothing to learn: the answer agrees with the recommendation in
+                                    effect, or the dialog was closed for a reason that has nothing
+                                    to do with the question
                    unknown          the user cannot recall
                  When two fit, the first of bad_question, missing_context, missing_option,
                  wrong_pick wins.

@@ -91,6 +91,32 @@ $ ask-ledger annotate --help > causes-help.txt
 wrong_pick missing_option missing_context bad_question other not_divergence unknown
 ```
 
+Every time is UTC, and each help that speaks of a time, a day or a month says so.
+
+```scrut
+$ for c in "" report list show annotate; do ask-ledger $c --help | grep -q UTC && echo "${c:-index} says UTC"; done
+index says UTC
+report says UTC
+list says UTC
+show says UTC
+annotate says UTC
+```
+
+`report --help` says how to see the questions behind its `waiting` count.
+
+```scrut
+$ ask-ledger report --help | grep -c 'list --waiting --limit 0 prints the whole'
+1
+```
+
+`annotate --help` says what a recorded review does afterwards: `show` reads it back, a later one for the same id
+replaces it, and its question does not return to the queue.
+
+```scrut
+$ ask-ledger annotate --help > annotate-help.txt; for said in 'show <id> reads' 'replaces it' 'does not return'; do grep -c "$said" annotate-help.txt; done | paste -s -d ' ' -
+1 1 1
+```
+
 How a field is escaped, which a caller needs to split a line and to read a field back.
 
 ```scrut
