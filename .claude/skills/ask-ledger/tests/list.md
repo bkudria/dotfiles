@@ -154,6 +154,19 @@ Mo\rde\u001b[31m\u0000\u007f
 Ring\u0007 once
 ```
 
+Each is written so where it is the only such character of its field, too: here a DEL in the cwd, a NUL in the
+header, a unit separator in the recommended label and a carriage return in the answer.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/lone" && sed -n 8p "$FIXTURES/store/questions.jsonl" | jq -c '.cwd = "/w/del\u007f" | .header = "Nul\u0000" | .options[0].label = "Unit\u001fseparator" | .chosen = ["Carriage\rreturn"]' > "$AL_TEST_TMP/lone/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/lone" ask-ledger list | awk -F '\t' '{ print NF; print $3; print $4; print $7; print $8 }'
+9
+/w/del\u007f
+Nul\u0000
+Unit\u001fseparator
+Carriage\rreturn
+```
+
 Typed text stands in double quotes after any picks, cut to 60 characters with a closing `…`. An empty `typed`
 adds nothing (`toolu_accepted`).
 

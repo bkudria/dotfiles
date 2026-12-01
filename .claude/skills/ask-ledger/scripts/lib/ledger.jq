@@ -16,11 +16,14 @@ def control_characters_escaped:
   | map(if . == 13 then "\\r" elif . < 32 or . == 127 then "\\u00" + two_hex_digits else [.] | implode end)
   | join("");
 
+def escaped:
+  split("\\") | join("\\\\") | split("\t") | join("\\t") | split("\n") | join("\\n")
+  | if test("[\\x00-\\x1f\\x7f]") then control_characters_escaped else . end;
+
+# Few fields hold a character to escape, and one test for any of them costs less than the splits.
 def field:
   if . == null or . == "" then "-"
-  else
-    tostring | split("\\") | join("\\\\") | split("\t") | join("\\t") | split("\n") | join("\\n")
-    | if test("[\\x00-\\x1f\\x7f]") then control_characters_escaped else . end
+  else tostring | if test("[\\\\\\x00-\\x1f\\x7f]") then escaped else . end
   end;
 
 def tsv: map(field) | join("\t");
