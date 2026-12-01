@@ -20,16 +20,18 @@ Usage: ask-ledger <command> [<args>] [options]
 The index lists every command, and each command answers `-h` and `--help` with its usage without reading a store or the clock.
 
 ```scrut
-$ for c in list show; do grep -q "^  $c " help.txt || echo "missing $c"; done; echo indexed
+$ for c in list show annotate; do grep -q "^  $c " help.txt || echo "missing $c"; done; echo indexed
 indexed
 ```
 
 ```scrut
-$ for c in list show; do for flag in -h --help; do ASK_LEDGER_DIR=/nonexistent ASK_LEDGER_NOW=noon ask-ledger $c $flag | head -n 1 | cut -d ' ' -f 1-3; done; done
+$ for c in list show annotate; do for flag in -h --help; do ASK_LEDGER_DIR=/nonexistent ASK_LEDGER_NOW=noon ask-ledger $c $flag | head -n 1 | cut -d ' ' -f 1-3; done; done
 Usage: ask-ledger list
 Usage: ask-ledger list
 Usage: ask-ledger show
 Usage: ask-ledger show
+Usage: ask-ledger annotate
+Usage: ask-ledger annotate
 ```
 
 An unknown command is a usage error: exit 2, nothing on stdout, and a notice that names the help.
@@ -81,4 +83,13 @@ $ mkdir "$AL_TEST_TMP/nojq" && for tool in bash dirname readlink cat date; do ln
 ask-ledger: jq is required but is not on PATH
 exit 1
 Usage: ask-ledger list
+```
+
+`annotate` also needs `lockf`.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/nolockf" && for tool in bash dirname readlink cat date jq; do ln -s "$(command -v $tool)" "$AL_TEST_TMP/nolockf/"; done
+> PATH="$AL_TEST_TMP/nolockf" "$AL_TEST_TMP/bin/ask-ledger" annotate 'toolu_other#0' --cause other --reason 'x' 2>&1; echo "exit $?"
+ask-ledger: lockf is required but is not on PATH
+exit 1
 ```

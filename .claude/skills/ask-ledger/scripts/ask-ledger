@@ -9,6 +9,7 @@ CMD=''
 DIR=${ASK_LEDGER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/ask-ledger}
 NOW=''
 WINDOW=30d
+CAUSES='wrong_pick missing_option missing_context bad_question other not_divergence unknown'
 
 notice() { printf 'ask-ledger: %s\n' "$1" >&2; }
 usage_error() {
@@ -39,6 +40,8 @@ backslash inside a field is written \t, \n or \\.
 Commands:
   list [--waiting] [filters]   one line per question, newest first; --waiting is the review queue
   show <id>...                 questions in full, as JSON
+  annotate <id>... --cause C --reason TEXT
+                               record a review of questions
 
 Only questions a person answered count: origin cli, in a session that did not start under /tmp,
 /private/tmp, /var/folders or /private/var/folders. The review's own dialogs (header exactly
@@ -49,7 +52,7 @@ A time T is a timestamp (2026-10-30T10:00:00Z, 2026-10-30T10:00Z, 2026-10-30) or
 2h, 7d, 1w). $ASK_LEDGER_NOW, a timestamp to the second, stands in for the current time.
 
 `ask-ledger <command> --help` describes each command's fields and options. Exit status: 0 answered
-(an empty answer says so on stderr), 1 the store or jq is unusable, 2 usage error.
+(an empty answer says so on stderr), 1 the store or a tool (jq, lockf) is unusable, 2 usage error.
 EOF
 }
 
@@ -249,12 +252,72 @@ EOF
   run_jq show "${ids[@]}"
 }
 
+# sh script: appends stdin to the file $1. A last line without a newline gets one first, so the appended
+# text starts on a line of its own.
+# shellcheck disable=SC2016 # the script's $1 is its own argument
+APPEND='[ ! -s "$1" ] || [ -z "$(tail -c 1 "$1")" ] || echo >> "$1"; cat >> "$1"'
+
+cmd_annotate() {
+  [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
+    cat << 'EOF'
+Usage: ask-ledger annotate <id>... --cause C --reason TEXT
+
+Records the review of questions: appends one line per id to annotations.jsonl,
+{id, reviewed_at, cause, reason}, and prints each id with its cause. A reviewed question leaves
+the review queue; annotating it again replaces what was recorded. An id that is not in the store
+is a usage error, and then nothing is recorded for any id.
+  --cause C      why the answer left the recommendation, one of:
+                   wrong_pick       the recommended option was the wrong one
+                   missing_option   what the user wanted was not among the options
+                   missing_context  the question was asked without something Claude should have known
+                   bad_question     the question should not have been asked, or not this way
+                   other            a reason none of these covers
+                   not_divergence   the answer did not leave the recommendation after all
+                   unknown          the user cannot recall
+                 When two fit, the first of bad_question, missing_context, missing_option,
+                 wrong_pick wins.
+  --reason TEXT  the user's reason in a sentence or two; for wrong_pick, whether the user wanted
+                 less, more, or something different
+The append holds a lock on the store's lock file (lockf) and waits for another holder.
+EOF
+    exit 0
+  }
+  local ids=() cause='' reason='' lines id
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --cause | --reason)
+        [ $# -ge 2 ] || usage_error "$1 needs a value"
+        if [ "$1" = --cause ]; then cause=$2; else reason=$2; fi
+        shift
+        ;;
+      -*) usage_error "unknown option $1" ;;
+      *) ids+=("$1") ;;
+    esac
+    shift
+  done
+  [ ${#ids[@]} -gt 0 ] || usage_error "annotate needs at least one id"
+  [ -n "$cause" ] || usage_error "annotate needs --cause"
+  [ -n "$reason" ] || usage_error "annotate needs --reason"
+  case " $CAUSES " in
+    *" $cause "*) ;;
+    *) usage_error "--cause $cause is not one of ${CAUSES// /, }" ;;
+  esac
+  need jq
+  need lockf
+  read_clock
+  JQ_ARGS=(--arg cause "$cause" --arg reason "$reason" --argjson now "$NOW")
+  lines=$(run_jq annotate "${ids[@]}") || exit
+  printf '%s\n' "$lines" | lockf -k "$DIR/lock" sh -c "$APPEND" ask-ledger "$DIR/annotations.jsonl" ||
+    fail "cannot append to $DIR/annotations.jsonl"
+  for id in "${ids[@]}"; do printf '%s\t%s\n' "$id" "$cause"; done
+}
+
 case ${1-} in
   '' | -h | --help)
     index_help
     exit 0
     ;;
-  list | show)
+  list | show | annotate)
     CMD=$1
     shift
     ;;
