@@ -200,12 +200,13 @@ exit 2
 1
 ```
 
-Without it the clock is the system's, which every fixture question lies more than a second behind.
+Without it the clock is the system's. Here one question is asked as the case runs and another two hours earlier:
+only the first lies between an hour ago and now.
 
 ```scrut
-$ env -u ASK_LEDGER_NOW ask-ledger list --since 1s 2>&1; env -u ASK_LEDGER_NOW ask-ledger list --until 1s --limit 0 | wc -l | tr -d ' '
-ask-ledger: no questions with --since 1s
-36
+$ mkdir "$AL_TEST_TMP/today" && sed -n '8p;9p' "$FIXTURES/store/questions.jsonl" | jq -c '.asked_at = (now - (if .tool_use_id == "toolu_other" then 7200 else 0 end) | floor | todate)' > "$AL_TEST_TMP/today/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/today" env -u ASK_LEDGER_NOW ask-ledger list --since 1h --until 0s | cut -f 1
+toolu_accepted#0
 ```
 
 ## Tools

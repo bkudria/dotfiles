@@ -123,11 +123,12 @@ A line of `questions.jsonl` that is not valid JSON is skipped, and one stderr li
 numbers. A blank line is skipped silently. In `fixtures/torn`, line 2 is cut off and line 3 is blank.
 
 ```scrut
-$ ASK_LEDGER_DIR="$FIXTURES/torn" ask-ledger list 2> err.txt | cut -f 1; echo "exit ${PIPESTATUS[0]}"; sed "s|$FIXTURES|<fixtures>|" err.txt
+$ cp -R "$FIXTURES/torn" "$AL_TEST_TMP/torn"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/torn" ask-ledger list 2> err.txt | cut -f 1; echo "exit ${PIPESTATUS[0]}"; rel < err.txt
 toolu_whole_a#0
 toolu_whole_b#0
 exit 0
-ask-ledger: skipped 1 line that is not a record in <fixtures>/torn/questions.jsonl: line 2
+ask-ledger: skipped 1 line that is not a record in <tmp>/torn/questions.jsonl: line 2
 ```
 
 A line that is JSON but no version-1 record is skipped and reported the same way: one that is no object (lines 2
@@ -253,12 +254,12 @@ acceptance\t0/0\t- (escaped)
 same exit 1 without `questions.jsonl`.
 
 ```scrut
-$ cp -R "$FIXTURES/torn" "$AL_TEST_TMP/torn"
-> for c in report "show toolu_whole_a#0" "annotate toolu_whole_a#0 --cause other --reason x"; do ASK_LEDGER_DIR="$AL_TEST_TMP/torn" ask-ledger $c 2>&1 > /dev/null | rel; done
+$ cp -R "$FIXTURES/torn" "$AL_TEST_TMP/torn-too"
+> for c in report "show toolu_whole_a#0" "annotate toolu_whole_a#0 --cause other --reason x"; do ASK_LEDGER_DIR="$AL_TEST_TMP/torn-too" ask-ledger $c 2>&1 > /dev/null | rel; done
 > for c in report "show toolu_whole_a#0" "annotate toolu_whole_a#0 --cause other --reason x"; do ASK_LEDGER_DIR="$AL_TEST_TMP/missing" ask-ledger $c 2>&1 | rel; echo "exit ${PIPESTATUS[0]}"; done
-ask-ledger: skipped 1 line that is not a record in <tmp>/torn/questions.jsonl: line 2
-ask-ledger: skipped 1 line that is not a record in <tmp>/torn/questions.jsonl: line 2
-ask-ledger: skipped 1 line that is not a record in <tmp>/torn/questions.jsonl: line 2
+ask-ledger: skipped 1 line that is not a record in <tmp>/torn-too/questions.jsonl: line 2
+ask-ledger: skipped 1 line that is not a record in <tmp>/torn-too/questions.jsonl: line 2
+ask-ledger: skipped 1 line that is not a record in <tmp>/torn-too/questions.jsonl: line 2
 ask-ledger: cannot read <tmp>/missing/questions.jsonl; set ASK_LEDGER_DIR to the directory that holds the ledger
 exit 1
 ask-ledger: cannot read <tmp>/missing/questions.jsonl; set ASK_LEDGER_DIR to the directory that holds the ledger

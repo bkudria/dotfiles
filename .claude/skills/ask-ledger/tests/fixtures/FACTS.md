@@ -28,8 +28,8 @@ Every record has origin `cli` and a `session_cwd` equal to its `cwd` unless the 
 | toolu_moved | 11-16 12:00:00 | beta | Hook | Pre-commit | Pre-commit | accepted | session_cwd alpha; asked exactly 2 weeks before the clock |
 | toolu_dismiss_gap1 | 11-16 10:00 | beta | Logging | Structured logs | | dismissed | follow-up at gap 1; waiting |
 | toolu_dismiss_gap2 | 11-15 10:00 | beta | Cleanup | Proceed | | dismissed | follow-up at gap 2 |
-| toolu_dismiss_late | 11-14 10:00 | alpha | Upgrade | Proceed | | dismissed | follow-up at gap 3 |
 | toolu_dismiss_unsaid | 11-14 11:00 | alpha | Backup | Nightly | | dismissed | gap 0 without a follow-up |
+| toolu_dismiss_late | 11-14 10:00 | alpha | Upgrade | Proceed | | dismissed | follow-up at gap 3 |
 | toolu_timeout | 11-13 10:00 | alpha | Port | 8080 | | timeout | session_cwd `/tmpfs/alpha`, which is not under `/tmp` |
 | toolu_reordered | 11-12 11:00 | alpha | Docs | README, Changelog | Changelog, README | accepted | multi-select; picked in the other order |
 | toolu_not_shown | 11-12 10:00 | beta | Theme | none | | not_shown | |
