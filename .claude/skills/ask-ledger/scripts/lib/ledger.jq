@@ -132,8 +132,8 @@ def known($by_id; $command):
 
 def selected($cwd; $since; $until): counted and ($cwd == "" or (.r.cwd | under($cwd))) and within($since; $until);
 
-# Trimmed, with every run of spaces, tabs and line breaks as one space. Splitting and joining takes linear
-# time, where jq's gsub takes time quadratic in the number of matches.
+# Trimmed, with every run of spaces, tabs, line feeds, carriage returns, vertical tabs and form feeds as one
+# space. Splitting and joining takes linear time, where jq's gsub takes time quadratic in the number of matches.
 def squeezed:
   reduce ("\t", "\n", "\r", "\u000b", "\u000c") as $blank (.; split($blank) | join(" "))
   | split(" ") | map(select(. != "")) | join(" ");
