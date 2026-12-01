@@ -180,10 +180,11 @@ toolu_reviewed_typed#0\tmissing_option (escaped)
 
 Only questions a person answered in their own session: origin `cli`, in a session that did not start under `/tmp`,
 `/private/tmp`, `/var/folders` or `/private/var/folders`. The review's own dialogs (header exactly `Ledger`) are
-left out too. `toolu_sdk` (origin `sdk`), `toolu_vscode` (origin `claude-vscode`: any origin but `cli` is left
-out), the four sessions started under a temporary directory (`toolu_tmp_root`, `toolu_tmp_session`,
-`toolu_var_folders`, `toolu_private_var_folders`) and `toolu_ledger` are missing below; a session started in
-`/tmpfs/alpha`, a header that only begins with `Ledger` and a cwd in the ignore file do not hide a question.
+left out too. `toolu_sdk` and `toolu_sdk_stop` (origin `sdk`), `toolu_vscode` (origin `claude-vscode`: any origin
+but `cli` is left out), the four sessions started under a temporary directory (`toolu_tmp_root`,
+`toolu_tmp_session`, `toolu_var_folders`, `toolu_private_var_folders`) and the review dialogs `toolu_ledger` and
+`toolu_ledger_batch` are missing below; a session started in `/tmpfs/alpha`, a header that only begins with
+`Ledger` and a cwd in the ignore file do not hide a question.
 
 ```scrut
 $ ask-ledger list --limit 0 | cut -f 1,4 | grep -e sdk -e vscode -e tmp_ -e var_folders -e Ledger -e timeout -e ignored; ask-ledger list --limit 0 | wc -l | tr -d ' '

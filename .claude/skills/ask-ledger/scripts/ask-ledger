@@ -156,8 +156,10 @@ The scoreboard, one fact per line: a key, then its values. Lines, in output orde
   month YYYY-MM k/n pct      the same by the month the question was asked, newest first
   project CWD k/n pct        the same by the cwd of the call, largest n first
   gates k/n pct              the same for gates: questions whose option labels, as a set whatever
-                             their case and order, are on five or more stored questions (a
-                             repeating menu such as Continue / Skip / Pause)
+                             their case and order, are on five or more of the questions a person
+                             answered outside the review's own dialogs (a repeating menu such as
+                             Continue / Skip / Pause). A question without option labels is never
+                             a gate
   non_gates k/n pct          the same for all other questions
   outcome NAME count         questions by outcome (list --help names the outcomes)
   ignored count              questions left out of every other line because their cwd matches the
@@ -288,7 +290,8 @@ Keys that show works out:
   ignored        true when the cwd matches the ignore file
   marked         true when an option is recommended
   gate           true when its option labels, as a set whatever their case and order, are on five or
-                 more stored questions: a repeating menu such as Continue / Skip / Pause
+                 more of the questions a person answered outside the review's own dialogs: a repeating
+                 menu such as Continue / Skip / Pause. Never true without option labels
   annotation     its latest review as {id, reviewed_at, cause, reason}, or null
   siblings       the other questions of its call, in call order, each as
                  {id, header, question, recommended, chosen, typed, outcome}

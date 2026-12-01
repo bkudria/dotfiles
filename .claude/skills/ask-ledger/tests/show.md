@@ -35,16 +35,29 @@ $ ask-ledger show 'toolu_other#0' 'toolu_sdk#0' 'toolu_tmp_session#0' 'toolu_led
 ```
 
 `gate` is true when the question's option labels, as a set and whatever their case or order, appear on five or
-more stored questions: Continue, Skip, Pause is on five (`toolu_gate2` lists them in another order, `toolu_gate3`
-in lower case), Proceed, Stop on four.
+more questions that count: Continue, Skip, Pause is on five (`toolu_gate2` lists them in another order,
+`toolu_gate3` in lower case). Proceed, Stop is on six stored questions, but only four of them count:
+`toolu_sdk_stop` was not asked of a person and `toolu_ledger_batch` is a review dialog. Neither they nor the four
+are gates.
 
 ```scrut
-$ ask-ledger show 'toolu_gate1#0' 'toolu_gate2#0' 'toolu_gate3#0' 'toolu_dismiss_same#0' 'toolu_other#0' | jq -c '[.id, .gate]'
+$ ask-ledger show 'toolu_gate1#0' 'toolu_gate2#0' 'toolu_gate3#0' 'toolu_dismiss_same#0' 'toolu_sdk_stop#0' 'toolu_ledger_batch#0' 'toolu_other#0' | jq -c '[.id, .gate]'
 ["toolu_gate1#0",true]
 ["toolu_gate2#0",true]
 ["toolu_gate3#0",true]
 ["toolu_dismiss_same#0",false]
+["toolu_sdk_stop#0",false]
+["toolu_ledger_batch#0",false]
 ["toolu_other#0",false]
+```
+
+A question without option labels is never a gate, however many such questions the store holds: here five.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/bare" && sed -n 8p "$FIXTURES/store/questions.jsonl" | jq -c 'range(0; 5) as $i | .tool_use_id = "toolu_bare\($i)" | .options = []' > "$AL_TEST_TMP/bare/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/bare" ask-ledger show 'toolu_bare0#0' 'toolu_bare4#0' | jq -c '[.id, .gate]'
+["toolu_bare0#0",false]
+["toolu_bare4#0",false]
 ```
 
 ## The review

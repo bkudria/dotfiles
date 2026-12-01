@@ -91,7 +91,10 @@ def ignore_lines($text):
   | map({l: (.key + 1), re: .value} | select(.re | test("\\S") and (startswith("#") | not))
         | .valid = (.re as $re | try ("" | test($re) | true) catch false));
 
-def menu: [.options[]?.label | strings | ascii_downcase] | unique | tojson;
+def counted: .human and (.review_dialog | not);
+
+# null for a question without option labels, which shares its menu with no other.
+def menu: [.options[]?.label | strings | ascii_downcase] | unique | if . == [] then null else tojson end;
 
 def questions:
   $ARGS.named as $store
@@ -100,20 +103,20 @@ def questions:
   | ignore_lines($store.ignore) as $ignore
   | [$ignore[] | select(.valid) | .re] as $patterns
   | parse(inputs; true) as $parsed
-  | [$parsed.rows[] | {menu: menu, r: .}] as $rows
-  | (reduce $rows[].menu as $menu ({}; .[$menu] += 1)) as $menus
+  | [$parsed.rows[] | {menu: menu, human: human, review_dialog: review_dialog, r: .}] as $rows
+  | (reduce ($rows[] | select(counted) | .menu | strings) as $menu ({}; .[$menu] += 1)) as $menus
   | ($parsed.skipped | skipped_notice("\($store.dir)/questions.jsonl")),
     ($reviews.skipped | skipped_notice("\($store.dir)/annotations.jsonl")),
     ($ignore[] | select(.valid | not)
      | notice("skipped line \(.l) of \($store.dir)/ignore, which is not a regular expression: \(.re)")),
     [$rows[]
-     | .menu as $menu
+     | . as {$menu, $human, $review_dialog}
      | .r
      | "\(.tool_use_id)#\(.question_index)" as $id
      | .cwd as $cwd
      | {id: $id, asked: (.asked_at | if type == "string" then .[:19] + "Z" else null end),
-        outcome: outcome, marked: (recommended | length > 0), gate: ($menus[$menu] >= 5),
-        human: human, review_dialog: review_dialog,
+        outcome: outcome, marked: (recommended | length > 0), gate: ($menu != null and $menus[$menu] >= 5),
+        $human, $review_dialog,
         ignored: any($patterns[]; . as $re | $cwd | strings | test($re)), annotation: $notes[$id], r: .}];
 
 # The dispatcher reads exit status 2 as a usage error that has already been reported.
@@ -121,8 +124,6 @@ def known($by_id; $command):
   map(select($by_id[.] == null)) as $unknown
   | if $unknown == [] then .
     else "ask-ledger: not in the store: \($unknown | join(", ")); see ask-ledger \($command) --help\n" | halt_error(2) end;
-
-def counted: .human and (.review_dialog | not);
 
 def selected($cwd; $since; $until): counted and ($cwd == "" or (.r.cwd | under($cwd))) and within($since; $until);
 

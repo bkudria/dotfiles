@@ -36,10 +36,12 @@ Every record has origin `cli` and a `session_cwd` equal to its `cwd` unless the 
 | toolu_none | 11-11 10:00 | beta | Locale | en-US | | unanswered | result `none` |
 | toolu_vscode | 11-10 11:00 | alpha | Sidebar | Left | Right | other_option | origin `claude-vscode`: not human |
 | toolu_sdk | 11-10 10:00 | alpha | Format | Markdown | HTML | other_option | origin `sdk`: not human |
+| toolu_sdk_stop | 11-10 09:00 | alpha | Slow tests | Proceed | Stop | other_option | origin `sdk`: not human; the labels Proceed, Stop |
 | toolu_private_var_folders | 11-09 13:00 | /private/var/folders/zz/T/run | Commas | Always | Never | other_option | session under `/private/var/folders`: not human |
 | toolu_var_folders | 11-09 12:00 | /var/folders/zz/T/run | Quotes | Double | Single | other_option | session under `/var/folders`: not human |
 | toolu_tmp_root | 11-09 11:00 | /tmp/throwaway-2 | Indent | Two | Four | other_option | session under `/tmp`: not human |
 | toolu_tmp_session | 11-09 10:00 | alpha | Driver | Postgres | MySQL | other_option | session_cwd `/private/tmp/throwaway-1`: not human |
+| toolu_ledger_batch | 11-08 10:05 | alpha | Ledger | none | Proceed | picked | a review dialog; the labels Proceed, Stop |
 | toolu_ledger | 11-08 10:00 | alpha | Ledger | none | No new dependency | picked | a review dialog |
 | toolu_scratch_root | 11-07 11:00 | scratch | Shell | Bash | Zsh | other_option | session_cwd alpha; cwd matches the ignore file; annotated `not_divergence` |
 | toolu_ignored | 11-07 10:00 | scratch/sandbox | Editor | Vim | Emacs | other_option | cwd matches the ignore file |
@@ -57,12 +59,13 @@ Every record has origin `cli` and a `session_cwd` equal to its `cwd` unless the 
 `alpha` is `/Users/dev/alpha`, `beta` is `/Users/dev/beta`, `acme` is `/Users/dev/acme`, `scratch` is
 `/Users/dev/scratch`.
 
-The option labels Continue, Skip, Pause appear on five records (the gate). Proceed, Stop appear on four
-(`toolu_dismiss_same`, `_silent`, `_gap2`, `_late`), one short of a gate.
+The option labels Continue, Skip, Pause appear on five records (the gate). Proceed, Stop appear on six, of which
+four count (`toolu_dismiss_same`, `_silent`, `_gap2`, `_late`), one short of a gate: `toolu_sdk_stop` is not human
+and `toolu_ledger_batch` is a review dialog.
 
 ## Derived totals
 
-43 records. Human records that are not review dialogs: 36 (19 asked in alpha or beneath it, 14 in beta, 1 in
+45 records. Human records that are not review dialogs: 36 (19 asked in alpha or beneath it, 14 in beta, 1 in
 acme, 2 in scratch or beneath it). The two in scratch are ignored, leaving 34.
 
 | Figure | Value | Records |
