@@ -103,10 +103,12 @@ character or DEL as \u00XX. show prints JSON.
 Which lines of the store are left out, and that the caller is told.
 
 ```scrut
-$ ask-ledger --help | grep -A 2 '^A line that cannot be used'
-A line that cannot be used is skipped and named on stderr: one that is not a JSON object, an
-annotation whose id is not a string or whose cause annotate does not accept, an ignore line
-that is not a regular expression. A blank line is skipped without a word.
+$ ask-ledger --help | grep -A 4 '^A line that cannot be used'
+A line that cannot be used is skipped and named on stderr: one that is not a JSON object, a
+question that is not a version-1 record (v is 1, tool_use_id is a string, question_index is a
+number), an annotation whose id is not a string or whose cause annotate does not accept, an
+ignore line that is not a regular expression. A blank line is skipped without a word, and so is
+a comment in the ignore file.
 ```
 
 A `--cwd` that names the wrong directory answers with nothing instead of an error, so both commands that take it

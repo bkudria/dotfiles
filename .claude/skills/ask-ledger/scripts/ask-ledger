@@ -50,9 +50,11 @@ variable ${XDG_DATA_HOME:-~/.local/share}/ask-ledger:
   annotations.jsonl   one line per review of a question; a question's latest line counts
   ignore              one regular expression per line, matched anywhere in a question's cwd; blank
                       lines and lines starting with # are skipped
-A line that cannot be used is skipped and named on stderr: one that is not a JSON object, an
-annotation whose id is not a string or whose cause annotate does not accept, an ignore line
-that is not a regular expression. A blank line is skipped without a word.
+A line that cannot be used is skipped and named on stderr: one that is not a JSON object, a
+question that is not a version-1 record (v is 1, tool_use_id is a string, question_index is a
+number), an annotation whose id is not a string or whose cause annotate does not accept, an
+ignore line that is not a regular expression. A blank line is skipped without a word, and so is
+a comment in the ignore file.
 
 report and list count only questions a person answered: origin cli, in a session that did not
 start under /tmp, /private/tmp, /var/folders or /private/var/folders. The review's own dialogs

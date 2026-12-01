@@ -78,6 +78,8 @@ def parse(lines; usable):
 
 def annotation($causes): (.id | type) == "string" and (.cause | IN($causes[]));
 
+def version_1_question: .v == 1 and (.tool_use_id | type) == "string" and (.question_index | type) == "number";
+
 def skipped_notice($file):
   if length == 0 then empty
   elif length == 1 then notice("skipped 1 line that is not a record in \($file): line \(.[0])")
@@ -102,7 +104,7 @@ def questions:
   | (reduce $reviews.rows[] as $a ({}; .[$a.id] = $a)) as $notes
   | ignore_lines($store.ignore) as $ignore
   | [$ignore[] | select(.valid) | .re] as $patterns
-  | parse(inputs; true) as $parsed
+  | parse(inputs; version_1_question) as $parsed
   | [$parsed.rows[] | {menu: menu, human: human, review_dialog: review_dialog, r: .}] as $rows
   | (reduce ($rows[] | select(counted) | .menu | strings) as $menu ({}; .[$menu] += 1)) as $menus
   | ($parsed.skipped | skipped_notice("\($store.dir)/questions.jsonl")),

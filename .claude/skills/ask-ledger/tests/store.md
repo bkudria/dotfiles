@@ -99,6 +99,21 @@ exit 0
 ask-ledger: skipped 1 line that is not a record in <fixtures>/torn/questions.jsonl: line 2
 ```
 
+A line that is JSON but no version-1 record is skipped and reported the same way: one that is no object (lines 2
+to 5 below), or an object whose `v` is not 1 (lines 6 to 9), whose `tool_use_id` is not a string (line 10) or
+whose `question_index` is not a number (lines 11 and 12).
+
+```scrut
+$ mkdir "$AL_TEST_TMP/versions" && { sed -n 8p "$FIXTURES/store/questions.jsonl"; printf '%s\n' 7 '"text"' '[1]' null '{}'
+>   sed -n 9p "$FIXTURES/store/questions.jsonl" | jq -c '(.v = 2), (.v = "1"), del(.v), (.tool_use_id = 9), (.question_index = "0"), (.question_index = null)'
+>   sed -n 10p "$FIXTURES/store/questions.jsonl"; } > "$AL_TEST_TMP/versions/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/versions" ask-ledger list 2> err.txt | cut -f 1; echo "exit ${PIPESTATUS[0]}"; rel < err.txt
+toolu_accepted#0
+toolu_superset#0
+exit 0
+ask-ledger: skipped 11 lines that are not records in <tmp>/versions/questions.jsonl: lines 2, 3, 4, 5, 6 and 6 more
+```
+
 The same holds for `annotations.jsonl`. Here two junk lines and a blank one follow the four annotations; the
 annotations still apply.
 
@@ -170,10 +185,11 @@ ask-ledger: skipped line 1 of <tmp>/store/ignore, which is not a regular express
 
 ## A record jq cannot process
 
-A record whose fields have the wrong type makes the store unusable: exit 1, after jq's own message.
+A version-1 record whose other fields have the wrong type makes the store unusable: exit 1, after jq's own
+message. Here `chosen` is a string.
 
 ```scrut
-$ mkdir "$AL_TEST_TMP/bad" && sed -n 1p "$FIXTURES/store/questions.jsonl" | jq -c '.question_index = "first"' > "$AL_TEST_TMP/bad/questions.jsonl"
+$ mkdir "$AL_TEST_TMP/bad" && sed -n 1p "$FIXTURES/store/questions.jsonl" | jq -c '.chosen = "Continue"' > "$AL_TEST_TMP/bad/questions.jsonl"
 > ASK_LEDGER_DIR="$AL_TEST_TMP/bad" ask-ledger list 2>&1 | rel; echo "exit ${PIPESTATUS[0]}"
 jq: error * (glob)
 ask-ledger: jq failed (exit 5) on the store in <tmp>/bad
