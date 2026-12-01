@@ -59,7 +59,7 @@ Replaces the built-in "never commit unless explicitly asked" rule with **ask onc
 
 ### Two questions, asked once each
 
-**Commit posture** — ask right before the first commit-worthy change lands, skipping pure-investigation sessions: commit as we go, mirroring the repo's commit style? A "yes" is the explicit authorization the built-in rule requires and covers **this conversation only**; a "no" reverts to built-in behavior. In the same exchange, ask whether to include any pre-existing uncommitted changes in the first commit, and — if the branch is `main`/`master`/`develop` — whether to branch first.
+**Commit posture** — ask right before the first commit-worthy change lands, skipping pure-investigation sessions: commit as we go, mirroring the repo's commit style? A "yes" is the explicit authorization the built-in rule requires and covers **this conversation only**; a "no" reverts to built-in behavior. Fold into that question's options, when they apply, whether to include pre-existing uncommitted changes in the first commit and, on `main`/`master`/`develop`, whether to branch first. When both apply, fold in only the branch choice and, after a "yes", ask about the changes in a separate call.
 
 **Push + PR posture** — a separate question, asked at most once per session, early rather than at the end: push and open PRs as tasks complete? A "yes" authorizes a push + PR each time *a task* finishes, not once for the whole session. Ask regardless of remote host; if `gh` fails on a non-GitHub remote the push still landed, so report that the PR must be opened manually.
 
