@@ -289,8 +289,8 @@ ask-ledger: skipped line 1 of <tmp>/patterns/ignore, which is not a regular expr
 
 ## A record jq cannot process
 
-A version-1 record whose other fields have the wrong type makes the store unusable: exit 1, after jq's own
-message. Here `chosen` is a string.
+A version-1 record can hold a value that jq cannot process where a command reads it: here `chosen` is a string.
+Such a record is not skipped. The command ends with exit 1, after jq's own message.
 
 ```scrut
 $ mkdir "$AL_TEST_TMP/bad" && sed -n 1p "$FIXTURES/store/questions.jsonl" | jq -c '.chosen = "Continue"' > "$AL_TEST_TMP/bad/questions.jsonl"
