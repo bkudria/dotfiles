@@ -40,7 +40,7 @@ exit 1
 
 ```scrut
 $ mkdir "$AL_TEST_TMP/bare" && sed -n '1p;4p' "$FIXTURES/torn/questions.jsonl" > "$AL_TEST_TMP/bare/questions.jsonl"
-> ASK_LEDGER_DIR="$AL_TEST_TMP/bare" ask-ledger list 2>&1 | cut -f 1,5,8
+> ASK_LEDGER_DIR="$AL_TEST_TMP/bare" ask-ledger list 2>&1 | cut -f 1,6,9
 toolu_whole_a#0\taccepted\t- (escaped)
 toolu_whole_b#0\tother_option\t- (escaped)
 ```
@@ -63,7 +63,7 @@ annotations still apply.
 
 ```scrut
 $ printf '%s\n' 'not json' '' '{"id":"toolu_other#0","reviewed_at":"2026-11-29T09:00:00Z","cause":"other","reason":"Half a li' >> "$ASK_LEDGER_DIR/annotations.jsonl"
-> ask-ledger list --limit 0 2> err.txt | cut -f 1,8 | grep -e reviewed -e 'toolu_other#'; rel < err.txt
+> ask-ledger list --limit 0 2> err.txt | cut -f 1,9 | grep -e reviewed -e 'toolu_other#'; rel < err.txt
 toolu_other#0\t- (escaped)
 toolu_reviewed#0\twrong_pick (escaped)
 toolu_reviewed_typed#0\tmissing_option (escaped)
@@ -87,7 +87,7 @@ numeric id are reported too. (The first command puts the fixture's `annotations.
 ```scrut
 $ cp "$FIXTURES/store/annotations.jsonl" "$ASK_LEDGER_DIR/"
 > printf '%s\n' '{"id":"toolu_superset#0","reason":"No cause."}' '{"id":"toolu_other#0","cause":"made_up","reason":"x"}' '{"id":"toolu_reviewed#0","cause":null}' '{}' '{"id":7,"cause":"other"}' >> "$ASK_LEDGER_DIR/annotations.jsonl"
-> ask-ledger list --limit 0 2> err.txt | cut -f 1,8 | grep -e 'toolu_other#' -e superset -e 'toolu_reviewed#'; rel < err.txt
+> ask-ledger list --limit 0 2> err.txt | cut -f 1,9 | grep -e 'toolu_other#' -e superset -e 'toolu_reviewed#'; rel < err.txt
 > ask-ledger list --waiting 2> /dev/null | cut -f 1 | head -n 2 | tr '\n' ' '; echo
 > ask-ledger report 2> /dev/null | grep '^reviewed'
 toolu_other#0\t- (escaped)

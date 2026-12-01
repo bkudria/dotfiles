@@ -4,14 +4,16 @@ def labels: join(" | ");
 
 # Only the first 600 characters are scanned for whitespace runs: jq's gsub takes time quadratic in the
 # number of matches.
-def typed_start:
+def start($most):
   (.[:600] | gsub("\\s+"; " ")) as $text
-  | if ($text | length) > 60 or length > 600 then $text[:59] + "…" else $text end
-  | "\"\(.)\"";
+  | if ($text | length) > $most or length > 600 then $text[:$most - 1] + "…" else $text end;
 
-def answer: .chosen + [.typed | select(. != null and . != "") | typed_start] | labels;
+def answer: .chosen + [.typed | select(. != null and . != "") | start(60) | "\"\(.)\""] | labels;
 
-def row: [.id, .asked, .r.cwd, .r.header, .outcome, (.r | l::recommended | labels), (.r | answer), .annotation.cause] | l::tsv;
+def row:
+  [.id, .asked, .r.cwd, .r.header, (.r.question // "" | start(100)), .outcome, (.r | l::recommended | labels), (.r | answer),
+   .annotation.cause]
+  | l::tsv;
 
 def any_case: gsub("\\\\."; "") | test("\\p{Lu}") | not;
 

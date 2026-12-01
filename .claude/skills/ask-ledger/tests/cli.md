@@ -66,6 +66,15 @@ $ ask-ledger report --help > report-help.txt
 acceptance month project projects_other gates non_gates outcome ignored waiting waiting_older reviewed
 ```
 
+`list --help` describes every column of a row, in the row's order.
+
+```scrut
+$ ask-ledger list --help | sed -n '/^  id /,/^--waiting /p' | grep -o -E '^  [a-z]+ ' | tr -d ' ' | paste -s -d ' ' -
+> ask-ledger list --limit 1 2> /dev/null | awk -F '\t' '{ print NF }'
+id asked cwd header question outcome recommended answer cause
+9
+```
+
 `list --help` describes every outcome; the fixture has a question of each of the twelve, which `report` counts.
 
 ```scrut

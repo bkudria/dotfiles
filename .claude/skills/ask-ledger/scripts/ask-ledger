@@ -208,10 +208,13 @@ cmd_list() {
     cat << 'EOF'
 Usage: ask-ledger list [--waiting] [--cwd PATH] [--grep RE] [--since T] [--until T] [--limit N]
 
-One line per question, newest first: id, asked, cwd, header, outcome, recommended, answer, cause.
+One line per question, newest first. Its fields, in order:
   id           <tool_use_id>#<index of the question in its call, from 0>
   asked        when the question was asked, UTC
   cwd          the working directory of the call
+  header       the question's short label, as the dialog showed it
+  question     the question's text, its whitespace runs as one space, cut to 100 characters
+               (ending with …)
   outcome      accepted      the picks are exactly the recommended options
                other_option  no pick is a recommended option
                partial       some picks are recommended options, but not exactly those

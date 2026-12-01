@@ -13,7 +13,7 @@ whether or not the question recommended anything. An accepted recommendation, a 
 question do not.
 
 ```scrut
-$ ask-ledger list --waiting --limit 0 | cut -f 1,5 | grep -e accepted -e 'toolu_other#' -e set -e typed_ -e mixed -e picked -e three -e gate
+$ ask-ledger list --waiting --limit 0 | cut -f 1,6 | grep -e accepted -e 'toolu_other#' -e set -e typed_ -e mixed -e picked -e three -e gate
 toolu_other#0\tother_option (escaped)
 toolu_superset#0\tpartial (escaped)
 toolu_subset#0\tpartial (escaped)
@@ -27,7 +27,7 @@ A question the user chose to talk through (`clarify`) waits. One that timed out,
 does not.
 
 ```scrut
-$ ask-ledger list --waiting --limit 0 | cut -f 1,5 | grep -e clarify -e timeout -e not_shown -e none
+$ ask-ledger list --waiting --limit 0 | cut -f 1,6 | grep -e clarify -e timeout -e not_shown -e none
 toolu_clarify#0\tclarify (escaped)
 ```
 
@@ -37,7 +37,7 @@ one) and says something other than the request that led to the question. The fol
 and `_unsaid`, whose record holds a gap of 0 and no follow-up, has none to count.
 
 ```scrut
-$ ask-ledger list --waiting --limit 0 | cut -f 1,5 | grep dismiss
+$ ask-ledger list --waiting --limit 0 | cut -f 1,6 | grep dismiss
 toolu_dismiss_differs#0\tdismissed (escaped)
 toolu_dismiss_gap1#0\tdismissed (escaped)
 ```

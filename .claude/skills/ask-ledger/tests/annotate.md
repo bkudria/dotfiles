@@ -26,9 +26,9 @@ The two questions have left the review queue, and `list` shows their cause. A la
 question replaces the earlier one.
 
 ```scrut
-$ ask-ledger list --waiting | cut -f 1 | head -n 3 | tr '\n' ' '; echo; ask-ledger list --limit 2 2> /dev/null | cut -f 1,8
+$ ask-ledger list --waiting | cut -f 1 | head -n 3 | tr '\n' ' '; echo; ask-ledger list --limit 2 2> /dev/null | cut -f 1,9
 > ask-ledger annotate 'toolu_other#0' --cause not_divergence --reason 'Flat files was the recommendation in effect.' > /dev/null
-> ask-ledger list --limit 2 2> /dev/null | cut -f 1,8
+> ask-ledger list --limit 2 2> /dev/null | cut -f 1,9
 toolu_superset#0 toolu_typed_marked#0 toolu_mixed#0 
 toolu_accepted#0\t- (escaped)
 toolu_other#0\twrong_pick (escaped)
@@ -103,7 +103,7 @@ When the file's last line has no newline, the new line still starts on its own l
 ```scrut
 $ printf '%s' '{"id":"toolu_mixed#0","reviewed_at":"2026-11-29T08:00:00Z","cause":"unknown","reason":"Nothing follows this line, not even a newline."}' > "$AL_TEST_TMP/fresh/annotations.jsonl"
 > ASK_LEDGER_DIR="$AL_TEST_TMP/fresh" ask-ledger annotate 'toolu_subset#0' --cause other --reason 'Next line.' > /dev/null
-> ASK_LEDGER_DIR="$AL_TEST_TMP/fresh" ask-ledger list --limit 0 2>&1 | cut -f 1,8 | grep -e mixed -e subset -e skipped
+> ASK_LEDGER_DIR="$AL_TEST_TMP/fresh" ask-ledger list --limit 0 2>&1 | cut -f 1,9 | grep -e mixed -e subset -e skipped
 toolu_subset#0\tother (escaped)
 toolu_mixed#0\tunknown (escaped)
 ```

@@ -4,17 +4,18 @@ prepend: [setup.md]
 
 # ask-ledger list
 
-Values come from `fixtures/FACTS.md`. Columns: id, asked, cwd, header, outcome, recommended labels, answer, cause.
+Values come from `fixtures/FACTS.md`. Columns: id, asked, cwd, header, question, outcome, recommended labels,
+answer, cause.
 
 ## One line per question, newest first
 
 The time is UTC to the second, whether or not the record carries milliseconds.
 
 ```scrut
-$ ask-ledger list --limit 0 | cut -f 1-4 | sed -n '1,3p'
-toolu_accepted#0\t2026-11-29T10:00:00Z\t/Users/dev/alpha\tApproach (escaped)
-toolu_other#0\t2026-11-28T10:00:00Z\t/Users/dev/alpha\tStorage (escaped)
-toolu_superset#0\t2026-11-27T10:00:00Z\t/Users/dev/alpha\tTests (escaped)
+$ ask-ledger list --limit 0 | cut -f 1-5 | sed -n '1,3p'
+toolu_accepted#0\t2026-11-29T10:00:00Z\t/Users/dev/alpha\tApproach\tWhich approach should the importer take? (escaped)
+toolu_other#0\t2026-11-28T10:00:00Z\t/Users/dev/alpha\tStorage\tWhere should the search index live? (escaped)
+toolu_superset#0\t2026-11-27T10:00:00Z\t/Users/dev/alpha\tTests\tWhich tests should cover the index change? (escaped)
 ```
 
 The questions of one call share its time and are listed in the call's order, whatever order the store holds them
@@ -27,13 +28,36 @@ toolu_three#1
 toolu_three#2
 ```
 
+## The question
+
+The question's text follows its header. A run of whitespace reads as one space. Text of exactly 100 characters is
+printed whole; with one character more, the first 99 and a closing `…` are.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/asked" && sed -n 8p "$FIXTURES/store/questions.jsonl" | jq -c '.question = ("Which  one:\n\tthis or that?", "1234567890" * 10, "1234567890" * 10 + "1") | .tool_use_id = "toolu_chars\(.question | length)"' > "$AL_TEST_TMP/asked/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/asked" ask-ledger list | cut -f 1,5
+toolu_chars26#0\tWhich one: this or that? (escaped)
+toolu_chars101#0\t123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789… (escaped)
+toolu_chars100#0\t1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890 (escaped)
+```
+
+Only the first 600 characters of a question are read. When they shrink to fewer than 100, the `…` still says that
+more follows: here one word, 700 spaces and another word. A question without text is `-`.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/gaps" && sed -n 8p "$FIXTURES/store/questions.jsonl" | jq -c '.question = ("word" + (" " * 700) + "tail", null) | .tool_use_id = "toolu_\(.question | type)"' > "$AL_TEST_TMP/gaps/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/gaps" ask-ledger list | cut -f 1,5
+toolu_string#0\tword … (escaped)
+toolu_null#0\t- (escaped)
+```
+
 ## Outcome
 
 A question whose dialog was not answered takes its outcome from the result; a call with no recorded result reads
 `unanswered`.
 
 ```scrut
-$ ask-ledger list --limit 0 | cut -f 1,5 | grep -e dismiss_silent -e clarify -e timeout -e not_shown -e none
+$ ask-ledger list --limit 0 | cut -f 1,6 | grep -e dismiss_silent -e clarify -e timeout -e not_shown -e none
 toolu_dismiss_silent#0\tdismissed (escaped)
 toolu_timeout#0\ttimeout (escaped)
 toolu_not_shown#0\tnot_shown (escaped)
@@ -46,7 +70,7 @@ nothing was typed. A `typed` that is an empty string, as on `toolu_accepted`, is
 picks does not matter: `toolu_reordered` picked its two recommended labels in the other order.
 
 ```scrut
-$ ask-ledger list --limit 0 | cut -f 1,5,6,7 | grep -e 'toolu_accepted#' -e 'three#0' -e reordered
+$ ask-ledger list --limit 0 | cut -f 1,6,7,8 | grep -e 'toolu_accepted#' -e 'three#0' -e reordered
 toolu_accepted#0\taccepted\tReuse the parser\tReuse the parser (escaped)
 toolu_three#0\taccepted\tWhole module\tWhole module (escaped)
 toolu_reordered#0\taccepted\tREADME | Changelog\tChangelog | README (escaped)
@@ -56,7 +80,7 @@ It is `other_option` when no pick is a recommended label, and `partial` when the
 labels without equalling them: more than them (`toolu_superset`) or fewer (`toolu_subset`).
 
 ```scrut
-$ ask-ledger list --limit 0 | cut -f 1,5 | grep -e 'toolu_other#' -e superset -e subset
+$ ask-ledger list --limit 0 | cut -f 1,6 | grep -e 'toolu_other#' -e superset -e subset
 toolu_other#0\tother_option (escaped)
 toolu_superset#0\tpartial (escaped)
 toolu_subset#0\tpartial (escaped)
@@ -66,7 +90,7 @@ Typed text with no listed pick is `typed`, whether or not an option was recommen
 is `mixed`, even when the picks are exactly the recommended labels.
 
 ```scrut
-$ ask-ledger list --limit 0 | cut -f 1,5 | grep -e typed -e mixed
+$ ask-ledger list --limit 0 | cut -f 1,6 | grep -e typed -e mixed
 toolu_typed_marked#0\ttyped (escaped)
 toolu_mixed#0\tmixed (escaped)
 toolu_typed_plain#0\ttyped (escaped)
@@ -78,7 +102,7 @@ option's description does not count (`toolu_described`). A question the answered
 `no_answer`.
 
 ```scrut
-$ ask-ledger list --limit 0 | cut -f 1,5 | grep -e 'toolu_picked#' -e described -e three
+$ ask-ledger list --limit 0 | cut -f 1,6 | grep -e 'toolu_picked#' -e described -e three
 toolu_picked#0\tpicked (escaped)
 toolu_three#0\taccepted (escaped)
 toolu_three#1\tno_answer (escaped)
@@ -91,7 +115,7 @@ toolu_described#0\tpicked (escaped)
 Several labels in one column are joined with ` | `.
 
 ```scrut
-$ ask-ledger list --limit 0 | cut -f 1,6,7 | grep -e 'toolu_other#' -e superset -e subset
+$ ask-ledger list --limit 0 | cut -f 1,7,8 | grep -e 'toolu_other#' -e superset -e subset
 toolu_other#0\tSQLite\tFlat files (escaped)
 toolu_superset#0\tUnit tests\tUnit tests | Integration tests (escaped)
 toolu_subset#0\tLint | Format\tLint (escaped)
@@ -100,7 +124,7 @@ toolu_subset#0\tLint | Format\tLint (escaped)
 An empty field is `-`: a question that recommended nothing, or one with no pick.
 
 ```scrut
-$ ask-ledger list --limit 0 | cut -f 1,6,7 | grep -e 'three#' -e dismiss_silent
+$ ask-ledger list --limit 0 | cut -f 1,7,8 | grep -e 'three#' -e dismiss_silent
 toolu_three#0\tWhole module\tWhole module (escaped)
 toolu_three#1\tsnake_case\t- (escaped)
 toolu_three#2\t-\tBehind a flag (escaped)
@@ -111,19 +135,19 @@ A tab or a newline inside a field is written `\t` or `\n`, so a record stays on 
 place.
 
 ```scrut
-$ ask-ledger list --limit 0 | grep -e 'toolu_picked#' -e described | cut -f 1,7
+$ ask-ledger list --limit 0 | grep -e 'toolu_picked#' -e described | cut -f 1,8
 toolu_picked#0\tTabs\\t(4 wide) (escaped)
 toolu_described#0\tIn memory\\n(per run) (escaped)
 ```
 
 A carriage return is written `\r`, and every other control character and DEL as `\u00XX`: none reaches the reader
-raw, and the line still has its eight fields. Here the header holds a carriage return, an escape sequence, a NUL
+raw, and the line still has its nine fields. Here the header holds a carriage return, an escape sequence, a NUL
 and a DEL, and the recommended label a bell.
 
 ```scrut
 $ mkdir "$AL_TEST_TMP/control" && sed -n 8p "$FIXTURES/store/questions.jsonl" | jq -c '.header = "Mo\rde\u001b[31m\u0000\u007f" | .options[0].label = "Ring\u0007 once"' > "$AL_TEST_TMP/control/questions.jsonl"
-> ASK_LEDGER_DIR="$AL_TEST_TMP/control" ask-ledger list | awk -F '\t' '{ print NF; print $4; print $6 }'
-8
+> ASK_LEDGER_DIR="$AL_TEST_TMP/control" ask-ledger list | awk -F '\t' '{ print NF; print $4; print $7 }'
+9
 Mo\rde\u001b[31m\u0000\u007f
 Ring\u0007 once
 ```
@@ -132,7 +156,7 @@ Typed text stands in double quotes after any picks, cut to 60 characters with a 
 adds nothing (`toolu_accepted`).
 
 ```scrut
-$ ask-ledger list --limit 0 | cut -f 1,7 | grep -e 'toolu_accepted#' -e typed_marked -e mixed -e reviewed_typed
+$ ask-ledger list --limit 0 | cut -f 1,8 | grep -e 'toolu_accepted#' -e typed_marked -e mixed -e reviewed_typed
 toolu_accepted#0\tReuse the parser (escaped)
 toolu_typed_marked#0\t"Leave the name alone and add an alias for the old one, so n…" (escaped)
 toolu_mixed#0\tChangelog | "also tag the release" (escaped)
@@ -143,7 +167,7 @@ Text of exactly 60 characters is printed whole. With one character more, the fir
 
 ```scrut
 $ mkdir "$AL_TEST_TMP/sixty" && grep '"toolu_typed_plain"' "$FIXTURES/store/questions.jsonl" | jq -c '.typed = "1234567890" * 6 + ("", "1") | .tool_use_id = "toolu_chars\(.typed | length)"' > "$AL_TEST_TMP/sixty/questions.jsonl"
-> ASK_LEDGER_DIR="$AL_TEST_TMP/sixty" ask-ledger list | cut -f 1,7
+> ASK_LEDGER_DIR="$AL_TEST_TMP/sixty" ask-ledger list | cut -f 1,8
 toolu_chars61#0\t"12345678901234567890123456789012345678901234567890123456789…" (escaped)
 toolu_chars60#0\t"123456789012345678901234567890123456789012345678901234567890" (escaped)
 ```
@@ -152,7 +176,7 @@ A run of whitespace in typed text reads as one space, and a backslash anywhere i
 the output always means a tab.
 
 ```scrut
-$ ask-ledger list --limit 0 | cut -f 1,7 | grep typed_plain
+$ ask-ledger list --limit 0 | cut -f 1,8 | grep typed_plain
 toolu_typed_plain#0\t"Neither: keep the layout in docs\\\\layout.md" (escaped)
 ```
 
@@ -161,7 +185,7 @@ more follows: here one word, 700 spaces and another word.
 
 ```scrut
 $ mkdir "$AL_TEST_TMP/spaces" && grep '"toolu_typed_plain"' "$FIXTURES/store/questions.jsonl" | jq -c '.typed = "word" + (" " * 700) + "tail"' > "$AL_TEST_TMP/spaces/questions.jsonl"
-> ASK_LEDGER_DIR="$AL_TEST_TMP/spaces" ask-ledger list | cut -f 7
+> ASK_LEDGER_DIR="$AL_TEST_TMP/spaces" ask-ledger list | cut -f 8
 "word …"
 ```
 
@@ -170,7 +194,7 @@ $ mkdir "$AL_TEST_TMP/spaces" && grep '"toolu_typed_plain"' "$FIXTURES/store/que
 The last column is the cause recorded by the latest review of the question, `-` when it has none.
 
 ```scrut
-$ ask-ledger list --limit 0 | cut -f 1,8 | grep -e reviewed -e 'toolu_other#'
+$ ask-ledger list --limit 0 | cut -f 1,9 | grep -e reviewed -e 'toolu_other#'
 toolu_other#0\t- (escaped)
 toolu_reviewed#0\twrong_pick (escaped)
 toolu_reviewed_typed#0\tmissing_option (escaped)

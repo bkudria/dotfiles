@@ -170,7 +170,7 @@ the known outcomes.
 
 ```scrut
 $ mkdir "$AL_TEST_TMP/future" && sed -n '8p;9p' "$FIXTURES/store/questions.jsonl" | jq -c 'if .tool_use_id == "toolu_other" then .result = "deferred" | .chosen = [] | .answer = null else . end' > "$AL_TEST_TMP/future/questions.jsonl"
-> ASK_LEDGER_DIR="$AL_TEST_TMP/future" ask-ledger list | cut -f 1,5; ASK_LEDGER_DIR="$AL_TEST_TMP/future" ask-ledger report | grep '^outcome'
+> ASK_LEDGER_DIR="$AL_TEST_TMP/future" ask-ledger list | cut -f 1,6; ASK_LEDGER_DIR="$AL_TEST_TMP/future" ask-ledger report | grep '^outcome'
 toolu_accepted#0\taccepted (escaped)
 toolu_other#0\tdeferred (escaped)
 outcome\taccepted\t1 (escaped)
