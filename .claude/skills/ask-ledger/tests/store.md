@@ -6,8 +6,8 @@ prepend: [setup.md]
 
 ## Where it is
 
-The store is `$ASK_LEDGER_DIR`. Without it, or with it empty, the store is `ask-ledger` under `$XDG_DATA_HOME`,
-and without that under `~/.local/share`. The shared setup points `HOME` and `XDG_DATA_HOME` into the document's
+The store is `$ASK_LEDGER_DIR`. Without it the store is `ask-ledger` under `$XDG_DATA_HOME`, and without that, or
+with that empty, under `~/.local/share`. The shared setup points `HOME` and `XDG_DATA_HOME` into the document's
 temp directory, so none of these commands can reach a real store. Here the store under `XDG_DATA_HOME` holds only
 `toolu_gate4` and the one under `HOME` only `toolu_gate5`.
 
@@ -16,11 +16,52 @@ $ cp -R "$FIXTURES/store" "$XDG_DATA_HOME/ask-ledger" && mkdir -p "$HOME/.local/
 > sed -n 2p "$FIXTURES/store/questions.jsonl" > "$XDG_DATA_HOME/ask-ledger/questions.jsonl"
 > sed -n 1p "$FIXTURES/store/questions.jsonl" > "$HOME/.local/share/ask-ledger/questions.jsonl"
 > env -u ASK_LEDGER_DIR ask-ledger list | cut -f 1
-> ASK_LEDGER_DIR= ask-ledger list | cut -f 1
 > env -u ASK_LEDGER_DIR -u XDG_DATA_HOME ask-ledger list | cut -f 1
-toolu_gate4#0
+> XDG_DATA_HOME= env -u ASK_LEDGER_DIR ask-ledger list | cut -f 1
 toolu_gate4#0
 toolu_gate5#0
+toolu_gate5#0
+```
+
+An `ASK_LEDGER_DIR` that is set but empty does not fall back to the default: it is a usage error for every command,
+and the notice names the variable. Help still prints.
+
+```scrut
+$ for c in report list "show toolu_other#0" "annotate toolu_other#0 --cause other --reason x"; do ASK_LEDGER_DIR= ask-ledger $c 2>&1; echo "exit $?"; done
+> ASK_LEDGER_DIR= ask-ledger list --help | head -n 1 | cut -d ' ' -f 1-3
+ask-ledger: ASK_LEDGER_DIR is set but empty: name the store's directory, or unset it for the default; see ask-ledger --help
+exit 2
+ask-ledger: ASK_LEDGER_DIR is set but empty: name the store's directory, or unset it for the default; see ask-ledger --help
+exit 2
+ask-ledger: ASK_LEDGER_DIR is set but empty: name the store's directory, or unset it for the default; see ask-ledger --help
+exit 2
+ask-ledger: ASK_LEDGER_DIR is set but empty: name the store's directory, or unset it for the default; see ask-ledger --help
+exit 2
+Usage: ask-ledger list
+```
+
+With `ASK_LEDGER_DIR`, `XDG_DATA_HOME` and `HOME` all unset, or `HOME` empty, there is no default to fall back to:
+a command that needs the store exits 1. The index and each command's help still print and exit 0.
+
+```scrut
+$ for c in report list "show toolu_other#0" "annotate toolu_other#0 --cause other --reason x"; do env -u ASK_LEDGER_DIR -u XDG_DATA_HOME -u HOME ask-ledger $c 2>&1; echo "exit $?"; done
+> HOME= env -u ASK_LEDGER_DIR -u XDG_DATA_HOME ask-ledger list 2>&1; echo "exit $?"
+> for c in "" report list show annotate; do env -u ASK_LEDGER_DIR -u XDG_DATA_HOME -u HOME ask-ledger $c --help > usage.txt 2>&1; echo "exit $? $(head -n 1 usage.txt | cut -d ' ' -f 1-3)"; done
+ask-ledger: no store: none of ASK_LEDGER_DIR, XDG_DATA_HOME and HOME is set; set ASK_LEDGER_DIR to the store's directory
+exit 1
+ask-ledger: no store: none of ASK_LEDGER_DIR, XDG_DATA_HOME and HOME is set; set ASK_LEDGER_DIR to the store's directory
+exit 1
+ask-ledger: no store: none of ASK_LEDGER_DIR, XDG_DATA_HOME and HOME is set; set ASK_LEDGER_DIR to the store's directory
+exit 1
+ask-ledger: no store: none of ASK_LEDGER_DIR, XDG_DATA_HOME and HOME is set; set ASK_LEDGER_DIR to the store's directory
+exit 1
+ask-ledger: no store: none of ASK_LEDGER_DIR, XDG_DATA_HOME and HOME is set; set ASK_LEDGER_DIR to the store's directory
+exit 1
+exit 0 Usage: ask-ledger <command>
+exit 0 Usage: ask-ledger report
+exit 0 Usage: ask-ledger list
+exit 0 Usage: ask-ledger show
+exit 0 Usage: ask-ledger annotate
 ```
 
 A directory without `questions.jsonl` is not a store: exit 1, and the notice names the file.

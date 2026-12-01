@@ -279,6 +279,14 @@ $ ask-ledger list --limit 0 --cwd /Users/dev/beta/ | wc -l | tr -d ' '
 14
 ```
 
+A leading `~/` cannot be resolved without `HOME`: a usage error.
+
+```scrut
+$ env -u HOME ask-ledger list --cwd '~/beta' 2>&1; echo "exit $?"
+ask-ledger: --cwd ~/beta starts at the home directory, and HOME is not set; see ask-ledger list --help
+exit 2
+```
+
 `.`, `..` and a doubled slash are resolved as text, so the path need not exist: none of these does.
 
 ```scrut

@@ -6,7 +6,7 @@ set -u
 SELF=$(cd "$(dirname "$(readlink -f "$0")")" && pwd -P)
 LIB=$SELF/lib
 CMD=''
-DIR=${ASK_LEDGER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/ask-ledger}
+DIR=''
 NOW=''
 WINDOW=30d
 CAUSES='wrong_pick missing_option missing_context bad_question other not_divergence unknown'
@@ -14,6 +14,11 @@ CAUSES='wrong_pick missing_option missing_context bad_question other not_diverge
 notice() { printf 'ask-ledger: %s\n' "$1" >&2; }
 usage_error() {
   notice "$1; see ask-ledger ${CMD:+$CMD }--help"
+  exit 2
+}
+# For a variable of the environment, which the index help describes and no command's help does.
+environment_error() {
+  notice "$1; see ask-ledger --help"
   exit 2
 }
 fail() {
@@ -39,7 +44,8 @@ Commands:
                                record the review of questions
 A question's id is <tool_use_id>#<index of the question in its call, from 0>, as list prints it.
 
-The store is the directory $ASK_LEDGER_DIR, else ${XDG_DATA_HOME:-~/.local/share}/ask-ledger:
+The store is the directory $ASK_LEDGER_DIR (set but empty is a usage error), and without that
+variable ${XDG_DATA_HOME:-~/.local/share}/ask-ledger:
   questions.jsonl     one record per question
   annotations.jsonl   one line per review of a question; a question's latest line counts
   ignore              one regular expression per line, matched anywhere in a question's cwd; blank
@@ -63,6 +69,20 @@ A time T is a timestamp (2026-10-30T10:00:00Z, 2026-10-30T10:00Z, 2026-10-30) or
 answered (an empty answer says so on stderr), 1 the store or a tool (jq, lockf) is unusable,
 2 usage error.
 EOF
+}
+
+find_store() {
+  if [ -n "${ASK_LEDGER_DIR+set}" ]; then
+    [ -n "$ASK_LEDGER_DIR" ] ||
+      environment_error "ASK_LEDGER_DIR is set but empty: name the store's directory, or unset it for the default"
+    DIR=$ASK_LEDGER_DIR
+  elif [ -n "${XDG_DATA_HOME-}" ]; then
+    DIR=$XDG_DATA_HOME/ask-ledger
+  elif [ -n "${HOME-}" ]; then
+    DIR=$HOME/.local/share/ask-ledger
+  else
+    fail "no store: none of ASK_LEDGER_DIR, XDG_DATA_HOME and HOME is set; set ASK_LEDGER_DIR to the store's directory"
+  fi
 }
 
 optional_file() {
@@ -134,7 +154,12 @@ take_filter() {
     --cwd | --since | --until)
       [ $# -ge 2 ] || usage_error "$1 needs a value"
       case $1 in
-        --cwd) CWD=$(abs_path "$2") ;;
+        --cwd)
+          case $2 in
+            \~/*) [ -n "${HOME-}" ] || usage_error "--cwd $2 starts at the home directory, and HOME is not set" ;;
+          esac
+          CWD=$(abs_path "$2")
+          ;;
         --since) SINCE=$(time_bound "$1" "$2") || exit ;;
         --until) UNTIL=$(time_bound "$1" "$2") || exit ;;
       esac
@@ -144,9 +169,8 @@ take_filter() {
   esac
 }
 
-cmd_report() {
-  [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
-    cat << 'EOF'
+report_help() {
+  cat << 'EOF'
 Usage: ask-ledger report [--cwd PATH] [--since T] [--until T]
 
 The scoreboard, one fact per line: a key, then its values. Lines, in output order:
@@ -185,8 +209,9 @@ Filters choose the questions every line counts:
                (2026-10-30T10:00:00Z, 2026-10-30T10:00Z, 2026-10-30; a day or a minute covers all
                of itself) or an age (90s, 30m, 2h, 7d, 1w)
 EOF
-    exit 0
-  }
+}
+
+cmd_report() {
   need jq
   read_clock
   while [ $# -gt 0 ]; do
@@ -203,9 +228,8 @@ EOF
   run_jq report
 }
 
-cmd_list() {
-  [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
-    cat << 'EOF'
+list_help() {
+  cat << 'EOF'
 Usage: ask-ledger list [--waiting] [--cwd PATH] [--grep RE] [--since T] [--until T] [--limit N]
 
 One line per question, newest first. Its fields, in order:
@@ -248,8 +272,9 @@ Filters:
   --limit N    at most N questions (default 20; 0 removes the limit); a stderr line counts the
                rest
 EOF
-    exit 0
-  }
+}
+
+cmd_list() {
   need jq
   read_clock
   local limit=20 grep='' waiting=false
@@ -284,9 +309,8 @@ EOF
   run_jq list
 }
 
-cmd_show() {
-  [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
-    cat << 'EOF'
+show_help() {
+  cat << 'EOF'
 Usage: ask-ledger show <id>...
 
 Each question in full, one JSON object per line, in the order of the ids. Any stored question can
@@ -333,8 +357,9 @@ Keys of the stored record (null where one does not apply):
   followup, followup_at, followup_gap  the first typed user message after the result, its time, and
                                        how many assistant messages lie between
 EOF
-    exit 0
-  }
+}
+
+cmd_show() {
   local ids=()
   while [ $# -gt 0 ]; do
     case $1 in
@@ -361,9 +386,8 @@ is_cause() {
   return 1
 }
 
-cmd_annotate() {
-  [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
-    cat << 'EOF'
+annotate_help() {
+  cat << 'EOF'
 Usage: ask-ledger annotate <id>... --cause C --reason TEXT
 
 Records the review of questions: appends one line per id to annotations.jsonl,
@@ -384,8 +408,9 @@ is a usage error, and then nothing is recorded for any id.
                  less, more, or something different
 The append holds a lock on the store's lock file (lockf) and waits for another holder.
 EOF
-    exit 0
-  }
+}
+
+cmd_annotate() {
   local ids=() cause='' reason='' lines id
   while [ $# -gt 0 ]; do
     case $1 in
@@ -424,4 +449,11 @@ case ${1-} in
     ;;
   *) usage_error "unknown command \"$1\"" ;;
 esac
+case ${1-} in
+  -h | --help)
+    "${CMD}_help"
+    exit 0
+    ;;
+esac
+find_store
 "cmd_$CMD" "$@"
