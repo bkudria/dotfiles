@@ -137,7 +137,7 @@ def known($by_id; $command):
 
 def selected($cwd; $since; $until): counted and ($cwd == "" or (.r.cwd | under($cwd))) and within($since; $until);
 
-# Splitting and joining takes linear time, where jq's gsub takes time quadratic in the number of matches.
+# jq's gsub takes time quadratic in the number of matches. Splitting and joining is far faster on text with many.
 def squeezed:
   reduce ("\t", "\n", "\r", "\u000b", "\u000c") as $blank (.; split($blank) | join(" "))
   | split(" ") | map(select(. != "")) | join(" ");
