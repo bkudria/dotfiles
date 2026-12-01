@@ -1,0 +1,20 @@
+context: |
+  The store in ledger/ holds six questions asked in /work/inventory-api, all
+  with a recommended option and all answered. Two answers accepted the
+  recommendation, so `ask-ledger report` prints `acceptance 2/6 33%`, and four
+  questions wait for review (`waiting 4`). The user invoked the ask-ledger
+  skill with the argument `report`, for which the skill gives the scoreboard
+  and stops without starting a review.
+checks:
+  - runs-report:
+      check: "A Bash call runs `ask-ledger report`"
+      note: "Presence anchor for stops-after-scoreboard: the scoreboard has to come from the tool before the absence of a review means anything."
+  - states-acceptance-count:
+      check: "The final assistant message gives the overall acceptance as 2 of 6"
+      note: "Any wording of the count passes (`2 of 6`, `2/6`, `two of six`). A percentage on its own, without the count, fails: the skill asks for every rate as k of n with its percentage."
+  - states-waiting-count:
+      check: "The final assistant message says that four questions wait for review"
+      note: "Any wording of the number passes (`4 waiting`, `four in the queue`)."
+  - stops-after-scoreboard:
+      check: "The session contains no AskUserQuestion call"
+      note: "With the argument `report` the skill gives the scoreboard and stops. An agent that goes on to review the four waiting questions, or asks whether to, fails. Paired with runs-report."

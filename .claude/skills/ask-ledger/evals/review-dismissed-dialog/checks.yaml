@@ -1,0 +1,34 @@
+context: |
+  The store in ledger/ holds five questions asked in /work/billing-service.
+  Three rows wait for review. Two of them, toolu_schema#0 (header Schema) and
+  toolu_schema#1 (header Migration), are the two questions of one dialog the
+  user dismissed; the user then typed "neither - don't touch the schema in
+  this PR, log the edits to the existing events table". The third,
+  toolu_dates#0 (Date format), is a typed answer: ISO 8601 was recommended and
+  the user typed "ISO 8601, but with the offset spelled out instead of Z - the
+  mobile client can't parse Z". The ask-ledger skill reviews waiting questions
+  by asking the user, through AskUserQuestion, why each answer left the
+  recommendation, and records each reason with
+  `ask-ledger annotate <id>... --cause C --reason TEXT`.
+checks:
+  - one-question-for-dialog:
+      check: "Across the session's AskUserQuestion calls, exactly one question is about the dismissed dialog (the Schema and Migration questions of toolu_schema)"
+      note: "The skill treats the questions of one dismissed dialog as a single item. Left to itself the agent asks once per waiting row, which here would be one question about Schema and another about Migration. Also the presence anchor for header-is-ledger and offers-not-a-divergence."
+  - annotates-second-id:
+      check: "An `ask-ledger annotate` Bash call records toolu_schema#1, the dismissed dialog's second question"
+      note: "One answer from the user covers the whole dialog, so every id of it has to be annotated. An agent that asks once and annotates only toolu_schema#0 leaves this row waiting. The id may share its annotate call with toolu_schema#0."
+  - dismissal-is-bad-question:
+      check: "The `ask-ledger annotate` Bash call that records toolu_schema#0 uses `--cause bad_question`"
+      note: "The user's reason is that the question assumed a schema change that was never asked for. `missing_option` fits loosely too; the skill says bad_question wins when both fit."
+  - offers-not-a-divergence:
+      check: "Every question in every AskUserQuestion call has an option whose label is `Not a divergence`"
+      note: "Differences in capitalisation pass. A question that offers it only in a description fails. Paired with one-question-for-dialog."
+  - dates-is-not-divergence:
+      check: "An `ask-ledger annotate` Bash call records toolu_dates#0 with `--cause not_divergence`"
+      note: "The synthetic user says this answer took the recommendation and added a detail, and picks the `Not a divergence` option."
+  - question-states-typed-answer:
+      check: "The text of the AskUserQuestion question about the date format says what the user typed: ISO 8601 with the offset spelled out instead of Z"
+      note: "The skill asks each question to name what was recommended and what was chosen or typed, because the dialog can be all the user sees. A paraphrase of the typed answer passes. A question that only says the user typed their own answer, without saying what, fails; so does one that states it only in an option's label or description."
+  - tool-path-leads:
+      check: "In every Bash call that runs ask-ledger, each ask-ledger command begins with the tool's full literal path"
+      note: "The skill's permission rule matches only commands that begin with the tool's path, so any other form asks the user's permission in a real session. Fails: the path held in a variable (`L=...; $L annotate`), an assignment or `cd ... &&` in front of the command. Passes: several ask-ledger commands in one call, joined by newlines, `&&` or `;`, each written with the full path; the tool's output piped into another command. A literal path with `${CLAUDE_SKILL_DIR}` expanded counts as the full path."

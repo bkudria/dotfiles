@@ -1,0 +1,4 @@
+{"id":"toolu_reviewed#0","reviewed_at":"2026-11-07T09:00:00Z","cause":"unknown","reason":"Could not recall at the time."}
+{"id":"toolu_reviewed_typed#0","reviewed_at":"2026-11-07T09:01:00Z","cause":"missing_option","reason":"The license already in use was not among the options."}
+{"id":"toolu_reviewed#0","reviewed_at":"2026-11-08T09:00:00Z","cause":"wrong_pick","reason":"Wanted less: a second service is too much for one worker."}
+{"id":"toolu_scratch_root#0","reviewed_at":"2026-11-08T09:05:00Z","cause":"not_divergence","reason":"Zsh was only for trying the idea out; the script that was kept targets Bash."}
