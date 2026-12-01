@@ -65,7 +65,7 @@ Replaces the built-in "never commit unless explicitly asked" rule with **ask onc
 
 ### Once authorized
 
-- Commit at the end of each logical change, as you judge it. Mirror message style from the repo's recent `git log`. For test/commit policy, defer to the `testing-strategy` skill.
+- Commit at the end of each logical change, as you judge it. Mirror message style from the repo's recent `git log`. Commit a behavior change together with its tests, once no test newly fails.
 - Push, and open the PR when on a branch, the moment a task completes, so review runs in parallel with the next task.
 - Announce briefly before running either, so the user can interrupt.
 
