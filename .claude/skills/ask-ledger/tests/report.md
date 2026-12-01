@@ -27,16 +27,29 @@ month\t2026-09\t1/1\t100% (escaped)
 month\t2026-08\t1/1\t100% (escaped)
 ```
 
-By project, the project with the most such questions first, whatever its name. The project is the cwd of the
-call, not the directory its session started in: `toolu_moved` was asked in beta by a session started in alpha and
-counts for beta. A cwd where no question recommended an option and got an answer (`/Users/dev/alpha/tools`) has
-no line.
+By project. The project is the cwd of the call, not the directory its session started in: `toolu_moved` was asked
+in beta by a session started in alpha and counts for beta. A project has a line of its own from 10 such questions
+on, as alpha has. The smaller ones, beta (2/6) and acme (1/1), are counted together on the `projects_other` line,
+whose last value is how many projects it holds. A cwd where no question recommended an option and got an answer
+(`/Users/dev/alpha/tools`) is no project and is not among them.
 
 ```scrut
 $ ask-ledger report | grep '^project'
 project\t/Users/dev/alpha\t6/10\t60% (escaped)
-project\t/Users/dev/beta\t2/6\t33% (escaped)
-project\t/Users/dev/acme\t1/1\t100% (escaped)
+projects_other\t3/7\t43%\t2 (escaped)
+```
+
+The project with the most such questions comes first, whatever its name, and 9 questions are one too few for a
+line. Here zebra has 12, apple 10 and mango 9.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/projects" && sed -n '8p;9p' "$FIXTURES/store/questions.jsonl" | jq -c '
+>   (if .tool_use_id == "toolu_accepted" then {zebra: 12, mango: 9} else {apple: 10} end | to_entries[]) as $project
+>   | range(0; $project.value) as $i | .cwd = "/w/\($project.key)" | .tool_use_id = "toolu_\($project.key)\($i)"' > "$AL_TEST_TMP/projects/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/projects" ask-ledger report | grep '^project'
+project\t/w/zebra\t12/12\t100% (escaped)
+project\t/w/apple\t0/10\t0% (escaped)
+projects_other\t9/9\t100%\t1 (escaped)
 ```
 
 For gates (a repeating menu: the same option labels on five or more stored questions) and for all other
@@ -98,7 +111,7 @@ reviewed\tmissing_option\t1 (escaped)
 
 ```scrut
 $ ask-ledger report | cut -f 1 | uniq -c | awk '{ print $2, $1 }' | tr '\n' ' '; echo
-acceptance 1 month 4 project 3 gates 1 non_gates 1 outcome 12 ignored 1 waiting 1 waiting_older 1 reviewed 2 
+acceptance 1 month 4 project 1 projects_other 1 gates 1 non_gates 1 outcome 12 ignored 1 waiting 1 waiting_older 1 reviewed 2 
 ```
 
 ## Filters
@@ -119,10 +132,12 @@ reviewed\twrong_pick\t1 (escaped)
 reviewed\tmissing_option\t1 (escaped)
 ```
 
+`--cwd` gives the figures of one directory tree, also of one too small for a project line of its own.
+
 ```scrut
 $ ask-ledger report --cwd /Users/dev/beta | grep -e '^acceptance' -e '^project' -e '^waiting'
 acceptance\t2/6\t33% (escaped)
-project\t/Users/dev/beta\t2/6\t33% (escaped)
+projects_other\t2/6\t33%\t1 (escaped)
 waiting\t5 (escaped)
 waiting_older\t1 (escaped)
 ```
@@ -132,7 +147,7 @@ A relative path, `.` and `..` are resolved as they are for `list`.
 ```scrut
 $ (cd / && ask-ledger report --cwd ./Users/dev/alpha/../beta | grep -e '^acceptance' -e '^project')
 acceptance\t2/6\t33% (escaped)
-project\t/Users/dev/beta\t2/6\t33% (escaped)
+projects_other\t2/6\t33%\t1 (escaped)
 ```
 
 When no question is left, the single-line keys still print, with `0/0` and `-` for the percentage.
@@ -140,6 +155,7 @@ When no question is left, the single-line keys still print, with `0/0` and `-` f
 ```scrut
 $ ask-ledger report --cwd /nowhere
 acceptance\t0/0\t- (escaped)
+projects_other\t0/0\t-\t0 (escaped)
 gates\t0/0\t- (escaped)
 non_gates\t0/0\t- (escaped)
 ignored\t0 (escaped)

@@ -75,9 +75,10 @@ acme, 2 in scratch or beneath it). The two in scratch are ignored, leaving 34.
 | 2026-10 | 2/3 | acme, gate3, old_other |
 | 2026-09 | 1/1 | gate4 |
 | 2026-08 | 1/1 | gate5 |
-| /Users/dev/alpha | 6/10 | |
+| /Users/dev/alpha | 6/10 | the only project with 10 or more |
 | /Users/dev/beta | 2/6 | moved among them |
 | /Users/dev/acme | 1/1 | acme |
+| projects with fewer than 10 | 3/7 | beta and acme, 2 projects; `/Users/dev/alpha/tools` has none and is not one |
 | gates | 4/5 | |
 | other questions | 5/12 | |
 | outcomes | accepted 9, other_option 4, partial 2, typed 3, mixed 1, picked 3, no_answer 1, dismissed 7, clarify 1, timeout 1, not_shown 1, unanswered 1 | |

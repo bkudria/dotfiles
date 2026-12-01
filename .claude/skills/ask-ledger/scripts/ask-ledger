@@ -154,7 +154,12 @@ The scoreboard, one fact per line: a key, then its values. Lines, in output orde
                              those answered with exactly the recommendation (k); pct is "-" when
                              n is 0
   month YYYY-MM k/n pct      the same by the month the question was asked, newest first
-  project CWD k/n pct        the same by the cwd of the call, largest n first
+  project CWD k/n pct        the same by the cwd of the call, largest n first, for each cwd with
+                             10 or more such questions
+  projects_other k/n pct count
+                             the same for the cwds with fewer such questions, but at least one,
+                             taken together; count is how many cwds those are. --cwd PATH gives the
+                             figures for one directory tree
   gates k/n pct              the same for gates: questions whose option labels, as a set whatever
                              their case and order, are on five or more of the questions a person
                              answered outside the review's own dialogs (a repeating menu such as

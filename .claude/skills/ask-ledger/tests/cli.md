@@ -63,7 +63,7 @@ answered (an empty answer says so on stderr), 1 the store or a tool (jq, lockf) 
 ```scrut
 $ ask-ledger report --help > report-help.txt
 > ask-ledger report | cut -f 1 | uniq | while read -r key; do grep -q "^  $key " report-help.txt && echo "$key"; done | paste -s -d ' ' -
-acceptance month project gates non_gates outcome ignored waiting waiting_older reviewed
+acceptance month project projects_other gates non_gates outcome ignored waiting waiting_older reviewed
 ```
 
 `list --help` describes every outcome; the fixture has a question of each of the twelve, which `report` counts.
