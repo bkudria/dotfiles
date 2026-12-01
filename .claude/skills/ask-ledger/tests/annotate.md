@@ -4,7 +4,8 @@ prepend: [setup.md]
 
 # ask-ledger annotate
 
-Each case takes its own copy of `fixtures/store` with `own_store`. The copy starts with four annotation lines.
+Each case works on a store of its own. All but one take a copy of `fixtures/store` with `own_store`, which starts
+with four annotation lines; the case for `--` builds a store of one question.
 
 ## One line per id
 

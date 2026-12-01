@@ -9,12 +9,17 @@ Values come from the "Derived totals" of `fixtures/FACTS.md`. Each line is a key
 ## Acceptance
 
 The headline: of the questions that recommended an option and got an answer, how many answers were exactly the
-recommendation. Questions that are not human, review dialogs and ignored questions are left out: with them the
-figure would be 9/25.
+recommendation. Questions that were not asked of a person, review dialogs and ignored questions are left out. The
+second line counts the questions not asked of a person and the ignored ones too: it reads the same records with
+every origin `cli`, every session started in `/Users/dev` and no ignore file. The review dialogs recommend
+nothing, so they would add to neither figure.
 
 ```scrut
 $ ask-ledger report | head -n 1
+> mkdir "$AL_TEST_TMP/everyone" && jq -c '.origin = "cli" | .session_cwd = "/Users/dev"' "$FIXTURES/store/questions.jsonl" > "$AL_TEST_TMP/everyone/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/everyone" ask-ledger report | head -n 1
 acceptance\t9/17\t53% (escaped)
+acceptance\t9/26\t35% (escaped)
 ```
 
 The same figure by the month the question was asked, newest first. The months add up to the headline.
@@ -52,8 +57,8 @@ project\t/w/apple\t0/10\t0% (escaped)
 projects_other\t9/9\t100%\t1 (escaped)
 ```
 
-For gates (a repeating menu: the same option labels on five or more stored questions) and for all other
-questions. The two add up to the headline.
+For gates (a repeating menu: the same option labels on five or more of the questions a person answered outside
+the review's own dialogs) and for all other questions. The two add up to the headline.
 
 ```scrut
 $ ask-ledger report | grep gates
@@ -63,8 +68,8 @@ non_gates\t5/12\t42% (escaped)
 
 ## Counts
 
-Questions by outcome, in a fixed order; an outcome no question has is left out. The review dialog
-(`toolu_ledger`, a plain pick) is not among the three `picked`.
+Questions by outcome, in a fixed order; an outcome no question has is left out. The review dialogs
+(`toolu_ledger` and `toolu_ledger_batch`, both plain picks) are not among the three `picked`.
 
 ```scrut
 $ ask-ledger report | grep '^outcome' | cut -f 2,3 | tr '\t\n' '= '; echo
