@@ -107,6 +107,14 @@ waiting\t5 (escaped)
 waiting_older\t1 (escaped)
 ```
 
+A relative path, `.` and `..` are resolved as they are for `list`.
+
+```scrut
+$ (cd / && ask-ledger report --cwd ./Users/dev/alpha/../beta | grep -e '^acceptance' -e '^project')
+acceptance\t1/5\t20% (escaped)
+project\t/Users/dev/beta\t1/5\t20% (escaped)
+```
+
 When no question is left, the single-line keys still print, with `0/0` and `-` for the percentage.
 
 ```scrut

@@ -45,6 +45,23 @@ Usage: ask-ledger show <id>...
 Usage: ask-ledger annotate <id>... --cause C --reason TEXT
 ```
 
+## What the help states
+
+`--help` is the documentation, so the statements a caller depends on are pinned here.
+
+A `--cwd` that names the wrong directory answers with nothing instead of an error, so both commands that take it
+say how the path is read.
+
+```scrut
+$ for c in report list; do ask-ledger $c --help | grep -A 2 -e '^  --cwd PATH'; done
+  --cwd PATH   questions asked in PATH or beneath it. A relative PATH starts at the current
+               directory; . and .. are resolved in the text alone, so PATH need not exist and
+               symbolic links are not followed
+  --cwd PATH   questions asked in PATH or beneath it. A relative PATH starts at the current
+               directory; . and .. are resolved in the text alone, so PATH need not exist and
+               symbolic links are not followed
+```
+
 ## Usage errors
 
 An unknown command is a usage error: exit 2, nothing on stdout, and a notice that names the help.

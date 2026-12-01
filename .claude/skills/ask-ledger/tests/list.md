@@ -228,6 +228,28 @@ $ ask-ledger list --limit 0 --cwd /Users/dev/beta/ | wc -l | tr -d ' '
 13
 ```
 
+`.`, `..` and a doubled slash are resolved as text, so the path need not exist: none of these does.
+
+```scrut
+$ for p in /Users/dev/./beta /Users/dev/alpha/../beta /Users/dev//beta /Users/dev/beta/. /Users/dev/beta/gone/.. /../Users/dev/beta; do ask-ledger list --limit 0 --cwd "$p" | wc -l | tr -d ' '; done | tr '\n' ' '; echo
+> (cd / && ask-ledger list --limit 0 --cwd ./Users/dev/beta | wc -l | tr -d ' ')
+13 13 13 13 13 13 
+13
+```
+
+So `--cwd .` is the directory the command runs in. Here three questions were asked in `work/proj`, in
+`work/proj/sub` and in `work/side`, and the command runs in `work/proj`.
+
+```scrut
+$ mkdir -p "$AL_TEST_TMP/dots" "$AL_TEST_TMP/work/proj/sub" && sed -n '8p;9p;10p' "$FIXTURES/store/questions.jsonl" | jq -c --arg work "$AL_TEST_TMP/work" '.cwd = $work + {toolu_accepted: "/proj", toolu_other: "/proj/sub", toolu_superset: "/side"}[.tool_use_id]' > "$AL_TEST_TMP/dots/questions.jsonl"
+> (cd "$AL_TEST_TMP/work/proj" && for p in . ./ ./sub .. ../side; do ASK_LEDGER_DIR="$AL_TEST_TMP/dots" ask-ledger list --cwd "$p" | cut -f 1 | tr '\n' ' '; echo; done)
+toolu_accepted#0 toolu_other#0 
+toolu_accepted#0 toolu_other#0 
+toolu_other#0 
+toolu_accepted#0 toolu_other#0 toolu_superset#0 
+toolu_superset#0 
+```
+
 `--grep RE` keeps questions whose header, question or an option label matches the regular expression. Option
 descriptions are not searched (`JSON file` appears only in one).
 

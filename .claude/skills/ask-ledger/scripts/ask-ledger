@@ -85,12 +85,21 @@ run_jq() {
   esac
 }
 
+# Works on the text alone: a stored cwd is compared as text, and its directory may be gone.
 abs_path() {
-  local p=$1
+  local p=$1 segment resolved=''
   case $p in \~/*) p=$HOME/${p#\~/} ;; esac
-  case $p in /*) ;; *) p=${PWD%/}/$p ;; esac
-  while [ ${#p} -gt 1 ] && [ "${p%/}" != "$p" ]; do p=${p%/}; done
-  printf '%s\n' "$p"
+  case $p in /*) ;; *) p=$PWD/$p ;; esac
+  while [ -n "$p" ]; do
+    segment=${p%%/*}
+    case $p in */*) p=${p#*/} ;; *) p='' ;; esac
+    case $segment in
+      '' | .) ;;
+      ..) resolved=${resolved%/*} ;;
+      *) resolved+=/$segment ;;
+    esac
+  done
+  printf '%s\n' "${resolved:-/}"
 }
 
 check_regex() {
@@ -157,7 +166,9 @@ The scoreboard, one fact per line: a key, then its values. Lines, in output orde
 A month, a project, an outcome or a cause without questions has no line; the other lines always
 print.
 Filters choose the questions every line counts:
-  --cwd PATH   questions asked in PATH or beneath it
+  --cwd PATH   questions asked in PATH or beneath it. A relative PATH starts at the current
+               directory; . and .. are resolved in the text alone, so PATH need not exist and
+               symbolic links are not followed
   --since T, --until T   questions asked from T on, or up to T. T is a timestamp
                (2026-10-30T10:00:00Z, 2026-10-30T10:00Z, 2026-10-30; a day or a minute covers all
                of itself) or an age (90s, 30m, 2h, 7d, 1w)
@@ -210,7 +221,9 @@ start) that have no review, whose cwd the ignore file does not match, and whose 
   dismissed, when the user's next message followed at once (at most one assistant message
   between) and is not the request that led to the question, repeated.
 Filters:
-  --cwd PATH   questions asked in PATH or beneath it
+  --cwd PATH   questions asked in PATH or beneath it. A relative PATH starts at the current
+               directory; . and .. are resolved in the text alone, so PATH need not exist and
+               symbolic links are not followed
   --grep RE    questions whose header, question or an option label matches the regular
                expression; a pattern without an uppercase letter matches any case
   --since T, --until T   questions asked from T on, or up to T. T is a timestamp
