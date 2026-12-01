@@ -4,9 +4,19 @@
 
 def notice($text): "ask-ledger: \($text)\n" | stderr | empty;
 
+def two_hex_digits: [(. / 16 | floor), . % 16] | map("0123456789abcdef"[.:. + 1]) | join("");
+
+def control_characters_escaped:
+  explode
+  | map(if . == 13 then "\\r" elif . < 32 or . == 127 then "\\u00" + two_hex_digits else [.] | implode end)
+  | join("");
+
 def field:
   if . == null or . == "" then "-"
-  else tostring | split("\\") | join("\\\\") | split("\t") | join("\\t") | split("\n") | join("\\n") end;
+  else
+    tostring | split("\\") | join("\\\\") | split("\t") | join("\\t") | split("\n") | join("\\n")
+    | if test("[\\x00-\\x1f\\x7f]") then control_characters_escaped else . end
+  end;
 
 def tsv: map(field) | join("\t");
 

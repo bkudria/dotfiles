@@ -51,8 +51,9 @@ start under /tmp, /private/tmp, /var/folders or /private/var/folders. The review
 (header exactly "Ledger") are left out as well. A question whose cwd matches the ignore file is
 left out of report and of the review queue; list without --waiting still shows it.
 
-Output is one record per line, tab-separated, "-" for an empty field; a tab, a newline or a
-backslash inside a field is written \t, \n or \\. show prints JSON.
+Output is one record per line, tab-separated, "-" for an empty field. Inside a field a tab, a
+newline, a carriage return and a backslash are written \t, \n, \r and \\, and any other control
+character or DEL as \u00XX. show prints JSON.
 A time T is a timestamp (2026-10-30T10:00:00Z, 2026-10-30T10:00Z, 2026-10-30) or an age (90s,
 30m, 2h, 7d, 1w). $ASK_LEDGER_NOW, a timestamp to the second, stands in for the current time.
 

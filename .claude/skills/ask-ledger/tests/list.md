@@ -113,6 +113,18 @@ toolu_picked#0\tTabs\\t(4 wide) (escaped)
 toolu_described#0\tIn memory\\n(per run) (escaped)
 ```
 
+A carriage return is written `\r`, and every other control character and DEL as `\u00XX`: none reaches the reader
+raw, and the line still has its eight fields. Here the header holds a carriage return, an escape sequence, a NUL
+and a DEL, and the recommended label a bell.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/control" && sed -n 8p "$FIXTURES/store/questions.jsonl" | jq -c '.header = "Mo\rde\u001b[31m\u0000\u007f" | .options[0].label = "Ring\u0007 once"' > "$AL_TEST_TMP/control/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/control" ask-ledger list | awk -F '\t' '{ print NF; print $4; print $6 }'
+8
+Mo\rde\u001b[31m\u0000\u007f
+Ring\u0007 once
+```
+
 Typed text stands in double quotes after any picks, cut to 60 characters with a closing `…`.
 
 ```scrut

@@ -49,6 +49,15 @@ Usage: ask-ledger annotate <id>... --cause C --reason TEXT
 
 `--help` is the documentation, so the statements a caller depends on are pinned here.
 
+How a field is escaped, which a caller needs to split a line and to read a field back.
+
+```scrut
+$ ask-ledger --help | grep -A 2 '^Output is'
+Output is one record per line, tab-separated, "-" for an empty field. Inside a field a tab, a
+newline, a carriage return and a backslash are written \t, \n, \r and \\, and any other control
+character or DEL as \u00XX. show prints JSON.
+```
+
 A `--cwd` that names the wrong directory answers with nothing instead of an error, so both commands that take it
 say how the path is read.
 
