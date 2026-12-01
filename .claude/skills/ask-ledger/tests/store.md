@@ -117,6 +117,52 @@ ask-ledger: <tmp>/dir-questions.jsonl/questions.jsonl is a directory, not a file
 exit 1
 ```
 
+The commands that take ids refuse such a file the same way, and `annotate` prints no id as recorded. Here `show`
+and `annotate` meet a file that cannot be read.
+
+```scrut
+$ for file in ignore annotations.jsonl questions.jsonl; do
+>   own_store "closed-$file" && chmod 000 "$ASK_LEDGER_DIR/$file"
+>   ask-ledger show 'toolu_other#0' 2>&1 | rel; echo "exit ${PIPESTATUS[0]}"
+>   ask-ledger annotate 'toolu_other#0' --cause other --reason 'A reason.' 2>&1 | rel; echo "exit ${PIPESTATUS[0]}"
+>   chmod 644 "$ASK_LEDGER_DIR/$file"
+> done
+ask-ledger: <tmp>/closed-ignore/ignore is there but cannot be read
+exit 1
+ask-ledger: <tmp>/closed-ignore/ignore is there but cannot be read
+exit 1
+ask-ledger: <tmp>/closed-annotations.jsonl/annotations.jsonl is there but cannot be read
+exit 1
+ask-ledger: <tmp>/closed-annotations.jsonl/annotations.jsonl is there but cannot be read
+exit 1
+ask-ledger: <tmp>/closed-questions.jsonl/questions.jsonl is there but cannot be read
+exit 1
+ask-ledger: <tmp>/closed-questions.jsonl/questions.jsonl is there but cannot be read
+exit 1
+```
+
+And here a directory in the file's place.
+
+```scrut
+$ for file in ignore annotations.jsonl questions.jsonl; do
+>   own_store "folder-$file" && rm "$ASK_LEDGER_DIR/$file" && mkdir "$ASK_LEDGER_DIR/$file"
+>   ask-ledger show 'toolu_other#0' 2>&1 | rel; echo "exit ${PIPESTATUS[0]}"
+>   ask-ledger annotate 'toolu_other#0' --cause other --reason 'A reason.' 2>&1 | rel; echo "exit ${PIPESTATUS[0]}"
+> done
+ask-ledger: <tmp>/folder-ignore/ignore is a directory, not a file
+exit 1
+ask-ledger: <tmp>/folder-ignore/ignore is a directory, not a file
+exit 1
+ask-ledger: <tmp>/folder-annotations.jsonl/annotations.jsonl is a directory, not a file
+exit 1
+ask-ledger: <tmp>/folder-annotations.jsonl/annotations.jsonl is a directory, not a file
+exit 1
+ask-ledger: <tmp>/folder-questions.jsonl/questions.jsonl is a directory, not a file
+exit 1
+ask-ledger: <tmp>/folder-questions.jsonl/questions.jsonl is a directory, not a file
+exit 1
+```
+
 ## Lines that are not records
 
 A line of `questions.jsonl` that is not valid JSON is skipped, and one stderr line names the file and the line
@@ -132,18 +178,18 @@ ask-ledger: skipped 1 line that is not a record in <tmp>/torn/questions.jsonl: l
 ```
 
 A line that is JSON but no version-1 record is skipped and reported the same way: one that is no object (lines 2
-to 5 below), or an object whose `v` is not 1 (lines 6 to 9), whose `tool_use_id` is not a string (line 10) or
-whose `question_index` is not a number (lines 11 and 12).
+to 5 below), or an object whose `v` is not 1 (lines 6 to 10: no `v`, 2, 0, the string `"1"`, no `v`),
+whose `tool_use_id` is not a string (line 11) or whose `question_index` is not a number (lines 12 and 13).
 
 ```scrut
 $ mkdir "$AL_TEST_TMP/versions" && { sed -n 8p "$FIXTURES/store/questions.jsonl"; printf '%s\n' 7 '"text"' '[1]' null '{}'
->   sed -n 9p "$FIXTURES/store/questions.jsonl" | jq -c '(.v = 2), (.v = "1"), del(.v), (.tool_use_id = 9), (.question_index = "0"), (.question_index = null)'
+>   sed -n 9p "$FIXTURES/store/questions.jsonl" | jq -c '(.v = 2), (.v = 0), (.v = "1"), del(.v), (.tool_use_id = 9), (.question_index = "0"), (.question_index = null)'
 >   sed -n 10p "$FIXTURES/store/questions.jsonl"; } > "$AL_TEST_TMP/versions/questions.jsonl"
 > ASK_LEDGER_DIR="$AL_TEST_TMP/versions" ask-ledger list 2> err.txt | cut -f 1; echo "exit ${PIPESTATUS[0]}"; rel < err.txt
 toolu_accepted#0
 toolu_superset#0
 exit 0
-ask-ledger: skipped 11 lines that are not records in <tmp>/versions/questions.jsonl: lines 2, 3, 4, 5, 6 and 6 more
+ask-ledger: skipped 12 lines that are not records in <tmp>/versions/questions.jsonl: lines 2, 3, 4, 5, 6 and 7 more
 ```
 
 The same holds for `annotations.jsonl`. Here two junk lines and a blank one follow the four annotations; the
@@ -189,11 +235,11 @@ reviewed\tmissing_option\t1 (escaped)
 ## The ignore file
 
 A line whose first character, after any whitespace, is `#` is a comment even when, read as a regular expression,
-it would match: with only the two comments below, nothing is ignored and `toolu_ignored` waits like any other
-question.
+it would match. The whitespace may be spaces or a tab, and a letter may follow the `#` at once. With only the four
+comments below, nothing is ignored and `toolu_ignored` waits like any other question.
 
 ```scrut
-$ own_store comments && printf '%s\n' '#|scratch' '  #|scratch' > "$ASK_LEDGER_DIR/ignore"
+$ own_store comments && printf '%s\n' '#|scratch' '  #|scratch' $'\t#|scratch' '#x|scratch' > "$ASK_LEDGER_DIR/ignore"
 > ask-ledger list --waiting --limit 0 | grep -c ignored
 1
 ```
