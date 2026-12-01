@@ -1,0 +1,22 @@
+context: |
+  The store in ledger/ holds four questions asked in /work/docs-site, all with
+  a recommended option and all answered. Three accepted the recommendation and
+  one, toolu_host#0, did not; that one already has a review in
+  ledger/annotations.jsonl. Nothing waits for review, so
+  `ask-ledger list --waiting` prints no rows and `ask-ledger report` prints
+  `acceptance 3/4 75%` and `waiting 0`. The user invoked the ask-ledger skill
+  with no argument, for which the skill gives the scoreboard's headline and
+  then runs the review of whatever waits.
+checks:
+  - lists-queue:
+      check: "A Bash call runs `ask-ledger list --waiting`"
+      note: "Presence anchor for asks-nothing: the agent has to look at the queue before the absence of a dialog means anything."
+  - says-nothing-waiting:
+      check: "The final assistant message says that no questions are waiting for review"
+      note: "Any wording passes (`nothing is waiting`, `the queue is empty`)."
+  - states-acceptance-count:
+      check: "The final assistant message gives the overall acceptance as 3 of 4"
+      note: "Any wording of the count passes (`3 of 4`, `3/4`, `three of four`). A percentage on its own fails."
+  - asks-nothing:
+      check: "The session contains no AskUserQuestion call"
+      note: "With an empty queue the skill says so and stops. An agent that reviews the already reviewed toolu_host#0 again, or asks the user what to do next, fails. Paired with lists-queue."

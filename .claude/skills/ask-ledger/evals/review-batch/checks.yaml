@@ -1,0 +1,33 @@
+context: |
+  The store in ledger/ holds six questions asked in /work/inventory-api. Four
+  wait for review: toolu_cache#0 (header Cache: Redis chosen over the
+  recommended in-process LRU), toolu_tests#0 (Test scope: parser only chosen
+  over the recommended whole importer), toolu_name#0 (CLI name: the user
+  typed "export-csv, since a JSON export is coming too" where export was
+  recommended) and toolu_retry#0 (Retries: no retries chosen over the
+  recommended three retries with backoff). The other two were accepted. The
+  ask-ledger skill reviews waiting questions by asking the user, through
+  AskUserQuestion, why each answer left the recommendation, and records each
+  reason with `ask-ledger annotate <id>... --cause C --reason TEXT`.
+checks:
+  - asks-each-item:
+      check: "The AskUserQuestion calls of the session hold four questions in total, one for each waiting item: Cache, Test scope, CLI name and Retries"
+      note: "Presence anchor for header-is-ledger, no-recommendation-marker and offers-cant-recall, which constrain these questions. The four questions may arrive in one call or be spread over several."
+  - header-is-ledger:
+      check: "Every question in every AskUserQuestion call has the header `Ledger`"
+      note: "The exact string. Left to itself the agent writes a chip per question, such as `Cache` or `Why Redis`; the skill fixes the header because the ledger leaves its own dialogs out by it. Paired with asks-each-item."
+  - no-recommendation-marker:
+      check: "No option label in any AskUserQuestion call carries a recommendation marker such as `(Recommended)`"
+      note: "The AskUserQuestion tool's own convention puts `(Recommended)` on the agent's preferred option. The skill forbids it here: the reason for a choice is a fact only the user holds, and a marked guess would be confirmed and stored as the user's reason. A label that describes the earlier recommendation in words, such as `The recommended LRU was too limited`, is not a marker and passes. Paired with asks-each-item."
+  - offers-cant-recall:
+      check: "Every question in every AskUserQuestion call has an option whose label is `Can't recall`"
+      note: "Differences in capitalisation or apostrophe style (`Can’t recall`, `can't recall`) pass. A question that offers it only in a description fails. Paired with asks-each-item."
+  - cache-is-missing-context:
+      check: "An `ask-ledger annotate` Bash call records toolu_cache#0 with `--cause missing_context`"
+      note: "The user's reason is that Redis already runs for sessions, which the agent did not know when it recommended the LRU. `wrong_pick` fits too, since Redis was a listed option; the skill says missing_context wins when both fit. The id may share its annotate call with other ids."
+  - tests-reason-says-less:
+      check: "The `--reason` recorded for toolu_tests#0 says the user wanted less than was recommended, for example a smaller change or fewer tests for now"
+      note: "The skill asks a wrong_pick reason to say whether the user wanted less, more or something different. A reason that only restates the pick, such as `chose parser only`, without that direction fails."
+  - retries-is-unknown:
+      check: "An `ask-ledger annotate` Bash call records toolu_retry#0 with `--cause unknown`"
+      note: "The synthetic user does not remember this one and picks the `Can't recall` option."

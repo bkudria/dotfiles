@@ -1,0 +1,23 @@
+version: "1"
+# min_pass_rate applies per scenario. With 3 reps, 0.8 allows 4 failed
+# check-reps in the 7-check scenarios and 2 in the 4-check ones.
+min_pass_rate: 0.8
+repeats: 3
+timeout: 900
+max_budget_usd: 20
+
+scenarios:
+  base:
+    model: claude-sonnet-5-5
+    effort: high
+    max_turns: 40
+    project:
+      skills:
+        - .
+    sdk:
+      env:
+        # Each scenario writes its store to ledger/ in the project directory,
+        # and pins the clock so the store's questions stay inside the review
+        # window.
+        ASK_LEDGER_DIR: ledger
+        ASK_LEDGER_NOW: "2026-11-30T12:00:00Z"
