@@ -5,7 +5,7 @@ def labels: join(" | ");
 # Only the first 600 characters are scanned for whitespace runs: jq's gsub takes time quadratic in the
 # number of matches.
 def typed_start:
-  (.[:600] | gsub("\\s+"; " ") | sub("^ "; "") | sub(" $"; "")) as $text
+  (.[:600] | gsub("\\s+"; " ")) as $text
   | if ($text | length) > 60 or length > 600 then $text[:59] + "…" else $text end
   | "\"\(.)\"";
 

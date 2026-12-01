@@ -130,6 +130,15 @@ $ ask-ledger list --limit 0 | cut -f 1,7 | grep typed_plain
 toolu_typed_plain#0\t"Neither: keep the layout in docs\\\\layout.md" (escaped)
 ```
 
+Only the first 600 characters of typed text are read. When they shrink to fewer than 60, the `…` still says that
+more follows: here one word, 700 spaces and another word.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/spaces" && grep '"toolu_typed_plain"' "$FIXTURES/store/questions.jsonl" | jq -c '.typed = "word" + (" " * 700) + "tail"' > "$AL_TEST_TMP/spaces/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/spaces" ask-ledger list | cut -f 7
+"word …"
+```
+
 ## Cause
 
 The last column is the cause recorded by the latest review of the question, `-` when it has none.
