@@ -44,7 +44,9 @@ def outcome:
 # compare as strings with a question's asked time. $now is in epoch seconds.
 def bound($spec; $now):
   if $spec | test("^[0-9]+[smhdw]$") then
-    ($now - ($spec[:-1] | tonumber) * {s: 1, m: 60, h: 3600, d: 86400, w: 604800}[$spec[-1:]] | floor | todate)
+    # todate fails for a second too far from the epoch, which an age of many digits reaches.
+    (try ($now - ($spec[:-1] | tonumber) * {s: 1, m: 60, h: 3600, d: 86400, w: 604800}[$spec[-1:]] | floor | todate)
+     catch refuse(""))
     | {from: ., to: .}
   else
     # fromdateiso8601 rolls an impossible date or time over (2026-02-30 is 2 March), so the time is

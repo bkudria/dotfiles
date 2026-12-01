@@ -441,6 +441,17 @@ ask-ledger: --until needs a value; see ask-ledger list --help
 exit 2
 ```
 
+So is an age that reaches back further than any time: more seconds than a date can be worked out for. `report`
+refuses it as `list` does.
+
+```scrut
+$ ask-ledger list --since 999999999999d 2>&1; echo "exit $?"; ask-ledger report --until 999999999999d 2>&1; echo "exit $?"
+ask-ledger: --since 999999999999d is not a timestamp (2026-10-30T10:00:00Z, 2026-10-30) or an age (30m, 2h, 7d); see ask-ledger list --help
+exit 2
+ask-ledger: --until 999999999999d is not a timestamp (2026-10-30T10:00:00Z, 2026-10-30) or an age (30m, 2h, 7d); see ask-ledger report --help
+exit 2
+```
+
 ## An empty answer
 
 When no question matches, stdout stays empty, one stderr line says so with the filters that applied, and the exit
