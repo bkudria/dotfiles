@@ -39,6 +39,8 @@ Present what's new. In a repeating per-item gate, that means the item — not th
 
 In any project with tests (`spec/`, `test/`, `tests/`, `__tests__/`, or similar), load the `testing-strategy` skill **before writing an implementation plan or any production code**. No exceptions to loading it — not for small or obvious changes, not for bug fixes where investigation already made the fix clear, not when a session drifts from investigation into implementation, not when source edits ride along with config or YAML changes.
 
+In a repo of unrelated parts, such as dotfiles or a monorepo, "project" means the smallest part that stands on its own, such as a skill, plugin, package or app, plus any file its tests exercise. Otherwise it means the whole repo. If the boundary is unclear, use the larger one.
+
 Checkpoint: before your first change to a non-test source file in the project, whether through Edit, Write, Bash, or anything else, if the project has tests and the skill isn't loaded, stop and load it. Then follow its TDD workflow, implementation protocol, and plan review checklist. The skill decides which changes need a new test. Where one does, code you wrote before seeing that test fail means RED got skipped — delete that code and start over. This never covers code you didn't write in this task.
 
 ## Text that persists
