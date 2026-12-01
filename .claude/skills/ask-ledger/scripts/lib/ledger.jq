@@ -89,7 +89,10 @@ def ignore_lines($text):
   | map({l: (.key + 1), re: .value} | select(.re | test("\\S") and (startswith("#") | not))
         | .valid = (.re as $re | try ("" | test($re) | true) catch false));
 
-#: Every stored question as {id, asked, outcome, human, review_dialog, ignored, annotation, r}: id is <tool_use_id>#<question_index>, asked is the UTC second it was asked (null when unknown), ignored says whether its cwd matches a pattern of the ignore file, annotation is the last line of annotations.jsonl with its id or null, r the fact record. Lines of questions.jsonl and annotations.jsonl that are not records are reported on stderr.
+#: A fact record's option labels as a set, whatever their case and order: the key that questions with the same menu share.
+def menu: [.options[]?.label | strings | ascii_downcase] | unique | tojson;
+
+#: Every stored question as {id, asked, outcome, marked, gate, human, review_dialog, ignored, annotation, r}: id is <tool_use_id>#<question_index>, asked is the UTC second it was asked (null when unknown), marked says whether an option carries a recommendation, gate whether five or more stored questions share its menu, ignored whether its cwd matches a pattern of the ignore file, annotation is the last line of annotations.jsonl with its id or null, r the fact record. Lines of the store's files that cannot be used are reported on stderr.
 def questions:
   $ARGS.named as $store
   | parse($store.annotations | split("\n")[]) as $reviews
@@ -97,6 +100,7 @@ def questions:
   | ignore_lines($store.ignore) as $ignore
   | [$ignore[] | select(.valid) | .re] as $patterns
   | parse(inputs) as $parsed
+  | (reduce $parsed.rows[] as $r ({}; .[$r | menu] += 1)) as $menus
   | ($parsed.skipped | skipped_notice("\($store.dir)/questions.jsonl")),
     ($reviews.skipped | skipped_notice("\($store.dir)/annotations.jsonl")),
     ($ignore[] | select(.valid | not)
@@ -105,8 +109,15 @@ def questions:
      | "\(.tool_use_id)#\(.question_index)" as $id
      | .cwd as $cwd
      | {id: $id, asked: (.asked_at | if type == "string" then .[:19] + "Z" else null end),
-        outcome: outcome, human: human, review_dialog: review_dialog,
+        outcome: outcome, marked: (recommended | length > 0), gate: ($menus[menu] >= 5),
+        human: human, review_dialog: review_dialog,
         ignored: any($patterns[]; . as $re | $cwd | strings | test($re)), annotation: $notes[$id], r: .}];
+
+#: The input ids when each is a key of $by_id; otherwise ends the program as a usage error of command $command (exit status 2) that names the ids that are not.
+def known($by_id; $command):
+  map(select($by_id[.] == null)) as $unknown
+  | if $unknown == [] then .
+    else "ask-ledger: not in the store: \($unknown | join(", ")); see ask-ledger \($command) --help\n" | halt_error(2) end;
 
 #: True for a question that counts: a person answered it, and it is not a review dialog.
 def counted: .human and (.review_dialog | not);

@@ -38,6 +38,7 @@ backslash inside a field is written \t, \n or \\.
 
 Commands:
   list [--waiting] [filters]   one line per question, newest first; --waiting is the review queue
+  show <id>...                 questions in full, as JSON
 
 Only questions a person answered count: origin cli, in a session that did not start under /tmp,
 /private/tmp, /var/folders or /private/var/folders. The review's own dialogs (header exactly
@@ -58,16 +59,22 @@ optional() {
 }
 
 JQ_ARGS=()
-# run_jq <command>: runs lib/<command>.jq over the store, with the JQ_ARGS options.
+# run_jq <command> [<id>...]: runs lib/<command>.jq over the store, with the JQ_ARGS options and the ids as
+# its positional arguments.
 run_jq() {
-  local status
+  local status program=$LIB/$1.jq
+  shift
   [ -r "$DIR/questions.jsonl" ] ||
     fail "cannot read $DIR/questions.jsonl; set ASK_LEDGER_DIR to the directory that holds the ledger"
   jq -n -R -r -L "$LIB" --arg dir "$DIR" --rawfile annotations "$(optional "$DIR/annotations.jsonl")" --rawfile ignore "$(optional "$DIR/ignore")" \
-    ${JQ_ARGS[@]+"${JQ_ARGS[@]}"} -f "$LIB/$1.jq" < "$DIR/questions.jsonl"
+    ${JQ_ARGS[@]+"${JQ_ARGS[@]}"} -f "$program" --args "$@" < "$DIR/questions.jsonl"
   status=$?
-  # 141: the reader closed the pipe before jq had written everything.
-  [ $status -eq 0 ] || [ $status -eq 141 ] || fail "jq failed (exit $status) on the store in $DIR"
+  case $status in
+    0) ;;
+    2) exit 2 ;; # the program reported a usage error
+    141) ;;      # the reader closed the pipe before jq had written everything
+    *) fail "jq failed (exit $status) on the store in $DIR" ;;
+  esac
 }
 
 # abs_path <path>: the path with a leading ~/ expanded, made absolute, without trailing slashes.
@@ -179,12 +186,75 @@ EOF
   run_jq list
 }
 
+cmd_show() {
+  [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
+    cat << 'EOF'
+Usage: ask-ledger show <id>...
+
+Each question in full, one JSON object per line, in the order of the ids. Any stored question can
+be shown, also one that list leaves out. An id that is not in the store is a usage error, and
+then nothing is printed.
+
+Keys that show works out:
+  id             <tool_use_id>#<question_index>
+  outcome        as list prints it
+  human          false when the origin is not cli or the session started under a temporary directory
+  review_dialog  true for the review's own dialogs (header exactly "Ledger")
+  ignored        true when the cwd matches the ignore file
+  marked         true when an option is recommended
+  gate           true when its option labels, as a set whatever their case and order, are on five or
+                 more stored questions: a repeating menu such as Continue / Skip / Pause
+  annotation     its latest review as {id, reviewed_at, cause, reason}, or null
+  siblings       the other questions of its call, in call order, each as
+                 {id, header, question, recommended, chosen, typed, outcome}
+
+Keys of the stored record (null where one does not apply):
+  v                                    1, the record version
+  tool_use_id, question_index, question_count
+                                       the call, the question's index in it (from 0), how many it asked
+  file, line, result_line, uuid        the transcript, the lines of the call and of its result in it
+                                       (from 1), the uuid of the call's entry
+  asked_at, answered_at                UTC times of the call and of its result
+  cwd, session_cwd                     the working directory of the call; the session's first one
+  git_branch, cc_version, model, origin, skill
+                                       from the call's entry; origin is cli, sdk or the entrypoint
+  header, question, multi_select       as shown to the user
+  options[]                            label (without its recommendation marker), label_raw (as
+                                       shown), description, recommended
+  result                               answered, dismissed (Esc or Cancel), clarify ("Chat about this"),
+                                       timeout, not_shown, or none (no result recorded)
+  result_text                          the result's text when result is not answered
+  answer                               the raw answer string recorded for this question
+  chosen[]                             the listed labels picked, without markers
+  typed                                text the user typed that is not a listed label
+  notes                                a note attached to the answer
+  request                              the typed user message that opened the turn
+  prose, prose_message_chars           the assistant's text of the turn before the question; how many
+                                       of its characters sit in the question's own message
+  followup, followup_at, followup_gap  the first typed user message after the result, its time, and
+                                       how many assistant messages lie between
+EOF
+    exit 0
+  }
+  local ids=()
+  while [ $# -gt 0 ]; do
+    case $1 in
+      -*) usage_error "unknown option $1" ;;
+      *) ids+=("$1") ;;
+    esac
+    shift
+  done
+  [ ${#ids[@]} -gt 0 ] || usage_error "show needs at least one id"
+  need jq
+  run_jq show "${ids[@]}"
+}
+
 case ${1-} in
   '' | -h | --help)
     index_help
     exit 0
     ;;
-  list)
+  list | show)
     CMD=$1
     shift
     ;;
