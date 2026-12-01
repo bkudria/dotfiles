@@ -106,7 +106,6 @@ find_store() {
 
 NO_FILE=/dev/null
 STORE_FILE=''
-# store_file <name>: sets STORE_FILE to that file of the store, or to NO_FILE when the store has none.
 store_file() {
   STORE_FILE=$NO_FILE
   [ -e "$DIR/$1" ] || return 0
