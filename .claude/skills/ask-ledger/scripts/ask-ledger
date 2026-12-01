@@ -27,32 +27,38 @@ index_help() {
 Usage: ask-ledger <command> [<args>] [options]
 
 Reads the ask ledger: one record for every question Claude asked through AskUserQuestion, with
-what was recommended and what the user chose. The store is the directory $ASK_LEDGER_DIR, else
-${XDG_DATA_HOME:-~/.local/share}/ask-ledger:
+what was recommended and what the user chose. A review adds the user's reason for an answer
+that left the recommendation.
+
+Commands:
+  report [filters]             the scoreboard: how often the recommendation was accepted, the
+                               outcomes, what waits for review, what the reviews found
+  list [--waiting] [filters]   one line per question, newest first; --waiting is the review queue
+  show <id>...                 questions in full, as JSON
+  annotate <id>... --cause C --reason TEXT
+                               record the review of questions
+A question's id is <tool_use_id>#<index of the question in its call, from 0>, as list prints it.
+
+The store is the directory $ASK_LEDGER_DIR, else ${XDG_DATA_HOME:-~/.local/share}/ask-ledger:
   questions.jsonl     one record per question
   annotations.jsonl   one line per review of a question; a question's latest line counts
   ignore              one regular expression per line, matched anywhere in a question's cwd; blank
                       lines and lines starting with # are skipped
-A line of these files that cannot be read as what it should be is skipped and named on stderr.
+A line of these files that cannot be used is skipped and named on stderr.
+
+report and list count only questions a person answered: origin cli, in a session that did not
+start under /tmp, /private/tmp, /var/folders or /private/var/folders. The review's own dialogs
+(header exactly "Ledger") are left out as well. A question whose cwd matches the ignore file is
+left out of report and of the review queue; list without --waiting still shows it.
+
 Output is one record per line, tab-separated, "-" for an empty field; a tab, a newline or a
-backslash inside a field is written \t, \n or \\.
+backslash inside a field is written \t, \n or \\. show prints JSON.
+A time T is a timestamp (2026-10-30T10:00:00Z, 2026-10-30T10:00Z, 2026-10-30) or an age (90s,
+30m, 2h, 7d, 1w). $ASK_LEDGER_NOW, a timestamp to the second, stands in for the current time.
 
-Commands:
-  list [--waiting] [filters]   one line per question, newest first; --waiting is the review queue
-  show <id>...                 questions in full, as JSON
-  annotate <id>... --cause C --reason TEXT
-                               record a review of questions
-
-Only questions a person answered count: origin cli, in a session that did not start under /tmp,
-/private/tmp, /var/folders or /private/var/folders. The review's own dialogs (header exactly
-"Ledger") do not count either. A question whose cwd matches the ignore file still counts, but
-never waits for review.
-
-A time T is a timestamp (2026-10-30T10:00:00Z, 2026-10-30T10:00Z, 2026-10-30) or an age (90s, 30m,
-2h, 7d, 1w). $ASK_LEDGER_NOW, a timestamp to the second, stands in for the current time.
-
-`ask-ledger <command> --help` describes each command's fields and options. Exit status: 0 answered
-(an empty answer says so on stderr), 1 the store or a tool (jq, lockf) is unusable, 2 usage error.
+`ask-ledger <command> --help` describes each command's fields and options. Exit status: 0
+answered (an empty answer says so on stderr), 1 the store or a tool (jq, lockf) is unusable,
+2 usage error.
 EOF
 }
 
@@ -110,6 +116,72 @@ bound() {
     usage_error "$1 $2 is not a timestamp (2026-10-30T10:00:00Z, 2026-10-30) or an age (30m, 2h, 7d)"
 }
 
+CWD='' SINCE=null UNTIL=null FILTERS='' TAKEN=0
+# take_filter <args...>: parses --cwd, --since or --until at $1 with its value; sets TAKEN to how many
+# arguments it used and adds the filter, as typed, to FILTERS.
+take_filter() {
+  TAKEN=0
+  case $1 in
+    --cwd | --since | --until)
+      [ $# -ge 2 ] || usage_error "$1 needs a value"
+      case $1 in
+        --cwd) CWD=$(abs_path "$2") ;;
+        --since) SINCE=$(bound "$1" "$2") || exit ;;
+        --until) UNTIL=$(bound "$1" "$2") || exit ;;
+      esac
+      FILTERS+=" $1 $2"
+      TAKEN=2
+      ;;
+  esac
+}
+
+cmd_report() {
+  [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
+    cat << 'EOF'
+Usage: ask-ledger report [--cwd PATH] [--since T] [--until T]
+
+The scoreboard, one fact per line: a key, then its values. Lines, in output order:
+  acceptance k/n pct         of the questions that recommended an option and got an answer (n),
+                             those answered with exactly the recommendation (k); pct is "-" when
+                             n is 0
+  month YYYY-MM k/n pct      the same by the month the question was asked, newest first
+  project CWD k/n pct        the same by the cwd of the call, largest n first
+  gates k/n pct              the same for gates: questions whose option labels, as a set whatever
+                             their case and order, are on five or more stored questions (a
+                             repeating menu such as Continue / Skip / Pause)
+  non_gates k/n pct          the same for all other questions
+  outcome NAME count         questions by outcome (list --help names the outcomes)
+  ignored count              questions left out of every other line because their cwd matches the
+                             ignore file
+  waiting count              questions waiting for review that were asked in the last 30 days:
+                             what list --waiting lists
+  waiting_older count        questions that would wait but were asked earlier
+  reviewed CAUSE count       reviewed questions by the cause of their latest review
+A month, a project, an outcome or a cause without questions has no line; the other lines always
+print.
+Filters choose the questions every line counts:
+  --cwd PATH   questions asked in PATH or beneath it
+  --since T, --until T   questions asked from T on, or up to T; a day or a minute covers all of
+               itself
+EOF
+    exit 0
+  }
+  need jq
+  read_clock
+  while [ $# -gt 0 ]; do
+    take_filter "$@"
+    if [ "$TAKEN" -gt 0 ]; then shift "$TAKEN"; continue; fi
+    case $1 in
+      -*) usage_error "unknown option $1" ;;
+      *) usage_error "report takes no operand" ;;
+    esac
+  done
+  local window
+  window=$(bound --since "$WINDOW")
+  JQ_ARGS=(--arg cwd "$CWD" --argjson since "$SINCE" --argjson until "$UNTIL" --argjson window "$window" --arg causes "$CAUSES")
+  run_jq report
+}
+
 cmd_list() {
   [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
     cat << 'EOF'
@@ -129,45 +201,40 @@ One line per question, newest first: id, asked, cwd, header, outcome, recommende
                dismissed, clarify, timeout, not_shown   the dialog ended without an answer:
                              Esc or Cancel, "Chat about this", no answer in time, never shown
                unanswered    no result was recorded
+               a result this version does not know is printed as it is
   recommended  the labels of the options marked as recommended, joined with " | "
   answer       the labels picked, joined with " | ", then any typed text in double quotes,
                its whitespace runs as one space, cut to 60 characters (ending with …)
-  cause        the cause its latest review recorded
---waiting lists the review queue: questions asked in the last 30 days (--since T sets another start)
-that have no review, whose cwd the ignore file does not match, and whose outcome is
+  cause        the cause its latest review recorded (annotate --help names the causes)
+--waiting lists the review queue: questions asked in the last 30 days (--since T sets another
+start) that have no review, whose cwd the ignore file does not match, and whose outcome is
   other_option, partial, typed, mixed or clarify, or
-  dismissed, when the user's next message followed at once (at most one assistant message between)
-  and is not the request that led to the question, repeated.
+  dismissed, when the user's next message followed at once (at most one assistant message
+  between) and is not the request that led to the question, repeated.
 Filters:
   --cwd PATH   questions asked in PATH or beneath it
-  --grep RE    questions whose header, question or an option label matches the regular expression;
-               a pattern without an uppercase letter matches any case
-  --since T, --until T   questions asked from T on, or up to T; a day or a minute covers all of itself
-  --limit N    at most N questions (default 20; 0 removes the limit); a stderr line counts the rest
+  --grep RE    questions whose header, question or an option label matches the regular
+               expression; a pattern without an uppercase letter matches any case
+  --since T, --until T   questions asked from T on, or up to T; a day or a minute covers all of
+               itself
+  --limit N    at most N questions (default 20; 0 removes the limit); a stderr line counts the
+               rest
 EOF
     exit 0
   }
   need jq
   read_clock
-  local limit=20 cwd='' grep='' since=null until=null filters='' waiting=false
+  local limit=20 grep='' waiting=false
   while [ $# -gt 0 ]; do
+    take_filter "$@"
+    if [ "$TAKEN" -gt 0 ]; then shift "$TAKEN"; continue; fi
     case $1 in
       --waiting) waiting=true ;;
-      --cwd | --grep)
+      --grep)
         [ $# -ge 2 ] || usage_error "$1 needs a value"
-        if [ "$1" = --cwd ]; then
-          cwd=$(abs_path "$2")
-        else
-          check_regex "$1" "$2"
-          grep=$2
-        fi
-        filters+=" $1 $2"
-        shift
-        ;;
-      --since | --until)
-        [ $# -ge 2 ] || usage_error "$1 needs a value"
-        if [ "$1" = --since ]; then since=$(bound "$1" "$2") || exit; else until=$(bound "$1" "$2") || exit; fi
-        filters+=" $1 $2"
+        check_regex "$1" "$2"
+        grep=$2
+        FILTERS+=" $1 $2"
         shift
         ;;
       --limit)
@@ -180,12 +247,12 @@ EOF
     esac
     shift
   done
-  if [ "$waiting" = true ] && [ "$since" = null ]; then
-    since=$(bound --since "$WINDOW")
-    filters=" --since $WINDOW$filters"
+  if [ "$waiting" = true ] && [ "$SINCE" = null ]; then
+    SINCE=$(bound --since "$WINDOW")
+    FILTERS=" --since $WINDOW$FILTERS"
   fi
-  JQ_ARGS=(--argjson limit "$limit" --arg cwd "$cwd" --arg grep "$grep" --argjson since "$since" --argjson until "$until"
-    --arg filters "$filters" --argjson waiting "$waiting")
+  JQ_ARGS=(--argjson limit "$limit" --arg cwd "$CWD" --arg grep "$grep" --argjson since "$SINCE" --argjson until "$UNTIL"
+    --arg filters "$FILTERS" --argjson waiting "$waiting")
   run_jq list
 }
 
@@ -317,7 +384,7 @@ case ${1-} in
     index_help
     exit 0
     ;;
-  list | show | annotate)
+  report | list | show | annotate)
     CMD=$1
     shift
     ;;

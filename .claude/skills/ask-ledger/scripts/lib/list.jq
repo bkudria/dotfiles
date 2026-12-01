@@ -20,10 +20,8 @@ def matches($re):
   | any(.header, .question, .options[]?.label; strings | test($re; $flags));
 
 def wanted:
-  l::counted
-  and ($cwd == "" or (.r.cwd | l::under($cwd)))
+  l::selected($cwd; $since; $until)
   and ($grep == "" or (.r | matches($grep)))
-  and l::within($since; $until)
   and (($waiting | not) or l::waiting);
 
 (l::questions | map(select(wanted)) | l::newest_first) as $found

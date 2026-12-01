@@ -6,10 +6,10 @@
 #: Prints "ask-ledger: <text>" on stderr; emits nothing.
 def notice($text): "ask-ledger: \($text)\n" | stderr | empty;
 
-#: One TSV field: "-" for null or "", otherwise the string with backslash, TAB and newline written \\, \t and \n.
+#: One TSV field: "-" for null or "", otherwise the string (a number as its digits) with backslash, TAB and newline written \\, \t and \n.
 def field:
   if . == null or . == "" then "-"
-  else split("\\") | join("\\\\") | split("\t") | join("\\t") | split("\n") | join("\\n") end;
+  else tostring | split("\\") | join("\\\\") | split("\t") | join("\\t") | split("\n") | join("\\n") end;
 
 #: An array of values as one TSV record (each through l::field).
 def tsv: map(field) | join("\t");
@@ -121,6 +121,9 @@ def known($by_id; $command):
 
 #: True for a question that counts: a person answered it, and it is not a review dialog.
 def counted: .human and (.review_dialog | not);
+
+#: True for a counted question asked in $cwd or beneath it ("" for anywhere) and inside the bounds from l::bound (null for none).
+def selected($cwd; $since; $until): counted and ($cwd == "" or (.r.cwd | under($cwd))) and within($since; $until);
 
 #: True for a question that waits for review.
 def waiting:
