@@ -1,6 +1,7 @@
 # The rules for reading the ask ledger, as one jq module (import "ledger" as l). A program that calls
-# l::questions runs as: jq -n -R -L <this dir> --arg dir <store directory> --rawfile annotations <file>
-# --rawfile ignore <file> -f <program>, with questions.jsonl on stdin.
+# l::questions runs as: jq -n -R -L <this dir> --arg dir <store directory> --arg causes <the causes annotate
+# accepts, space-separated> --rawfile annotations <file> --rawfile ignore <file> -f <program>, with
+# questions.jsonl on stdin.
 
 def notice($text): "ask-ledger: \($text)\n" | stderr | empty;
 
@@ -69,11 +70,13 @@ def human:
 
 def review_dialog: .header == "Ledger";
 
-def parse(lines):
+def parse(lines; usable):
   [foreach lines as $text (0; . + 1;
      . as $l | $text | try fromjson catch null
-     | if type == "object" then {e: .} elif $text | test("\\S") then {$l} else empty end)]
+     | if type == "object" and usable then {e: .} elif $text | test("\\S") then {$l} else empty end)]
   | {rows: map(.e | objects), skipped: map(.l | numbers)};
+
+def annotation($causes): (.id | type) == "string" and (.cause | IN($causes[]));
 
 def skipped_notice($file):
   if length == 0 then empty
@@ -92,11 +95,11 @@ def menu: [.options[]?.label | strings | ascii_downcase] | unique | tojson;
 
 def questions:
   $ARGS.named as $store
-  | parse($store.annotations | split("\n")[]) as $reviews
-  | (reduce ($reviews.rows[] | select(.id | type == "string")) as $a ({}; .[$a.id] = $a)) as $notes
+  | parse($store.annotations | split("\n")[]; annotation($store.causes | split(" "))) as $reviews
+  | (reduce $reviews.rows[] as $a ({}; .[$a.id] = $a)) as $notes
   | ignore_lines($store.ignore) as $ignore
   | [$ignore[] | select(.valid) | .re] as $patterns
-  | parse(inputs) as $parsed
+  | parse(inputs; true) as $parsed
   | [$parsed.rows[] | {menu: menu, r: .}] as $rows
   | (reduce $rows[].menu as $menu ({}; .[$menu] += 1)) as $menus
   | ($parsed.skipped | skipped_notice("\($store.dir)/questions.jsonl")),

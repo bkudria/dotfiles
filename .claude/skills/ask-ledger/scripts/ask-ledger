@@ -44,7 +44,9 @@ The store is the directory $ASK_LEDGER_DIR, else ${XDG_DATA_HOME:-~/.local/share
   annotations.jsonl   one line per review of a question; a question's latest line counts
   ignore              one regular expression per line, matched anywhere in a question's cwd; blank
                       lines and lines starting with # are skipped
-A line of these files that cannot be used is skipped and named on stderr.
+A line that cannot be used is skipped and named on stderr: one that is not a JSON object, an
+annotation whose id is not a string or whose cause annotate does not accept, an ignore line
+that is not a regular expression. A blank line is skipped without a word.
 
 report and list count only questions a person answered: origin cli, in a session that did not
 start under /tmp, /private/tmp, /var/folders or /private/var/folders. The review's own dialogs
@@ -74,7 +76,7 @@ run_jq() {
   shift
   [ -r "$DIR/questions.jsonl" ] ||
     fail "cannot read $DIR/questions.jsonl; set ASK_LEDGER_DIR to the directory that holds the ledger"
-  jq -n -R -r -L "$LIB" --arg dir "$DIR" \
+  jq -n -R -r -L "$LIB" --arg dir "$DIR" --arg causes "$CAUSES" \
     --rawfile annotations "$(optional_file "$DIR/annotations.jsonl")" --rawfile ignore "$(optional_file "$DIR/ignore")" \
     ${JQ_ARGS[@]+"${JQ_ARGS[@]}"} -f "$program" --args "$@" < "$DIR/questions.jsonl"
   status=$?
@@ -188,7 +190,7 @@ EOF
   done
   local window
   window=$(time_bound --since "$WINDOW")
-  JQ_ARGS=(--arg cwd "$CWD" --argjson since "$SINCE" --argjson until "$UNTIL" --argjson window "$window" --arg causes "$CAUSES")
+  JQ_ARGS=(--arg cwd "$CWD" --argjson since "$SINCE" --argjson until "$UNTIL" --argjson window "$window")
   run_jq report
 }
 

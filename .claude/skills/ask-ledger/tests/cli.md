@@ -58,6 +58,15 @@ newline, a carriage return and a backslash are written \t, \n, \r and \\, and an
 character or DEL as \u00XX. show prints JSON.
 ```
 
+Which lines of the store are left out, and that the caller is told.
+
+```scrut
+$ ask-ledger --help | grep -A 2 '^A line that cannot be used'
+A line that cannot be used is skipped and named on stderr: one that is not a JSON object, an
+annotation whose id is not a string or whose cause annotate does not accept, an ignore line
+that is not a regular expression. A blank line is skipped without a word.
+```
+
 A `--cwd` that names the wrong directory answers with nothing instead of an error, so both commands that take it
 say how the path is read.
 

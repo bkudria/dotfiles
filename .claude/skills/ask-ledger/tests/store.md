@@ -70,14 +70,33 @@ toolu_reviewed_typed#0\tmissing_option (escaped)
 ask-ledger: skipped 2 lines that are not records in <tmp>/store/annotations.jsonl: lines 4, 6
 ```
 
-The notice lists at most five line numbers. A JSON object that names no question is not reported; it applies to
-nothing.
+The notice lists at most five line numbers.
 
 ```scrut
-$ printf '%s\n' '{}' 'a' 'b' 'c' 'd' 'e' >> "$ASK_LEDGER_DIR/annotations.jsonl"
+$ printf '%s\n' 'a' 'b' 'c' 'd' 'e' >> "$ASK_LEDGER_DIR/annotations.jsonl"
 > ask-ledger list --limit 1 2>&1 > /dev/null | rel
-ask-ledger: skipped 7 lines that are not records in <tmp>/store/annotations.jsonl: lines 4, 6, 8, 9, 10 and 2 more
+ask-ledger: skipped 7 lines that are not records in <tmp>/store/annotations.jsonl: lines 4, 6, 7, 8, 9 and 2 more
 ask-ledger: 30 more questions; narrow the filters or pass a larger --limit (0 removes it)
+```
+
+An annotation is a JSON object with a string `id` and one of the seven causes. Any other object is skipped and
+reported like a line that is not JSON, and reviews nothing: below, `toolu_superset` (no cause) and `toolu_other` (a
+cause that does not exist) still wait, and `toolu_reviewed` (a null cause) keeps its earlier review. `{}` and a
+numeric id are reported too. (The first command puts the fixture's `annotations.jsonl` back.)
+
+```scrut
+$ cp "$FIXTURES/store/annotations.jsonl" "$ASK_LEDGER_DIR/"
+> printf '%s\n' '{"id":"toolu_superset#0","reason":"No cause."}' '{"id":"toolu_other#0","cause":"made_up","reason":"x"}' '{"id":"toolu_reviewed#0","cause":null}' '{}' '{"id":7,"cause":"other"}' >> "$ASK_LEDGER_DIR/annotations.jsonl"
+> ask-ledger list --limit 0 2> err.txt | cut -f 1,8 | grep -e 'toolu_other#' -e superset -e 'toolu_reviewed#'; rel < err.txt
+> ask-ledger list --waiting 2> /dev/null | cut -f 1 | head -n 2 | tr '\n' ' '; echo
+> ask-ledger report 2> /dev/null | grep '^reviewed'
+toolu_other#0\t- (escaped)
+toolu_superset#0\t- (escaped)
+toolu_reviewed#0\twrong_pick (escaped)
+ask-ledger: skipped 5 lines that are not records in <tmp>/store/annotations.jsonl: lines 4, 5, 6, 7, 8
+toolu_other#0 toolu_superset#0 
+reviewed\twrong_pick\t1 (escaped)
+reviewed\tmissing_option\t1 (escaped)
 ```
 
 ## The ignore file
