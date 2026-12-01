@@ -4,8 +4,9 @@ prepend: [setup.md]
 
 # ask-ledger annotate
 
-Each case works on a store of its own. All but one take a copy of `fixtures/store` with `own_store`, which starts
-with four annotation lines; the case for `--` builds a store of one question.
+Each case works on a store of its own. All but two take a copy of `fixtures/store` with `own_store`, which starts
+with four annotation lines; the cases for an id with a dash and a tab, and for one with a line feed, each build a
+store of one question.
 
 ## One line per id
 
@@ -21,6 +22,15 @@ exit 0
 {"id":"toolu_other#0","reviewed_at":"2026-11-30T12:00:00Z","cause":"wrong_pick","reason":"Wanted less: one file is enough here."}
 {"id":"toolu_subset#0","reviewed_at":"2026-11-30T12:00:00Z","cause":"wrong_pick","reason":"Wanted less: one file is enough here."}
 6
+```
+
+The stamp is UTC whatever the caller's time zone: here the zone is 14 hours ahead of UTC and the clock stands at
+noon UTC.
+
+```scrut
+$ own_store zone && TZ=Pacific/Kiritimati ask-ledger annotate 'toolu_other#0' --cause other --reason 'A reason.' > /dev/null
+> tail -n 1 "$ASK_LEDGER_DIR/annotations.jsonl" | jq -r .reviewed_at
+2026-11-30T12:00:00Z
 ```
 
 An annotated question leaves the review queue, and `list` shows its cause: below, `toolu_other` and
@@ -41,6 +51,24 @@ toolu_accepted#0\t- (escaped)
 toolu_other#0\tnot_divergence (escaped)
 ```
 
+A review takes its question out of the queue whatever its cause. Below, each of the seven causes in turn reviews
+the question at the head of the queue, and the next cause finds another question there. Three of the ten that
+waited are left.
+
+```scrut
+$ own_store causes && for cause in wrong_pick missing_option missing_context bad_question other not_divergence unknown; do
+>   ask-ledger annotate "$(ask-ledger list --waiting | cut -f 1 | head -n 1)" --cause $cause --reason 'A reason.'
+> done; ask-ledger list --waiting | cut -f 1 | tr '\n' ' '; echo
+toolu_other#0\twrong_pick (escaped)
+toolu_superset#0\tmissing_option (escaped)
+toolu_subset#0\tmissing_context (escaped)
+toolu_typed_marked#0\tbad_question (escaped)
+toolu_mixed#0\tother (escaped)
+toolu_typed_plain#0\tnot_divergence (escaped)
+toolu_dismiss_differs#0\tunknown (escaped)
+toolu_dismiss_gap1#0 toolu_gate2#0 toolu_clarify#0 
+```
+
 `--` ends the options: every word after it is an id, also one that begins with a dash. The id is printed as
 `list` prints it, so a tab inside it is written `\t`. Here the store holds one question, whose id has both.
 
@@ -51,6 +79,34 @@ $ mkdir "$AL_TEST_TMP/dashed" && sed -n 9p "$FIXTURES/store/questions.jsonl" | j
 -toolu\\tdashed#0\tother (escaped)
 -toolu\\tdashed#0\tother (escaped)
 ["-toolu\tdashed#0","other"]
+```
+
+Several ids may follow `--`, and a word that is an option before it is an id after it: below, the first call
+records both its ids, and the second looks up `--cause` and `unknown` as ids and records nothing.
+
+```scrut
+$ own_store several && ask-ledger annotate --cause other --reason 'A reason.' -- 'toolu_other#0' 'toolu_subset#0'; echo "exit $?"
+> ask-ledger annotate --cause other --reason 'A reason.' -- 'toolu_mixed#0' --cause unknown 2>&1; echo "exit $?"
+> tail -n +5 "$ASK_LEDGER_DIR/annotations.jsonl" | jq -c '[.id, .cause]'
+toolu_other#0\tother (escaped)
+toolu_subset#0\tother (escaped)
+exit 0
+ask-ledger: not in the store: --cause, unknown; see ask-ledger annotate --help
+exit 2
+["toolu_other#0","other"]
+["toolu_subset#0","other"]
+```
+
+A line feed inside an id is written `\n` where the id is printed, and the annotation is still one JSON line. Here
+the store holds one question, whose id has one.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/broken" && sed -n 9p "$FIXTURES/store/questions.jsonl" | jq -c '.tool_use_id = "toolu\nbroken"' > "$AL_TEST_TMP/broken/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/broken" ask-ledger annotate $'toolu\nbroken#0' --cause other --reason 'A reason.'
+> wc -l < "$AL_TEST_TMP/broken/annotations.jsonl" | tr -d ' '; jq -c '[.id, .cause]' "$AL_TEST_TMP/broken/annotations.jsonl"
+toolu\\nbroken#0\tother (escaped)
+1
+["toolu\nbroken#0","other"]
 ```
 
 ## What annotate refuses
