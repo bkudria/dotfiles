@@ -36,6 +36,18 @@ toolu_accepted#0\t- (escaped)
 toolu_other#0\tnot_divergence (escaped)
 ```
 
+`--` ends the options: every word after it is an id, also one that begins with a dash. The id is printed as
+`list` prints it, so a tab inside it is written `\t`. Here the store holds one question, whose id has both.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/dashed" && sed -n 9p "$FIXTURES/store/questions.jsonl" | jq -c '.tool_use_id = "-toolu\tdashed"' > "$AL_TEST_TMP/dashed/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/dashed" ask-ledger annotate --cause other --reason 'A reason.' -- "$(printf -- '-toolu\tdashed#0')"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/dashed" ask-ledger list | cut -f 1,9; jq -c '[.id, .cause]' "$AL_TEST_TMP/dashed/annotations.jsonl"
+-toolu\\tdashed#0\tother (escaped)
+-toolu\\tdashed#0\tother (escaped)
+["-toolu\tdashed#0","other"]
+```
+
 ## What annotate refuses
 
 An id that is not in the store: exit 2, and no line is appended for any id of the call.

@@ -128,7 +128,7 @@ run_jq() {
   ignore=$STORE_FILE
   jq -n -R -r -L "$LIB" --arg dir "$DIR" --arg causes "$CAUSES" \
     --rawfile annotations "$annotations" --rawfile ignore "$ignore" \
-    ${JQ_ARGS[@]+"${JQ_ARGS[@]}"} -f "$program" --args "$@" < "$questions"
+    ${JQ_ARGS[@]+"${JQ_ARGS[@]}"} -f "$program" --args -- "$@" < "$questions"
   status=$?
   case $status in
     0) ;;
@@ -346,7 +346,7 @@ Usage: ask-ledger show <id>...
 
 Each question in full, one JSON object per line, in the order of the ids. Any stored question can
 be shown, also one that list leaves out. An id that is not in the store is a usage error, and
-then nothing is printed.
+then nothing is printed. -- ends the options, so an id that begins with a dash goes after it.
 
 Keys that show works out:
   id             <tool_use_id>#<question_index>
@@ -394,6 +394,11 @@ cmd_show() {
   local ids=()
   while [ $# -gt 0 ]; do
     case $1 in
+      --)
+        shift
+        ids+=("$@")
+        break
+        ;;
       -*) usage_error "unknown option $1" ;;
       *) ids+=("$1") ;;
     esac
@@ -424,7 +429,8 @@ Usage: ask-ledger annotate <id>... --cause C --reason TEXT
 Records the review of questions: appends one line per id to annotations.jsonl,
 {id, reviewed_at, cause, reason}, and prints each id with its cause. A reviewed question leaves
 the review queue; annotating it again replaces what was recorded. An id that is not in the store
-is a usage error, and then nothing is recorded for any id.
+is a usage error, and then nothing is recorded for any id. -- ends the options, so an id that
+begins with a dash goes after it.
   --cause C      why the answer left the recommendation, one of:
                    wrong_pick       the recommended option was the wrong one
                    missing_option   what the user wanted was not among the options
@@ -442,13 +448,18 @@ EOF
 }
 
 cmd_annotate() {
-  local ids=() cause='' reason='' lines id
+  local ids=() cause='' reason='' recorded
   while [ $# -gt 0 ]; do
     case $1 in
       --cause | --reason)
         [ $# -ge 2 ] || usage_error "$1 needs a value"
         if [ "$1" = --cause ]; then cause=$2; else reason=$2; fi
         shift
+        ;;
+      --)
+        shift
+        ids+=("$@")
+        break
         ;;
       -*) usage_error "unknown option $1" ;;
       *) ids+=("$1") ;;
@@ -463,10 +474,10 @@ cmd_annotate() {
   need lockf
   read_clock
   JQ_ARGS=(--arg cause "$cause" --arg reason "$reason" --argjson now "$NOW")
-  lines=$(run_jq annotate "${ids[@]}") || exit
-  printf '%s\n' "$lines" | lockf -k "$DIR/lock" sh -c "$APPEND" ask-ledger "$DIR/annotations.jsonl" ||
+  recorded=$(run_jq annotate "${ids[@]}") || exit
+  printf '%s\n' "$recorded" | cut -f 3- | lockf -k "$DIR/lock" sh -c "$APPEND" ask-ledger "$DIR/annotations.jsonl" ||
     fail "cannot append to $DIR/annotations.jsonl"
-  for id in "${ids[@]}"; do printf '%s\t%s\n' "$id" "$cause"; done
+  printf '%s\n' "$recorded" | cut -f 1,2
 }
 
 case ${1-} in

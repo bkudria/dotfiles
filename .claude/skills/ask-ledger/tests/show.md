@@ -103,3 +103,21 @@ exit 2
 ask-ledger: show needs at least one id; see ask-ledger show --help
 exit 2
 ```
+
+`--` ends the options: every word after it is an id, also one that begins with a dash. Here the store holds one
+question, whose id does.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/dashed" && sed -n 9p "$FIXTURES/store/questions.jsonl" | jq -c '.tool_use_id = "-toolu_dashed"' > "$AL_TEST_TMP/dashed/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/dashed" ask-ledger show -- '-toolu_dashed#0' | jq -r .id
+> ASK_LEDGER_DIR="$AL_TEST_TMP/dashed" ask-ledger show -- '-toolu_dashed#0' --full 2>&1; echo "exit $?"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/dashed" ask-ledger show '-toolu_dashed#0' 2>&1; echo "exit $?"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/dashed" ask-ledger show -- 2>&1; echo "exit $?"
+-toolu_dashed#0
+ask-ledger: not in the store: --full; see ask-ledger show --help
+exit 2
+ask-ledger: unknown option -toolu_dashed#0; see ask-ledger show --help
+exit 2
+ask-ledger: show needs at least one id; see ask-ledger show --help
+exit 2
+```
