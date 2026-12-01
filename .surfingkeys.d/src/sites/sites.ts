@@ -1,4 +1,5 @@
 import amazon from './amazon';
+import archive from './archive';
 import disneyplus from './disneyplus';
 import gmail from './gmail';
 import hackernews from './hackernews';
@@ -15,6 +16,7 @@ import wikipedia from './wikipedia';
 
 export {
   amazon,
+  archive,
   disneyplus,
   gmail,
   hackernews,

@@ -27,9 +27,12 @@ const applyGlobalSiteSettings = () => {
   });
 };
 
+const matchesHostname = ({ domain }: Site, hostname: string) =>
+  ([] as string[]).concat(domain).includes(hostname);
+
 const applyCurrentSiteSettings = () => {
   sites.forEach(site => {
-    if (site?.domain === window.location.hostname) {
+    if (matchesHostname(site, window.location.hostname)) {
       site.mappings?.forEach(mapping => {
         if (window.location.pathname.slice(1).match(mapping.path)) {
           api.mapkey(mapping.keys, mapping.description, mapping.fn);
@@ -41,4 +44,4 @@ const applyCurrentSiteSettings = () => {
   });
 };
 
-export { applyGlobalSiteSettings, applyCurrentSiteSettings };
+export { applyGlobalSiteSettings, applyCurrentSiteSettings, matchesHostname };

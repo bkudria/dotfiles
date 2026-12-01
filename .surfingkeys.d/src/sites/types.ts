@@ -15,7 +15,7 @@ type Mapping = {
 };
 
 export type Site = {
-  domain: string;
+  domain: string | string[];
   engines?: Engine[];
   onLoad?: () => any;
   mappings?: Mapping[];
