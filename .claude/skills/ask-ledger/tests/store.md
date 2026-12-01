@@ -58,7 +58,7 @@ exit 0
 ask-ledger: skipped 1 line that is not a record in <fixtures>/torn/questions.jsonl: line 2
 ```
 
-The same holds for `annotations.jsonl`. Here two junk lines and a blank one follow the three annotations; the
+The same holds for `annotations.jsonl`. Here two junk lines and a blank one follow the four annotations; the
 annotations still apply.
 
 ```scrut
@@ -67,7 +67,7 @@ $ printf '%s\n' 'not json' '' '{"id":"toolu_other#0","reviewed_at":"2026-11-29T0
 toolu_other#0\t- (escaped)
 toolu_reviewed#0\twrong_pick (escaped)
 toolu_reviewed_typed#0\tmissing_option (escaped)
-ask-ledger: skipped 2 lines that are not records in <tmp>/store/annotations.jsonl: lines 4, 6
+ask-ledger: skipped 2 lines that are not records in <tmp>/store/annotations.jsonl: lines 5, 7
 ```
 
 The notice lists at most five line numbers.
@@ -75,8 +75,8 @@ The notice lists at most five line numbers.
 ```scrut
 $ printf '%s\n' 'a' 'b' 'c' 'd' 'e' >> "$ASK_LEDGER_DIR/annotations.jsonl"
 > ask-ledger list --limit 1 2>&1 > /dev/null | rel
-ask-ledger: skipped 7 lines that are not records in <tmp>/store/annotations.jsonl: lines 4, 6, 7, 8, 9 and 2 more
-ask-ledger: 30 more questions; narrow the filters or pass a larger --limit (0 removes it)
+ask-ledger: skipped 7 lines that are not records in <tmp>/store/annotations.jsonl: lines 5, 7, 8, 9, 10 and 2 more
+ask-ledger: 33 more questions; narrow the filters or pass a larger --limit (0 removes it)
 ```
 
 An annotation is a JSON object with a string `id` and one of the seven causes. Any other object is skipped and
@@ -93,7 +93,7 @@ $ cp "$FIXTURES/store/annotations.jsonl" "$ASK_LEDGER_DIR/"
 toolu_other#0\t- (escaped)
 toolu_superset#0\t- (escaped)
 toolu_reviewed#0\twrong_pick (escaped)
-ask-ledger: skipped 5 lines that are not records in <tmp>/store/annotations.jsonl: lines 4, 5, 6, 7, 8
+ask-ledger: skipped 5 lines that are not records in <tmp>/store/annotations.jsonl: lines 5, 6, 7, 8, 9
 toolu_other#0 toolu_superset#0 
 reviewed\twrong_pick\t1 (escaped)
 reviewed\tmissing_option\t1 (escaped)
@@ -112,7 +112,7 @@ $ cp "$FIXTURES/store/annotations.jsonl" "$ASK_LEDGER_DIR/"
 ```
 
 A line that is not a regular expression is skipped and reported; the other lines still apply. A pattern matches
-anywhere in the cwd unless it is anchored: `beta$` ignores the 13 questions asked in `/Users/dev/beta`, five of
+anywhere in the cwd unless it is anchored: `beta$` ignores the 14 questions asked in `/Users/dev/beta`, five of
 which would wait.
 
 ```scrut

@@ -10,30 +10,33 @@ Values come from the "Derived totals" of `fixtures/FACTS.md`. Each line is a key
 
 The headline: of the questions that recommended an option and got an answer, how many answers were exactly the
 recommendation. Questions that are not human, review dialogs and ignored questions are left out: with them the
-figure would be 6/20.
+figure would be 8/24.
 
 ```scrut
 $ ask-ledger report | head -n 1
-acceptance\t6/14\t43% (escaped)
+acceptance\t8/16\t50% (escaped)
 ```
 
 The same figure by the month the question was asked, newest first. The months add up to the headline.
 
 ```scrut
 $ ask-ledger report | grep '^month'
-month\t2026-11\t3/10\t30% (escaped)
-month\t2026-10\t1/2\t50% (escaped)
+month\t2026-11\t4/11\t36% (escaped)
+month\t2026-10\t2/3\t67% (escaped)
 month\t2026-09\t1/1\t100% (escaped)
 month\t2026-08\t1/1\t100% (escaped)
 ```
 
-By project, the cwd of the call, the project with the most such questions first. A cwd where no question
-recommended an option and got an answer (`/Users/dev/alpha/tools`) has no line.
+By project, the project with the most such questions first, whatever its name. The project is the cwd of the
+call, not the directory its session started in: `toolu_moved` was asked in beta by a session started in alpha and
+counts for beta. A cwd where no question recommended an option and got an answer (`/Users/dev/alpha/tools`) has
+no line.
 
 ```scrut
 $ ask-ledger report | grep '^project'
 project\t/Users/dev/alpha\t5/9\t56% (escaped)
-project\t/Users/dev/beta\t1/5\t20% (escaped)
+project\t/Users/dev/beta\t2/6\t33% (escaped)
+project\t/Users/dev/acme\t1/1\t100% (escaped)
 ```
 
 For gates (a repeating menu: the same option labels on five or more stored questions) and for all other
@@ -42,7 +45,7 @@ questions. The two add up to the headline.
 ```scrut
 $ ask-ledger report | grep gates
 gates\t4/5\t80% (escaped)
-non_gates\t2/9\t22% (escaped)
+non_gates\t4/11\t36% (escaped)
 ```
 
 ## Counts
@@ -52,21 +55,24 @@ Questions by outcome, in a fixed order; an outcome no question has is left out. 
 
 ```scrut
 $ ask-ledger report | grep '^outcome' | cut -f 2,3 | tr '\t\n' '= '; echo
-accepted=6 other_option=4 partial=2 typed=3 mixed=1 picked=3 no_answer=1 dismissed=6 clarify=1 timeout=1 not_shown=1 unanswered=1 
+accepted=8 other_option=4 partial=2 typed=3 mixed=1 picked=3 no_answer=1 dismissed=6 clarify=1 timeout=1 not_shown=1 unanswered=1 
 ```
 
 How many questions the ignore file leaves out of every other line, how many wait for review inside the 30-day
-window (what `list --waiting` lists) and how many would wait but are older.
+window (what `list --waiting` lists) and how many would wait but are older. The ignore file is matched against
+the cwd of the call: `toolu_scratch_root`, asked in `/Users/dev/scratch` by a session started in alpha, is one of
+the two ignored.
 
 ```scrut
 $ ask-ledger report | grep -e '^ignored' -e '^waiting'; ask-ledger list --waiting | wc -l | tr -d ' '
-ignored\t1 (escaped)
+ignored\t2 (escaped)
 waiting\t10 (escaped)
 waiting_older\t1 (escaped)
 10
 ```
 
-Reviewed questions by the cause of their latest review.
+Reviewed questions by the cause of their latest review. An ignored question is left out of these lines as well:
+the review of `toolu_scratch_root` (`not_divergence`) is not counted.
 
 ```scrut
 $ ask-ledger report | grep '^reviewed'
@@ -78,7 +84,7 @@ reviewed\tmissing_option\t1 (escaped)
 
 ```scrut
 $ ask-ledger report | cut -f 1 | uniq -c | awk '{ print $2, $1 }' | tr '\n' ' '; echo
-acceptance 1 month 4 project 2 gates 1 non_gates 1 outcome 12 ignored 1 waiting 1 waiting_older 1 reviewed 2 
+acceptance 1 month 4 project 3 gates 1 non_gates 1 outcome 12 ignored 1 waiting 1 waiting_older 1 reviewed 2 
 ```
 
 ## Filters
@@ -88,11 +94,11 @@ is a gate is still settled over the whole store: in November only two of the fiv
 
 ```scrut
 $ ask-ledger report --since 2026-11-01 --until 2026-11-30 | grep -v -e '^outcome' -e '^project'
-acceptance\t3/10\t30% (escaped)
-month\t2026-11\t3/10\t30% (escaped)
+acceptance\t4/11\t36% (escaped)
+month\t2026-11\t4/11\t36% (escaped)
 gates\t1/2\t50% (escaped)
-non_gates\t2/8\t25% (escaped)
-ignored\t1 (escaped)
+non_gates\t3/9\t33% (escaped)
+ignored\t2 (escaped)
 waiting\t9 (escaped)
 waiting_older\t0 (escaped)
 reviewed\twrong_pick\t1 (escaped)
@@ -101,8 +107,8 @@ reviewed\tmissing_option\t1 (escaped)
 
 ```scrut
 $ ask-ledger report --cwd /Users/dev/beta | grep -e '^acceptance' -e '^project' -e '^waiting'
-acceptance\t1/5\t20% (escaped)
-project\t/Users/dev/beta\t1/5\t20% (escaped)
+acceptance\t2/6\t33% (escaped)
+project\t/Users/dev/beta\t2/6\t33% (escaped)
 waiting\t5 (escaped)
 waiting_older\t1 (escaped)
 ```
@@ -111,8 +117,8 @@ A relative path, `.` and `..` are resolved as they are for `list`.
 
 ```scrut
 $ (cd / && ask-ledger report --cwd ./Users/dev/alpha/../beta | grep -e '^acceptance' -e '^project')
-acceptance\t1/5\t20% (escaped)
-project\t/Users/dev/beta\t1/5\t20% (escaped)
+acceptance\t2/6\t33% (escaped)
+project\t/Users/dev/beta\t2/6\t33% (escaped)
 ```
 
 When no question is left, the single-line keys still print, with `0/0` and `-` for the percentage.

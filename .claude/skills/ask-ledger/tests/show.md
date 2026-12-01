@@ -59,8 +59,9 @@ null
 
 ## The other questions of the call
 
-`siblings` holds the other questions the same call asked, in call order, each cut down to what was asked, what
-was recommended and what was answered. A call with one question has none.
+`siblings` holds the other questions the same call asked, in call order (the store holds `toolu_three` as 2, 0,
+1), each cut down to what was asked, what was recommended and what was answered. A call with one question has
+none.
 
 ```scrut
 $ ask-ledger show 'toolu_three#1' 'toolu_other#0' | jq -c '.siblings[], "--"'

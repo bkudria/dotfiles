@@ -17,7 +17,8 @@ toolu_other#0\t2026-11-28T10:00:00Z\t/Users/dev/alpha\tStorage (escaped)
 toolu_superset#0\t2026-11-27T10:00:00Z\t/Users/dev/alpha\tTests (escaped)
 ```
 
-The questions of one call share its time and keep their order.
+The questions of one call share its time and are listed in the call's order, whatever order the store holds them
+in: `toolu_three` is stored as 2, 0, 1.
 
 ```scrut
 $ ask-ledger list --limit 0 | cut -f 1 | grep three
@@ -41,7 +42,7 @@ toolu_clarify#0\tclarify (escaped)
 ```
 
 An answered question with recommended options is `accepted` when the picks are exactly the recommended labels and
-nothing was typed.
+nothing was typed. A `typed` that is an empty string, as on `toolu_accepted`, is nothing typed.
 
 ```scrut
 $ ask-ledger list --limit 0 | cut -f 1,5 | grep -e 'toolu_accepted#' -e 'three#0'
@@ -125,13 +126,24 @@ Mo\rde\u001b[31m\u0000\u007f
 Ring\u0007 once
 ```
 
-Typed text stands in double quotes after any picks, cut to 60 characters with a closing `…`.
+Typed text stands in double quotes after any picks, cut to 60 characters with a closing `…`. An empty `typed`
+adds nothing (`toolu_accepted`).
 
 ```scrut
-$ ask-ledger list --limit 0 | cut -f 1,7 | grep -e typed_marked -e mixed -e reviewed_typed
+$ ask-ledger list --limit 0 | cut -f 1,7 | grep -e 'toolu_accepted#' -e typed_marked -e mixed -e reviewed_typed
+toolu_accepted#0\tReuse the parser (escaped)
 toolu_typed_marked#0\t"Leave the name alone and add an alias for the old one, so n…" (escaped)
 toolu_mixed#0\tChangelog | "also tag the release" (escaped)
 toolu_reviewed_typed#0\t"BSD-2-Clause" (escaped)
+```
+
+Text of exactly 60 characters is printed whole. With one character more, the first 59 and the `…` are.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/sixty" && grep '"toolu_typed_plain"' "$FIXTURES/store/questions.jsonl" | jq -c '.typed = "1234567890" * 6 + ("", "1") | .tool_use_id = "toolu_chars\(.typed | length)"' > "$AL_TEST_TMP/sixty/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/sixty" ask-ledger list | cut -f 1,7
+toolu_chars61#0\t"12345678901234567890123456789012345678901234567890123456789…" (escaped)
+toolu_chars60#0\t"123456789012345678901234567890123456789012345678901234567890" (escaped)
 ```
 
 A run of whitespace in typed text reads as one space, and a backslash anywhere in a field is doubled, so `\t` in
@@ -166,17 +178,17 @@ toolu_reviewed_typed#0\tmissing_option (escaped)
 
 Only questions a person answered in their own session: origin `cli`, in a session that did not start under `/tmp`,
 `/private/tmp`, `/var/folders` or `/private/var/folders`. The review's own dialogs (header exactly `Ledger`) are
-left out too. `toolu_sdk` (origin `sdk`), the four sessions started under a temporary directory (`toolu_tmp_root`,
-`toolu_tmp_session`, `toolu_var_folders`, `toolu_private_var_folders`) and `toolu_ledger` are missing below; a
-session started in `/tmpfs/alpha`, a header that only begins with `Ledger` and a cwd in the ignore file do not hide
-a question.
+left out too. `toolu_sdk` (origin `sdk`), `toolu_vscode` (origin `claude-vscode`: any origin but `cli` is left
+out), the four sessions started under a temporary directory (`toolu_tmp_root`, `toolu_tmp_session`,
+`toolu_var_folders`, `toolu_private_var_folders`) and `toolu_ledger` are missing below; a session started in
+`/tmpfs/alpha`, a header that only begins with `Ledger` and a cwd in the ignore file do not hide a question.
 
 ```scrut
-$ ask-ledger list --limit 0 | cut -f 1,4 | grep -e sdk -e tmp_ -e var_folders -e Ledger -e timeout -e ignored; ask-ledger list --limit 0 | wc -l | tr -d ' '
+$ ask-ledger list --limit 0 | cut -f 1,4 | grep -e sdk -e vscode -e tmp_ -e var_folders -e Ledger -e timeout -e ignored; ask-ledger list --limit 0 | wc -l | tr -d ' '
 toolu_picked#0\tLedger format (escaped)
 toolu_timeout#0\tPort (escaped)
 toolu_ignored#0\tEditor (escaped)
-31
+34
 ```
 
 ## Limit
@@ -186,15 +198,15 @@ At most 20 questions unless `--limit` says otherwise; when questions are left ou
 ```scrut
 $ ask-ledger list 2> err.txt | wc -l | tr -d ' '; cat err.txt
 20
-ask-ledger: 11 more questions; narrow the filters or pass a larger --limit (0 removes it)
+ask-ledger: 14 more questions; narrow the filters or pass a larger --limit (0 removes it)
 ```
 
 ```scrut
-$ ask-ledger list --limit 3 2> err.txt | cut -f 1; cat err.txt; ask-ledger list --limit 30 2>&1 > /dev/null
+$ ask-ledger list --limit 3 2> err.txt | cut -f 1; cat err.txt; ask-ledger list --limit 33 2>&1 > /dev/null
 toolu_accepted#0
 toolu_other#0
 toolu_superset#0
-ask-ledger: 28 more questions; narrow the filters or pass a larger --limit (0 removes it)
+ask-ledger: 31 more questions; narrow the filters or pass a larger --limit (0 removes it)
 ask-ledger: 1 more question; narrow the filters or pass a larger --limit (0 removes it)
 ```
 
@@ -202,7 +214,7 @@ A limit of 0 removes it; nothing is left out and nothing is said on stderr.
 
 ```scrut
 $ ask-ledger list --limit 0 2> err.txt | wc -l | tr -d ' '; wc -c < err.txt | tr -d ' '
-31
+34
 0
 ```
 
@@ -226,7 +238,7 @@ $ ask-ledger list --limit 0 --cwd /Users/dev/alpha/tools | cut -f 1,3
 toolu_picked#0\t/Users/dev/alpha/tools (escaped)
 17
 0
-31
+34
 ```
 
 A trailing slash, a path relative to the current directory and a leading `~/` are resolved first.
@@ -235,9 +247,9 @@ A trailing slash, a path relative to the current directory and a leading `~/` ar
 $ ask-ledger list --limit 0 --cwd /Users/dev/beta/ | wc -l | tr -d ' '
 > (cd / && ask-ledger list --limit 0 --cwd Users/dev/beta | wc -l | tr -d ' ')
 > HOME=/Users/dev ask-ledger list --limit 0 --cwd '~/beta' | wc -l | tr -d ' '
-13
-13
-13
+14
+14
+14
 ```
 
 `.`, `..` and a doubled slash are resolved as text, so the path need not exist: none of these does.
@@ -245,8 +257,8 @@ $ ask-ledger list --limit 0 --cwd /Users/dev/beta/ | wc -l | tr -d ' '
 ```scrut
 $ for p in /Users/dev/./beta /Users/dev/alpha/../beta /Users/dev//beta /Users/dev/beta/. /Users/dev/beta/gone/.. /../Users/dev/beta; do ask-ledger list --limit 0 --cwd "$p" | wc -l | tr -d ' '; done | tr '\n' ' '; echo
 > (cd / && ask-ledger list --limit 0 --cwd ./Users/dev/beta | wc -l | tr -d ' ')
-13 13 13 13 13 13 
-13
+14 14 14 14 14 14 
+14
 ```
 
 So `--cwd .` is the directory the command runs in. Here three questions were asked in `work/proj`, in
@@ -260,6 +272,15 @@ toolu_accepted#0 toolu_other#0
 toolu_other#0 
 toolu_accepted#0 toolu_other#0 toolu_superset#0 
 toolu_superset#0 
+```
+
+A question without a cwd is beneath no path, not even `/`, however the root is written.
+
+```scrut
+$ mkdir "$AL_TEST_TMP/nowhere" && sed -n '8p;9p' "$FIXTURES/store/questions.jsonl" | jq -c 'if .tool_use_id == "toolu_accepted" then .cwd = null else . end' > "$AL_TEST_TMP/nowhere/questions.jsonl"
+> for p in / /Users/..; do ASK_LEDGER_DIR="$AL_TEST_TMP/nowhere" ask-ledger list --cwd "$p" | cut -f 1,3; done
+toolu_other#0\t/Users/dev/alpha (escaped)
+toolu_other#0\t/Users/dev/alpha (escaped)
 ```
 
 `--grep RE` keeps questions whose header, question or an option label matches the regular expression. Option
@@ -315,6 +336,15 @@ toolu_gate4#0 toolu_gate5#0
 toolu_gate2#0 toolu_clarify#0 
 ```
 
+Each bound includes its own second, and a minute reaches its last second: `toolu_old_other` was asked at
+11:59:59, and either timestamp, as both bounds, selects it.
+
+```scrut
+$ for t in 2026-10-31T11:59:59Z 2026-10-31T11:59Z; do ask-ledger list --since $t --until $t | cut -f 1,2; done
+toolu_old_other#0\t2026-10-31T11:59:59Z (escaped)
+toolu_old_other#0\t2026-10-31T11:59:59Z (escaped)
+```
+
 A timestamp to the second may carry a fraction, which is dropped. A question without a time is listed last and
 lies inside no bound.
 
@@ -330,16 +360,25 @@ toolu_other#0
 toolu_other#0
 ```
 
-An age (`s`, `m`, `h`, `d` or `w` after a number) is that long before now. The clock is `ASK_LEDGER_NOW` when it
-is set: here 2026-11-30T12:00:00Z, so 50 hours ago is the second `toolu_other` was asked.
+An age (`s`, `m`, `h`, `d` or `w` after a number) is the second that long before now. The clock is
+`ASK_LEDGER_NOW` when it is set: here 2026-11-30T12:00:00Z, so 50 hours ago is the second `toolu_other` was asked,
+2 weeks ago the second `toolu_moved` was, and 30 days ago the second `toolu_clarify` was. Each age, as both bounds,
+selects the question asked on that second.
 
 ```scrut
-$ for age in 180000s 3000m 50h; do ask-ledger list --limit 0 --since $age | cut -f 1 | tr '\n' ' '; echo; done
-> ask-ledger list --limit 0 --since 2d | cut -f 1 | tr '\n' ' '; echo
+$ for age in 180000s 3000m 50h 2w 30d; do ask-ledger list --since $age --until $age | cut -f 1; done
+toolu_other#0
+toolu_other#0
+toolu_other#0
+toolu_moved#0
+toolu_clarify#0
+```
+
+`--since` keeps what was asked from that second on, `--until` what was asked up to it.
+
+```scrut
+$ ask-ledger list --limit 0 --since 2d | cut -f 1 | tr '\n' ' '; echo
 > ask-ledger list --limit 0 --until 16w | cut -f 1 | tr '\n' ' '; echo
-toolu_accepted#0 toolu_other#0 
-toolu_accepted#0 toolu_other#0 
-toolu_accepted#0 toolu_other#0 
 toolu_accepted#0 
 toolu_gate5#0 
 ```

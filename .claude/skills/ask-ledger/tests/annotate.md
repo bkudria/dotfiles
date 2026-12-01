@@ -4,7 +4,7 @@ prepend: [setup.md]
 
 # ask-ledger annotate
 
-Each document works on its own copy of `fixtures/store`, which starts with three annotation lines.
+Each document works on its own copy of `fixtures/store`, which starts with four annotation lines.
 
 ## One line per id
 
@@ -19,7 +19,7 @@ toolu_subset#0\twrong_pick (escaped)
 exit 0
 {"id":"toolu_other#0","reviewed_at":"2026-11-30T12:00:00Z","cause":"wrong_pick","reason":"Wanted less: one file is enough here."}
 {"id":"toolu_subset#0","reviewed_at":"2026-11-30T12:00:00Z","cause":"wrong_pick","reason":"Wanted less: one file is enough here."}
-5
+6
 ```
 
 The two questions have left the review queue, and `list` shows their cause. A later annotation of the same

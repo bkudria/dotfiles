@@ -133,7 +133,7 @@ Without it the clock is the system's, which every fixture question lies more tha
 ```scrut
 $ env -u ASK_LEDGER_NOW ask-ledger list --since 1s 2>&1; env -u ASK_LEDGER_NOW ask-ledger list --until 1s --limit 0 | wc -l | tr -d ' '
 ask-ledger: no questions with --since 1s
-31
+34
 ```
 
 ## Tools
