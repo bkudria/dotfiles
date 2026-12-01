@@ -281,6 +281,21 @@ toolu_gate4#0 toolu_gate5#0
 toolu_gate2#0 toolu_clarify#0 
 ```
 
+A timestamp to the second may carry a fraction, which is dropped. A question without a time is listed last and
+lies inside no bound.
+
+```scrut
+$ ask-ledger list --limit 0 --since 2026-11-28T10:00:00.750Z | cut -f 1 | tr '\n' ' '; echo
+> mkdir "$AL_TEST_TMP/timeless" && sed -n '8p;9p' "$FIXTURES/store/questions.jsonl" | jq -c 'if .tool_use_id == "toolu_accepted" then .asked_at = null else . end' > "$AL_TEST_TMP/timeless/questions.jsonl"
+> ASK_LEDGER_DIR="$AL_TEST_TMP/timeless" ask-ledger list | cut -f 1,2
+> ASK_LEDGER_DIR="$AL_TEST_TMP/timeless" ask-ledger list --until 2030-01-01 | cut -f 1; ASK_LEDGER_DIR="$AL_TEST_TMP/timeless" ask-ledger list --since 2020-01-01 | cut -f 1
+toolu_accepted#0 toolu_other#0 
+toolu_other#0\t2026-11-28T10:00:00Z (escaped)
+toolu_accepted#0\t- (escaped)
+toolu_other#0
+toolu_other#0
+```
+
 An age (`s`, `m`, `h`, `d` or `w` after a number) is that long before now. The clock is `ASK_LEDGER_NOW` when it
 is set: here 2026-11-30T12:00:00Z, so 50 hours ago is the second `toolu_other` was asked.
 

@@ -93,6 +93,14 @@ ask-ledger: ASK_LEDGER_NOW=2026-11-30 is not a timestamp like 2026-10-30T10:00:0
 exit 2
 ```
 
+Without it the clock is the system's, which every fixture question lies more than a second behind.
+
+```scrut
+$ env -u ASK_LEDGER_NOW ask-ledger list --since 1s 2>&1; env -u ASK_LEDGER_NOW ask-ledger list --until 1s --limit 0 | wc -l | tr -d ' '
+ask-ledger: no questions with --since 1s
+31
+```
+
 ## Tools
 
 Without `jq` on `PATH` no command can read the store: exit 1. Help still prints.

@@ -44,9 +44,11 @@ def bound($spec; $now):
       else error("not a timestamp or an age: \($spec)") end
   end;
 
+# A question without a time lies inside no bound. null sorts below every string, so only the upper bound has
+# to check for it.
 def within($since; $until):
   .asked as $t
-  | ($since == null or ($t != null and $t >= $since.from)) and ($until == null or ($t != null and $t <= $until.to));
+  | ($since == null or $t >= $since.from) and ($until == null or ($t != null and $t <= $until.to));
 
 def under($root): type == "string" and (. == $root or startswith(if $root == "/" then "/" else $root + "/" end));
 
