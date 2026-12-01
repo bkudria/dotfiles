@@ -11,7 +11,7 @@ Values come from `fixtures/FACTS.md`. Columns: id, asked, cwd, header, outcome, 
 The time is UTC to the second, whether or not the record carries milliseconds.
 
 ```scrut
-$ ask-ledger list | cut -f 1-4 | sed -n '1,3p'
+$ ask-ledger list --limit 0 | cut -f 1-4 | sed -n '1,3p'
 toolu_accepted#0\t2026-11-29T10:00:00Z\t/Users/dev/alpha\tApproach (escaped)
 toolu_other#0\t2026-11-28T10:00:00Z\t/Users/dev/alpha\tStorage (escaped)
 toolu_superset#0\t2026-11-27T10:00:00Z\t/Users/dev/alpha\tTests (escaped)
@@ -20,7 +20,7 @@ toolu_superset#0\t2026-11-27T10:00:00Z\t/Users/dev/alpha\tTests (escaped)
 The questions of one call share its time and keep their order.
 
 ```scrut
-$ ask-ledger list | cut -f 1 | grep three
+$ ask-ledger list --limit 0 | cut -f 1 | grep three
 toolu_three#0
 toolu_three#1
 toolu_three#2
@@ -32,7 +32,7 @@ A question whose dialog was not answered takes its outcome from the result; a ca
 `unanswered`.
 
 ```scrut
-$ ask-ledger list | cut -f 1,5 | grep -e dismiss_silent -e clarify -e timeout -e not_shown -e none
+$ ask-ledger list --limit 0 | cut -f 1,5 | grep -e dismiss_silent -e clarify -e timeout -e not_shown -e none
 toolu_dismiss_silent#0\tdismissed (escaped)
 toolu_timeout#0\ttimeout (escaped)
 toolu_not_shown#0\tnot_shown (escaped)
@@ -44,7 +44,7 @@ An answered question with recommended options is `accepted` when the picks are e
 nothing was typed.
 
 ```scrut
-$ ask-ledger list | cut -f 1,5 | grep -e 'toolu_accepted#' -e 'three#0'
+$ ask-ledger list --limit 0 | cut -f 1,5 | grep -e 'toolu_accepted#' -e 'three#0'
 toolu_accepted#0\taccepted (escaped)
 toolu_three#0\taccepted (escaped)
 ```
@@ -53,7 +53,7 @@ It is `other_option` when no pick is a recommended label, and `partial` when the
 labels without equalling them: more than them (`toolu_superset`) or fewer (`toolu_subset`).
 
 ```scrut
-$ ask-ledger list | cut -f 1,5 | grep -e 'toolu_other#' -e superset -e subset
+$ ask-ledger list --limit 0 | cut -f 1,5 | grep -e 'toolu_other#' -e superset -e subset
 toolu_other#0\tother_option (escaped)
 toolu_superset#0\tpartial (escaped)
 toolu_subset#0\tpartial (escaped)
@@ -63,7 +63,7 @@ Typed text with no listed pick is `typed`, whether or not an option was recommen
 is `mixed`, even when the picks are exactly the recommended labels.
 
 ```scrut
-$ ask-ledger list | cut -f 1,5 | grep -e typed -e mixed
+$ ask-ledger list --limit 0 | cut -f 1,5 | grep -e typed -e mixed
 toolu_typed_marked#0\ttyped (escaped)
 toolu_mixed#0\tmixed (escaped)
 toolu_typed_plain#0\ttyped (escaped)
@@ -75,10 +75,241 @@ option's description does not count (`toolu_described`). A question the answered
 `no_answer`.
 
 ```scrut
-$ ask-ledger list | cut -f 1,5 | grep -e 'toolu_picked#' -e described -e three
+$ ask-ledger list --limit 0 | cut -f 1,5 | grep -e 'toolu_picked#' -e described -e three
 toolu_picked#0\tpicked (escaped)
 toolu_three#0\taccepted (escaped)
 toolu_three#1\tno_answer (escaped)
 toolu_three#2\tpicked (escaped)
 toolu_described#0\tpicked (escaped)
+```
+
+## Recommended labels and the answer
+
+Several labels in one column are joined with ` | `.
+
+```scrut
+$ ask-ledger list --limit 0 | cut -f 1,6,7 | grep -e 'toolu_other#' -e superset -e subset
+toolu_other#0\tSQLite\tFlat files (escaped)
+toolu_superset#0\tUnit tests\tUnit tests | Integration tests (escaped)
+toolu_subset#0\tLint | Format\tLint (escaped)
+```
+
+An empty field is `-`: a question that recommended nothing, or one with no pick.
+
+```scrut
+$ ask-ledger list --limit 0 | cut -f 1,6,7 | grep -e 'three#' -e dismiss_silent
+toolu_three#0\tWhole module\tWhole module (escaped)
+toolu_three#1\tsnake_case\t- (escaped)
+toolu_three#2\t-\tBehind a flag (escaped)
+toolu_dismiss_silent#0\tProceed\t- (escaped)
+```
+
+A tab or a newline inside a field is written `\t` or `\n`, so a record stays on one line and its fields stay in
+place.
+
+```scrut
+$ ask-ledger list --limit 0 | grep -e 'toolu_picked#' -e described | cut -f 1,7
+toolu_picked#0\tTabs\\t(4 wide) (escaped)
+toolu_described#0\tIn memory\\n(per run) (escaped)
+```
+
+Typed text stands in double quotes after any picks, cut to 60 characters with a closing `…`.
+
+```scrut
+$ ask-ledger list --limit 0 | cut -f 1,7 | grep -e typed_marked -e mixed -e reviewed_typed
+toolu_typed_marked#0\t"Leave the name alone and add an alias for the old one, so n…" (escaped)
+toolu_mixed#0\tChangelog | "also tag the release" (escaped)
+toolu_reviewed_typed#0\t"BSD-2-Clause" (escaped)
+```
+
+A run of whitespace in typed text reads as one space, and a backslash anywhere in a field is doubled, so `\t` in
+the output always means a tab.
+
+```scrut
+$ ask-ledger list --limit 0 | cut -f 1,7 | grep typed_plain
+toolu_typed_plain#0\t"Neither: keep the layout in docs\\\\layout.md" (escaped)
+```
+
+## Cause
+
+The last column is the cause recorded by the latest review of the question, `-` when it has none.
+
+```scrut
+$ ask-ledger list --limit 0 | cut -f 1,8 | grep -e reviewed -e 'toolu_other#'
+toolu_other#0\t- (escaped)
+toolu_reviewed#0\twrong_pick (escaped)
+toolu_reviewed_typed#0\tmissing_option (escaped)
+```
+
+## Which questions are listed
+
+Only questions a person answered in their own session: origin `cli`, in a session that did not start under `/tmp`,
+`/private/tmp`, `/var/folders` or `/private/var/folders`. The review's own dialogs (header exactly `Ledger`) are
+left out too. `toolu_sdk` (origin `sdk`), the four sessions started under a temporary directory (`toolu_tmp_root`,
+`toolu_tmp_session`, `toolu_var_folders`, `toolu_private_var_folders`) and `toolu_ledger` are missing below; a
+session started in `/tmpfs/alpha`, a header that only begins with `Ledger` and a cwd in the ignore file do not hide
+a question.
+
+```scrut
+$ ask-ledger list --limit 0 | cut -f 1,4 | grep -e sdk -e tmp_ -e var_folders -e Ledger -e timeout -e ignored; ask-ledger list --limit 0 | wc -l | tr -d ' '
+toolu_picked#0\tLedger format (escaped)
+toolu_timeout#0\tPort (escaped)
+toolu_ignored#0\tEditor (escaped)
+31
+```
+
+## Limit
+
+At most 20 questions unless `--limit` says otherwise; when questions are left out, one stderr line says how many.
+
+```scrut
+$ ask-ledger list 2> err.txt | wc -l | tr -d ' '; cat err.txt
+20
+ask-ledger: 11 more questions; narrow the filters or pass a larger --limit (0 removes it)
+```
+
+```scrut
+$ ask-ledger list --limit 3 2> err.txt | cut -f 1; cat err.txt; ask-ledger list --limit 30 2>&1 > /dev/null
+toolu_accepted#0
+toolu_other#0
+toolu_superset#0
+ask-ledger: 28 more questions; narrow the filters or pass a larger --limit (0 removes it)
+ask-ledger: 1 more question; narrow the filters or pass a larger --limit (0 removes it)
+```
+
+A limit of 0 removes it; nothing is left out and nothing is said on stderr.
+
+```scrut
+$ ask-ledger list --limit 0 2> err.txt | wc -l | tr -d ' '; wc -c < err.txt | tr -d ' '
+31
+0
+```
+
+```scrut
+$ ask-ledger list --limit many 2>&1; echo "exit $?"; ask-ledger list --limit 2>&1; echo "exit $?"
+ask-ledger: --limit needs a non-negative number; see ask-ledger list --help
+exit 2
+ask-ledger: --limit needs a non-negative number; see ask-ledger list --help
+exit 2
+```
+
+## Filters
+
+`--cwd PATH` keeps questions asked in PATH or beneath it, at a path boundary.
+
+```scrut
+$ ask-ledger list --limit 0 --cwd /Users/dev/alpha/tools | cut -f 1,3
+> ask-ledger list --limit 0 --cwd /Users/dev/alpha | wc -l | tr -d ' '
+> ask-ledger list --limit 0 --cwd /Users/dev/alph 2> /dev/null | wc -l | tr -d ' '
+> ask-ledger list --limit 0 --cwd / | wc -l | tr -d ' '
+toolu_picked#0\t/Users/dev/alpha/tools (escaped)
+17
+0
+31
+```
+
+A trailing slash, a path relative to the current directory and a leading `~/` are resolved first.
+
+```scrut
+$ ask-ledger list --limit 0 --cwd /Users/dev/beta/ | wc -l | tr -d ' '
+> (cd / && ask-ledger list --limit 0 --cwd Users/dev/beta | wc -l | tr -d ' ')
+> HOME=/Users/dev ask-ledger list --limit 0 --cwd '~/beta' | wc -l | tr -d ' '
+13
+13
+13
+```
+
+`--grep RE` keeps questions whose header, question or an option label matches the regular expression. Option
+descriptions are not searched (`JSON file` appears only in one).
+
+```scrut
+$ ask-ledger list --limit 0 --grep 'index' | cut -f 1; echo ---
+> ask-ledger list --limit 0 --grep '^Next step$' | wc -l | tr -d ' '; echo ---
+> ask-ledger list --limit 0 --grep 'Flat f' | cut -f 1; echo ---
+> ask-ledger list --limit 0 --grep 'JSON file' 2> /dev/null | wc -l | tr -d ' '
+toolu_other#0
+toolu_superset#0
+---
+5
+---
+toolu_other#0
+---
+0
+```
+
+A pattern without an uppercase letter matches any case; one with an uppercase letter matches case exactly. A
+backslash escape such as `\S` is not an uppercase letter.
+
+```scrut
+$ ask-ledger list --limit 0 --grep sqlite | cut -f 1; ask-ledger list --limit 0 --grep '\Sqlite' | cut -f 1
+> ask-ledger list --limit 0 --grep Sqlite 2> /dev/null | wc -l | tr -d ' '
+toolu_other#0
+toolu_other#0
+0
+```
+
+A pattern that is not a regular expression, or an option without its value, is a usage error.
+
+```scrut
+$ ask-ledger list --grep '(' 2>&1; echo "exit $?"; ask-ledger list --grep 2>&1; echo "exit $?"; ask-ledger list --cwd 2>&1; echo "exit $?"
+ask-ledger: --grep ( is not a regular expression; see ask-ledger list --help
+exit 2
+ask-ledger: --grep needs a value; see ask-ledger list --help
+exit 2
+ask-ledger: --cwd needs a value; see ask-ledger list --help
+exit 2
+```
+
+`--since T` and `--until T` compare the time a question was asked, inclusive. A timestamp names a day, a minute or a
+second, and covers all of it: `--until 2026-09-15` reaches the end of that day.
+
+```scrut
+$ ask-ledger list --limit 0 --since 2026-11-27 | cut -f 1 | tr '\n' ' '; echo
+> ask-ledger list --limit 0 --until 2026-09-15 | cut -f 1 | tr '\n' ' '; echo
+> ask-ledger list --limit 0 --since 2026-10-31T12:00:00Z --until 2026-11-03T10:00Z | cut -f 1 | tr '\n' ' '; echo
+toolu_accepted#0 toolu_other#0 toolu_superset#0 
+toolu_gate4#0 toolu_gate5#0 
+toolu_gate2#0 toolu_clarify#0 
+```
+
+An age (`s`, `m`, `h`, `d` or `w` after a number) is that long before now. The clock is `ASK_LEDGER_NOW` when it
+is set: here 2026-11-30T12:00:00Z, so 50 hours ago is the second `toolu_other` was asked.
+
+```scrut
+$ for age in 180000s 3000m 50h; do ask-ledger list --limit 0 --since $age | cut -f 1 | tr '\n' ' '; echo; done
+> ask-ledger list --limit 0 --since 2d | cut -f 1 | tr '\n' ' '; echo
+> ask-ledger list --limit 0 --until 16w | cut -f 1 | tr '\n' ' '; echo
+toolu_accepted#0 toolu_other#0 
+toolu_accepted#0 toolu_other#0 
+toolu_accepted#0 toolu_other#0 
+toolu_accepted#0 
+toolu_gate5#0 
+```
+
+Anything else is a usage error: an impossible date, a word, a transcript handle, an hour past 23.
+
+```scrut
+$ for t in 2026-02-30 yesterday L5 2026-11-30T25:00Z; do ask-ledger list --since "$t" 2>&1; echo "exit $?"; done
+> ask-ledger list --until 2>&1; echo "exit $?"
+ask-ledger: --since 2026-02-30 is not a timestamp (2026-10-30T10:00:00Z, 2026-10-30) or an age (30m, 2h, 7d); see ask-ledger list --help
+exit 2
+ask-ledger: --since yesterday is not a timestamp (2026-10-30T10:00:00Z, 2026-10-30) or an age (30m, 2h, 7d); see ask-ledger list --help
+exit 2
+ask-ledger: --since L5 is not a timestamp (2026-10-30T10:00:00Z, 2026-10-30) or an age (30m, 2h, 7d); see ask-ledger list --help
+exit 2
+ask-ledger: --since 2026-11-30T25:00Z is not a timestamp (2026-10-30T10:00:00Z, 2026-10-30) or an age (30m, 2h, 7d); see ask-ledger list --help
+exit 2
+ask-ledger: --until needs a value; see ask-ledger list --help
+exit 2
+```
+
+## An empty answer
+
+When no question matches, stdout stays empty, one stderr line says so with the filters that applied, and the exit
+status is 0.
+
+```scrut
+$ ask-ledger list --cwd /nowhere --grep index --since 7d --limit 5 2>&1; echo "exit $?"
+ask-ledger: no questions with --cwd /nowhere --grep index --since 7d
+exit 0
 ```

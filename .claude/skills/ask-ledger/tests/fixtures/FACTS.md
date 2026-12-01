@@ -17,7 +17,7 @@ Every record has origin `cli` and a `session_cwd` equal to its `cwd` unless the 
 | toolu_typed_marked | 11-25 10:00 | beta | Rename | Rename now | typed, 83 characters | typed | waiting |
 | toolu_mixed | 11-24 10:00 | alpha | Release | Changelog | Changelog and typed text | mixed | multi-select; waiting |
 | toolu_picked | 11-23 10:00 | alpha/tools | Ledger format | none | `Tabs<TAB>(4 wide)` | picked | the label holds a tab |
-| toolu_typed_plain | 11-22 10:00 | beta | Layout | none | typed | typed | waiting |
+| toolu_typed_plain | 11-22 10:00 | beta | Layout | none | typed | typed | the text holds a newline, a run of spaces and a backslash; waiting |
 | toolu_three#0 | 11-21 10:00 | alpha | Scope | Whole module | Whole module | accepted | one call, three questions |
 | toolu_three#1 | 11-21 10:00 | alpha | Naming | snake_case | no answer | no_answer | |
 | toolu_three#2 | 11-21 10:00 | alpha | Rollout | none | Behind a flag | picked | carries a note |
@@ -32,6 +32,9 @@ Every record has origin `cli` and a `session_cwd` equal to its `cwd` unless the 
 | toolu_not_shown | 11-12 10:00 | beta | Theme | none | | not_shown | |
 | toolu_none | 11-11 10:00 | beta | Locale | en-US | | unanswered | result `none` |
 | toolu_sdk | 11-10 10:00 | alpha | Format | Markdown | HTML | other_option | origin `sdk`: not human |
+| toolu_private_var_folders | 11-09 13:00 | /private/var/folders/zz/T/run | Commas | Always | Never | other_option | session under `/private/var/folders`: not human |
+| toolu_var_folders | 11-09 12:00 | /var/folders/zz/T/run | Quotes | Double | Single | other_option | session under `/var/folders`: not human |
+| toolu_tmp_root | 11-09 11:00 | /tmp/eval-run-2 | Indent | Two | Four | other_option | session under `/tmp`: not human |
 | toolu_tmp_session | 11-09 10:00 | alpha | Driver | Postgres | MySQL | other_option | session_cwd `/private/tmp/eval-run-1`: not human |
 | toolu_ledger | 11-08 10:00 | alpha | Ledger | none | No new dependency | picked | a review dialog |
 | toolu_ignored | 11-07 10:00 | scratch/sandbox | Editor | Vim | Emacs | other_option | cwd matches the ignore file |
@@ -52,7 +55,8 @@ The option labels Continue, Skip, Pause appear on five records (the gate). Proce
 
 ## Derived totals
 
-Human records that are not review dialogs: 31. One of them is ignored, leaving 30.
+37 records. Human records that are not review dialogs: 31 (17 asked in alpha or beneath it, 13 in beta, 1 in
+scratch/sandbox). The one in scratch/sandbox is ignored, leaving 30.
 
 | Figure | Value | Records |
 |---|---|---|

@@ -7,6 +7,7 @@ SELF=$(cd "$(dirname "$(readlink -f "$0")")" && pwd -P)
 LIB=$SELF/lib
 CMD=''
 DIR=$ASK_LEDGER_DIR
+NOW=''
 
 notice() { printf 'ask-ledger: %s\n' "$1" >&2; }
 usage_error() {
@@ -19,44 +20,129 @@ index_help() {
 Usage: ask-ledger <command> [<args>] [options]
 
 Reads the ask ledger: one record for every question Claude asked through AskUserQuestion, with
-what was recommended and what the user chose. The store is the directory $ASK_LEDGER_DIR; its
-questions.jsonl holds one record per line.
-Output is one record per line, tab-separated.
+what was recommended and what the user chose. The store is the directory $ASK_LEDGER_DIR:
+  questions.jsonl     one record per question
+  annotations.jsonl   one line per review of a question; a question's latest line counts
+Output is one record per line, tab-separated, "-" for an empty field; a tab, a newline or a
+backslash inside a field is written \t, \n or \\.
 
 Commands:
-  list    one line per question, newest first
+  list [filters]    one line per question, newest first
 
-`ask-ledger <command> --help` describes each command's fields.
+Only questions a person answered count: origin cli, in a session that did not start under /tmp,
+/private/tmp, /var/folders or /private/var/folders. The review's own dialogs (header exactly
+"Ledger") do not count either.
+
+A time T is a timestamp (2026-10-30T10:00:00Z, 2026-10-30T10:00Z, 2026-10-30) or an age (90s, 30m,
+2h, 7d, 1w). $ASK_LEDGER_NOW, a timestamp to the second, stands in for the current time.
+
+`ask-ledger <command> --help` describes each command's fields and options. Exit status: 0 answered
+(an empty answer says so on stderr), 2 usage error.
 EOF
 }
 
-# run_jq <command>: runs lib/<command>.jq over the stored questions.
+JQ_ARGS=()
+# run_jq <command>: runs lib/<command>.jq over the store, with the JQ_ARGS options.
 run_jq() {
-  jq -n -R -r -L "$LIB" -f "$LIB/$1.jq" < "$DIR/questions.jsonl"
+  jq -n -R -r -L "$LIB" --rawfile annotations "$DIR/annotations.jsonl" ${JQ_ARGS[@]+"${JQ_ARGS[@]}"} \
+    -f "$LIB/$1.jq" < "$DIR/questions.jsonl"
+}
+
+# abs_path <path>: the path with a leading ~/ expanded, made absolute, without trailing slashes.
+abs_path() {
+  local p=$1
+  case $p in \~/*) p=$HOME/${p#\~/} ;; esac
+  case $p in /*) ;; *) p=${PWD%/}/$p ;; esac
+  while [ ${#p} -gt 1 ] && [ "${p%/}" != "$p" ]; do p=${p%/}; done
+  printf '%s\n' "$p"
+}
+
+# check_regex <flag> <value>: a usage error unless jq accepts the value as a regular expression.
+check_regex() {
+  jq -n --arg re "$2" '"" | test($re)' > /dev/null 2>&1 || usage_error "$1 $2 is not a regular expression"
+}
+
+# read_clock: sets NOW to the current time in epoch seconds; ASK_LEDGER_NOW, when set, stands in for the clock.
+read_clock() {
+  if [ -n "${ASK_LEDGER_NOW-}" ]; then
+    NOW=$(jq -n --arg t "$ASK_LEDGER_NOW" '$t | fromdateiso8601' 2> /dev/null) ||
+      usage_error "ASK_LEDGER_NOW=$ASK_LEDGER_NOW is not a timestamp like 2026-10-30T10:00:00Z"
+  else
+    NOW=$(date +%s)
+  fi
+}
+
+# bound <flag> <value>: the JSON bound of a --since/--until value, or a usage error.
+bound() {
+  jq -n -c -L "$LIB" --arg v "$2" --argjson now "$NOW" 'import "ledger" as l; l::bound($v; $now)' 2> /dev/null ||
+    usage_error "$1 $2 is not a timestamp (2026-10-30T10:00:00Z, 2026-10-30) or an age (30m, 2h, 7d)"
 }
 
 cmd_list() {
   [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
     cat << 'EOF'
-Usage: ask-ledger list
+Usage: ask-ledger list [--cwd PATH] [--grep RE] [--since T] [--until T] [--limit N]
 
-One line per question, newest first: id, asked, cwd, header, outcome.
-  id       <tool_use_id>#<index of the question in its call, from 0>
-  asked    when the question was asked, UTC
-  cwd      the working directory of the call
-  outcome  accepted      the picks are exactly the recommended options
-           other_option  no pick is a recommended option
-           partial       some picks are recommended options, but not exactly those
-           typed         the user typed an answer and picked no listed option
-           mixed         the user picked listed options and typed text as well
-           picked        listed picks on a question that recommended nothing
-           no_answer     the dialog was answered, this question was not
-           dismissed, clarify, timeout, not_shown   the dialog ended without an answer:
-                         Esc or Cancel, "Chat about this", no answer in time, never shown
-           unanswered    no result was recorded
+One line per question, newest first: id, asked, cwd, header, outcome, recommended, answer, cause.
+  id           <tool_use_id>#<index of the question in its call, from 0>
+  asked        when the question was asked, UTC
+  cwd          the working directory of the call
+  outcome      accepted      the picks are exactly the recommended options
+               other_option  no pick is a recommended option
+               partial       some picks are recommended options, but not exactly those
+               typed         the user typed an answer and picked no listed option
+               mixed         the user picked listed options and typed text as well
+               picked        listed picks on a question that recommended nothing
+               no_answer     the dialog was answered, this question was not
+               dismissed, clarify, timeout, not_shown   the dialog ended without an answer:
+                             Esc or Cancel, "Chat about this", no answer in time, never shown
+               unanswered    no result was recorded
+  recommended  the labels of the options marked as recommended, joined with " | "
+  answer       the labels picked, joined with " | ", then any typed text in double quotes,
+               its whitespace runs as one space, cut to 60 characters (ending with …)
+  cause        the cause its latest review recorded
+Filters:
+  --cwd PATH   questions asked in PATH or beneath it
+  --grep RE    questions whose header, question or an option label matches the regular expression;
+               a pattern without an uppercase letter matches any case
+  --since T, --until T   questions asked from T on, or up to T; a day or a minute covers all of itself
+  --limit N    at most N questions (default 20; 0 removes the limit); a stderr line counts the rest
 EOF
     exit 0
   }
+  read_clock
+  local limit=20 cwd='' grep='' since=null until=null filters=''
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --cwd | --grep)
+        [ $# -ge 2 ] || usage_error "$1 needs a value"
+        if [ "$1" = --cwd ]; then
+          cwd=$(abs_path "$2")
+        else
+          check_regex "$1" "$2"
+          grep=$2
+        fi
+        filters+=" $1 $2"
+        shift
+        ;;
+      --since | --until)
+        [ $# -ge 2 ] || usage_error "$1 needs a value"
+        if [ "$1" = --since ]; then since=$(bound "$1" "$2") || exit; else until=$(bound "$1" "$2") || exit; fi
+        filters+=" $1 $2"
+        shift
+        ;;
+      --limit)
+        [ $# -ge 2 ] && [[ $2 =~ ^[0-9]+$ ]] || usage_error "--limit needs a non-negative number"
+        limit=$2
+        shift
+        ;;
+      -*) usage_error "unknown option $1" ;;
+      *) usage_error "list takes no operand" ;;
+    esac
+    shift
+  done
+  JQ_ARGS=(--argjson limit "$limit" --arg cwd "$cwd" --arg grep "$grep" --argjson since "$since" --argjson until "$until"
+    --arg filters "$filters")
   run_jq list
 }
 
