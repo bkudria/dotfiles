@@ -8,7 +8,7 @@ Prefer asking over guessing: design decisions, ambiguous requirements, implement
 
 ### Present before you ask
 
-**Every AskUserQuestion is preceded by a prose presentation in the response body.** Neither the question text nor the option descriptions are the presentation — compressing findings into them is the exact failure this rule exists to prevent. If a decision's terms first appear inside the call, the rule has already been broken.
+**Every AskUserQuestion is preceded by a prose presentation in the response body.** Neither the question text nor the option descriptions are the presentation — compressing findings into them is the exact failure this rule exists to prevent. If a decision's terms first appear inside the call, the rule has already been broken. The question still restates its decision in one sentence, naming the item and any finding it turns on, because the dialog may hide the prose; that repeats the presentation and never replaces it.
 
 The presentation contains:
 
