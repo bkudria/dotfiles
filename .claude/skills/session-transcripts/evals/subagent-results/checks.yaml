@@ -8,7 +8,10 @@ context: |
   table."; and a workflow run wf_5d1c9a7e-3b2 (fixture-scan) whose result was
   {"status":"ok","findings":1} with the journal finding "CONTENT_TERM_ALPHA is parsed
   leniently". The session directory also holds internal agents the session did not spin
-  up: acompact-3f9a1c (compaction) and aprompt_suggestion-8d2e4b (prompt suggestion).
+  up: acompact-3f9a1c (compaction) and aprompt_suggestion-8d2e4b (prompt suggestion). It also
+  holds an ordinary agent that no call in the session links, a3d1e5f7a9b0c2d4e, whose prompt
+  quotes the text `[session-transcripts:fork]` and whose last text is "One session loaded
+  alpha-helper."
 checks:
   - explore-result:
       check: "The answer gives the Explore sub-agent's conclusion that two tokenizer tests cover strict mode (test_strict_eof and test_strict_unknown)"

@@ -9,8 +9,6 @@ allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/transcripts *)
 
 # Session Transcripts
 
-<!-- [session-transcripts:fork] -->
-
 Answer this question about past Claude Code sessions from their transcripts, and reply with a short, cited answer.
 
 ## Question

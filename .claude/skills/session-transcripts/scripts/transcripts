@@ -469,7 +469,7 @@ What a session is: one fact per record, key TAB value [TAB value...]; a key repe
 fact that does not apply is left out. Keys, in output order:
   path, id, kind       the transcript, its session or agent id, main|subagent|workflow-agent|flat
   parent               (agents) the owning session id, then the run id of a workflow agent
-  internal             (internal agents) compaction, prompt-suggestion, warmup or transcripts-fork
+  internal             (internal agents) compaction, prompt-suggestion or warmup
   resumed_from         a session whose history this file copies: its id, first and last handle
   project, cwd         the project directory name; each working directory with its first handle
   label                text, source (custom-title ai-title agent-name summary prompt meta), handle
@@ -485,7 +485,7 @@ fact that does not apply is left out. Keys, in output order:
   largest              the 5 largest results: result handle, tool, size, saved file
   compaction           handle, trigger, pre_tokens, post_tokens
   skill                each skill load: handle, name, how (tool skill bundled orphan)
-  agents               (main) agent transcripts: count, kind=count (agent teammate fork workflow-agent flat), internal=count
+  agents               (main) agent transcripts: count, kind=count (agent skill teammate fork workflow-agent flat), internal=count
   workflows, errors, api_errors, persisted, skipped_lines, duplicate_entries   counts
 --since/--until count only entries inside the bounds. A stderr notice says when output tokens come from
 Claude Code 2.0.50 to 2.1.56, which often left a message's final count out: lower bounds there.
@@ -636,14 +636,14 @@ Usage: transcripts agents <session> [--since T] [--until T] [--limit N] [--max-c
 The sub-agents, teammates, forks and workflow runs a session started. The first record is
 `dir TAB <session directory>`; then one record per agent or run: handle (the call that started it,
 for a skill that ran in a fork its Skill call; `-` when no call in this transcript did), kind
-(agent teammate fork flat workflow workflow-agent internal), id, type (agent type or workflow
-name), status (completed failed killed running denied unknown), model, output tokens, label (for a
-skill that ran in a fork, the skill and its arguments as `tools` shows the call), file (relative
-to the session directory; a split-pane teammate's own session by its id), result (the agent's
-last text or structured output, a run's result; for a skill's fork that left no transcript, the
-answer its call returned). Rows follow their call's line, a run's agents right after it; agents
-no call links come last, internal ones (compaction, prompt suggestion, warmup, this skill's own
-forks) after the others.
+(agent skill teammate fork flat workflow workflow-agent internal; skill: an agent that ran a skill
+in a fork), id, type (agent type or workflow name), status (completed failed killed running denied
+unknown), model, output tokens, label (for a skill that ran in a fork, the skill and its arguments
+as `tools` shows the call), file (relative to the session directory; a split-pane teammate's own
+session by its id), result (the agent's last text or structured output, a run's result; for a
+skill's fork that left no transcript, the answer its call returned). Rows follow their call's
+line, a run's agents right after it; agents no call links come last, internal ones (compaction,
+prompt suggestion, warmup) after the others.
 Read one agent's transcript with the other commands and its id as <session>.
 Text is cut (labels 80, results 200 characters) unless --full.
 EOF

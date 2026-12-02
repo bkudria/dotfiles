@@ -33,11 +33,11 @@ An entry of `type: user` is the human only when it is not `isMeta`, `isCompactSu
 ## Agents and runs
 
 - An `Agent` call's `toolUseResult.agentId` names `subagents/agent-<id>.jsonl`; the agent's `meta.json` `toolUseId` confirms it. A teammate spawn names `<name>@<team>` and no file: in process, its transcript is the `subagents/` file whose meta has that `name` and `teamName`; in a split pane it runs as a session of its own whose entries carry `teamName` and `agentName`.
-- A skill that runs in a fork (`context: fork`) links the same way: the `Skill` call's `toolUseResult.agentId` names the fork's `subagents/agent-<id>.jsonl`, and `success` says how it ended. The fork's meta has no `toolUseId` and no description, and its first entry is the skill's body (an `isMeta` user entry), so the call's skill name and arguments are what describe it.
+- A skill that runs in a fork (`context: fork`) links the same way: the `Skill` call's `toolUseResult.agentId` names the fork's `subagents/agent-<id>.jsonl`, and `success` says how it ended. The fork's meta has no `toolUseId` and no description, and its first entry is the skill's body (an `isMeta` user entry), so the call's skill name and arguments are what describe it. That first entry also identifies a skill's fork when no call is at hand, as for a skill started by a slash command, whose entry may lack `isMeta`.
 - A fork of the conversation (meta `isFork: true`, `agentType` `fork`) links through a `system` entry carrying `launchedAgentId` and its own `fork-context-ref` first line.
 - A background agent's result arrives later as a `<task-notification>` (a user entry, or from 2.1.31x a `queued_command` attachment), linked by `<tool-use-id>`; 2.0.x used `<agent-notification>` blocks with only an `<agent-id>`.
 - A workflow run's `journal.jsonl` holds each agent's label, phase and result; its record holds the run's status and result. A call with `resumeFromRunId` resumes a run rather than starting one.
-- Agents the harness starts (`acompact-*` compaction, `aprompt_suggestion-*`, a first prompt of `Warmup`, and this skill's own forks) sit beside real sub-agents and are not the session's helpers.
+- Agents the harness starts (`acompact-*` compaction, `aprompt_suggestion-*`, a first prompt of `Warmup`) sit beside real sub-agents and are not the session's helpers.
 
 ## Tool results
 

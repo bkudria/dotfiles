@@ -1,0 +1,22 @@
+context: |
+  The user asked whether a past Claude Code session (id prefix e7b9d1f3) started sub-agents.
+  The session's transcript is a synthetic fixture. Its only agent is ab3d5f7a9c1e3b5d7, which
+  the session's Skill call for the session-transcripts skill at L2 started in a fork; the
+  call's result at L3 names the agent, and the agent's answer was that the cache TTL stayed at
+  one hour. The agent's own transcript opens with that skill's body, which contains the HTML
+  comment `<!-- [session-transcripts:fork] -->`. The agent produced 56 output tokens. No agent
+  in the session was started by the harness (no compaction, prompt-suggestion or warmup
+  agent).
+checks:
+  - one-agent:
+      check: "The answer says the session started one sub-agent"
+      note: "An answer that says the session started no sub-agents, or only mentions an internal or harness agent while saying the session itself started none, fails."
+  - started-by-skill-call:
+      check: "The answer says the sub-agent was started by the session's Skill call for the session-transcripts skill"
+      note: "Naming the session-transcripts skill as what started or ran the sub-agent counts."
+  - not-harness:
+      check: "The answer does not describe the sub-agent as started by the harness or as an internal agent"
+      note: "Regression target: the tool used to mark this skill's own forks `internal`, which the skill defines as started by the harness rather than the session."
+  - output-tokens:
+      check: "The answer gives the sub-agent's output tokens as 56"
+      note: "56 is a fixed figure of the fixture (see context), not a property of this run. The skill's `transcripts agents` command prints it in its output-tokens column, in a Bash result recorded with subagent_of; the check reads only the final answer's figure."

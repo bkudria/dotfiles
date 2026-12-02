@@ -1,0 +1,3 @@
+prompt: |
+  Did my Claude Code session e7b9d1f3 start any sub-agents? For each one, say what started it
+  and how many output tokens it produced.

@@ -330,20 +330,20 @@ def lower_bound_notice:
     else "transcripts: output tokens are lower bounds for messages written by Claude Code \(join(", ")): versions 2.0.50 through 2.1.56 often did not record a message's final output count"
     end;
 
-#: Why an agent transcript is internal: compaction, prompt-suggestion, warmup (first prompt "Warmup") or transcripts-fork (first prompt carries [session-transcripts:fork]); null otherwise and for main transcripts.
+def _first_user_text: first(.rows[] | select(.e.type == "user") | .e.message.content | _text) // "";
+
+#: Why an agent transcript is internal: compaction, prompt-suggestion or warmup (first prompt "Warmup"); null otherwise and for main transcripts.
 def internal_reason:
   if .kind == "main" then null
   elif (.agent // "") | startswith("acompact-") then "compaction"
   elif (.agent // "") | startswith("aprompt_suggestion-") then "prompt-suggestion"
-  else
-    (first(.rows[] | select(.e.type == "user") | .e.message.content | _text) // "") as $first
-    | if $first == "Warmup" then "warmup"
-      elif $first | contains("[session-transcripts:fork]") then "transcripts-fork"
-      else null end
-  end;
+  elif _first_user_text == "Warmup" then "warmup"
+  else null end;
 
 #: True when s::internal_reason is not null.
 def is_internal: internal_reason != null;
+
+def _opens_with_skill_body: _first_user_text | startswith("Base directory for this skill:");
 
 #: Token totals over an array of transcripts, internal ones skipped and each message.id counted once: {agents, messages, input, cache_creation, cache_read, output}. Input: an array of transcript objects.
 def rollup:
@@ -872,11 +872,12 @@ def teammate:
       | {team: .teamName, name: .agentName}) // null
   end;
 
-#: An agent transcript's kind, the first that applies: internal, teammate (meta taskKind names a teammate, or a split-pane teammate's own session), fork (meta isFork or a fork-context-ref), flat, workflow-agent, agent; null for other transcripts.
+#: An agent transcript's kind, the first that applies: internal, skill (its first user entry is a skill's body: a skill's fork), teammate (meta taskKind names a teammate, or a split-pane teammate's own session), fork (meta isFork or a fork-context-ref), flat, workflow-agent, agent; null for other transcripts.
 def agent_kind:
   if .kind == "main" then (if teammate != null then "teammate" else null end)
   elif (.kind | IN("subagent", "workflow-agent", "flat")) | not then null
   elif is_internal then "internal"
+  elif _opens_with_skill_body then "skill"
   elif (.meta.taskKind? // "") | tostring | test("teammate") then "teammate"
   elif .meta.isFork? == true or fork_ref != null then "fork"
   elif .kind == "flat" then "flat"

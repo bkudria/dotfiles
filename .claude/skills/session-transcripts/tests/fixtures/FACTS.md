@@ -81,7 +81,7 @@ entry of each `message.id`; context = input + cache creation + cache read.
 | `prompt_suggestion`, `aprompt_suggestion-8d2e4b` | `ALPHA/subagents/agent-aprompt_suggestion-8d2e4b.jsonl` | internal suggestion agent |
 | `planner`, `aplanner` | `ALPHA/subagents/agent-aplanner-5e1f0a2b3c4d5e6f.jsonl` | teammate |
 | `does-the-lexer`, `adoes` | `ALPHA/subagents/agent-adoes-the-lexer-0a1b2c3d4e5f6a7b.jsonl` | fork agent |
-| `a3d1e5f7` | `ALPHA/subagents/agent-a3d1e5f7a9b0c2d4e.jsonl` | transcripts-fork agent (internal) |
+| `a3d1e5f7` | `ALPHA/subagents/agent-a3d1e5f7a9b0c2d4e.jsonl` | an agent whose prompt quotes `[session-transcripts:fork]` |
 | `a0f1`, `a9e8` | `WF/agent-a0f1e2d3c4b5a6978.jsonl`, `WF/agent-a9e8d7c6b5a4f3e21.jsonl` | workflow agents |
 | `b5a7`, `b2d4`, `b9e1`, `c4e6`, `d1f3`, `e5a7`, `f6b8` | the one session with that prefix | STUB, BETA, RESUMED, FLAT, SDK, RELOC, UNDER |
 | `c7d9` | `GAMMA.jsonl` | GAMMA (no session directory) |
@@ -306,7 +306,7 @@ L37 (1 line later). Restore: L43 `invoked_skills`. The user's `/compact` is L35 
 | `a7c3e9b2d4f6a8c01` | `ALPHA/subagents/agent-a7c3e9b2d4f6a8c01.jsonl` + `.meta.json` | Explore | `Survey tokenizer tests` (meta description) | T11 `toolUseResult.agentId` (L61); meta `toolUseId` = T11; notification L67 `<tool-use-id>` = T11 | completed (L67); result `Two tokenizer tests cover strict mode: test_strict_eof and test_strict_unknown.` | no |
 | `aplanner-5e1f0a2b3c4d5e6f` | `ALPHA/subagents/agent-aplanner-5e1f0a2b3c4d5e6f.jsonl` + `.meta.json` | `planner` (spawnedAgentType general-purpose, taskKind in_process_teammate) | `Plan the strict-mode rollout` | T12 `toolUseResult.agent_id` (L63; no `agentId` key); meta has no `toolUseId` | `teammate_spawned`; last text `Rollout plan: enable strict mode behind a flag, then make it the default.` | no |
 | `adoes-the-lexer-0a1b2c3d4e5f6a7b` | `ALPHA/subagents/agent-adoes-the-lexer-0a1b2c3d4e5f6a7b.jsonl` + `.meta.json` | fork (`isFork: true`) | `does the lexer share the parser's token table?` | parent L72 `launchedAgentId`; agent L1 `fork-context-ref` (`parentSessionId` ALPHA, `parentLastUuid` = L71's uuid) | last text `Yes: both include tokens.h, so they share one token table.` | no |
-| `a3d1e5f7a9b0c2d4e` | `ALPHA/subagents/agent-a3d1e5f7a9b0c2d4e.jsonl` + `.meta.json` | general-purpose | `Answer a transcripts question` | none (no parent call) | last text `One session loaded alpha-helper.` | **yes**: L1 starts `[session-transcripts:fork]` |
+| `a3d1e5f7a9b0c2d4e` | `ALPHA/subagents/agent-a3d1e5f7a9b0c2d4e.jsonl` + `.meta.json` | general-purpose | `Answer a transcripts question` | none (no parent call) | last text `One session loaded alpha-helper.` | no: L1 quotes `[session-transcripts:fork]`, which marks nothing |
 | `acompact-3f9a1c` | `ALPHA/subagents/agent-acompact-3f9a1c.jsonl` (no meta) | — | `Your task is to create a detailed summary of the conversation so far.` (prompt) | L1 `parentUuid` = ALPHA L34's uuid | — | **yes** |
 | `aprompt_suggestion-8d2e4b` | `ALPHA/subagents/agent-aprompt_suggestion-8d2e4b.jsonl` (no meta) | — | `[SUGGESTION MODE: Suggest what the user might naturally type next into Claude Code.]` (prompt) | none | — | **yes** |
 
@@ -320,11 +320,11 @@ results in sub-agent and workflow-agent files carry no `toolUseResult`.
 | `adoes-the-lexer-0a1b2c3d4e5f6a7b` | 1 (L3) | 3 | 900 | 15000 | 18 | claude-opus-5-5 |
 | `a0f1e2d3c4b5a6978` (workflow) | 2 (L2, L4) | 6 | 2540 | 2500 | 40 | claude-haiku-5-5 |
 | `a9e8d7c6b5a4f3e21` (workflow) | 1 (L2+L3) | 5 | 2400 | 0 | 70 | claude-haiku-5-5 |
-| `a3d1e5f7a9b0c2d4e` (internal) | 1 | 3 | 700 | 0 | 9 | claude-opus-5-5 |
+| `a3d1e5f7a9b0c2d4e` | 1 | 3 | 700 | 0 | 9 | claude-opus-5-5 |
 | `acompact-3f9a1c` (internal) | 1 | 3 | 0 | 21500 | 300 | claude-opus-5-5 |
 | `aprompt_suggestion-8d2e4b` (internal) | 1 | 2 | 0 | 16000 | 6 | claude-haiku-5-5 |
 
-Roll-up without internal agents: 7 messages, input **25**, cache creation **10900**, cache read **20450**, output **220**.
+Roll-up without internal agents: 8 messages, input **28**, cache creation **11600**, cache read **20450**, output **229**.
 Including internal agents: 10 messages, input 33, cache creation 11600, cache read 57950, output 535.
 
 ### Workflow run `wf_5d1c9a7e-3b2`

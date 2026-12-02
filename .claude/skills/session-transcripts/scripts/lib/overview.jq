@@ -132,7 +132,7 @@ def overview($since; $until; $width):
     ($t | s::skill_loads | ["skill", (.l | _handle_of), .name, .how]),
     (if $agents != null then
        ["agents", ($agents | map(select(.kind != "internal")) | length)]
-         + ($agents | _tally(.kind) | _counts(["agent", "teammate", "fork", "workflow-agent", "flat", "internal"]))
+         + ($agents | _tally(.kind) | _counts(["agent", "skill", "teammate", "fork", "workflow-agent", "flat", "internal"]))
      else empty end),
     ["workflows", ([$t | s::workflow_calls | .run_id | strings] | unique | length)],
     ["errors", ($calls | map(select(.status == "error")) | length)],

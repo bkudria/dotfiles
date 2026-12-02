@@ -58,6 +58,7 @@ def _needs:
 
 def _kind($call):
   if .agent_kind == "internal" then "internal"
+  elif ($call.tool? // "") == "Skill" then "skill"
   elif ($call.status? // "") == "teammate_spawned" then "teammate"
   else .agent_kind // "agent" end;
 

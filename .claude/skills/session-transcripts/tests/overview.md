@@ -47,7 +47,7 @@ compaction\tL36\tmanual\t21760\t9120 (escaped)
 skill\tL23\tdemo:review\tskill (escaped)
 skill\tL45\talpha-helper\ttool (escaped)
 skill\tL73\tdoctor\tbundled (escaped)
-agents\t5\tagent=1\tteammate=1\tfork=1\tworkflow-agent=2\tinternal=3 (escaped)
+agents\t6\tagent=2\tteammate=1\tfork=1\tworkflow-agent=2\tinternal=2 (escaped)
 workflows\t1 (escaped)
 errors\t2 (escaped)
 api_errors\t0 (escaped)
@@ -97,6 +97,23 @@ transcripts: output tokens are lower bounds for messages written by Claude Code 
 ```scrut
 $ transcripts overview a7c3e9f 2>&1 >/dev/null | wc -c | tr -d ' '
 0
+```
+
+## An agent that ran a skill in a fork
+
+RECALL: the session's only agent is this skill's fork, which its `Skill` call started: it counts, as kind `skill`.
+
+```scrut
+$ transcripts overview e7b9 | grep '^agents'
+agents\t1\tskill=1 (escaped)
+```
+
+Internal agents are counted last. This document's copy of the fixtures gains ALPHA's compaction agent in RECALL for
+this case only.
+
+```scrut
+$ cp "$ALPHA/subagents/agent-acompact-3f9a1c.jsonl" "$RECALL/subagents/" && transcripts overview e7b9 | grep '^agents'; rm "$RECALL/subagents/agent-acompact-3f9a1c.jsonl"
+agents\t1\tskill=1\tinternal=1 (escaped)
 ```
 
 ## A skill that ran in a fork
