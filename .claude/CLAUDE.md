@@ -43,6 +43,16 @@ In a repo of unrelated parts, such as dotfiles or a monorepo, "project" means th
 
 Checkpoint: before your first change to a non-test source file in the project, whether through Edit, Write, Bash, or anything else, if the project has tests and the skill isn't loaded, stop and load it. Then follow its TDD workflow, implementation protocol, and plan review checklist. The skill decides which changes need a new test. Where one does, code you wrote before seeing that test fail means RED got skipped — delete that code and start over. This never covers code you didn't write in this task.
 
+## Design preferences
+
+These apply to the tools, skills and code you design or change.
+
+- **Make a clearly better behavior the default.** Don't add a flag to opt into it, or one to keep the old behavior. Add a flag only when both behaviors stay correct for some use.
+- **Cut duplicate paths cleanly.** When two APIs, code paths, formats or signatures do the same job, keep the better one and remove the other, rewriting the tests that cover it. Don't deprecate it for later removal, document both, or rename it to mark its scope.
+- **Fix the root cause.** When a tool has a bug or limit, fix the tool. Don't work around it by copying content elsewhere; a workaround is acceptable only as a stopgap alongside the real fix.
+- **One source of truth per concept.** When a concept is defined across several files that must agree, merge them into one self-contained source per item instead of adding a check that they agree. Keep the check only when merging is infeasible, such as when the files serve audiences that can't share one.
+- **CLI tool docs live in `--help`.** Detailed `--help` output, written for agents and humans, is the primary documentation. GOALS.md says why the tool exists, SPEC.md says how it works, and the README stays brief, with pointers.
+
 ## Text that persists
 
 ### Keep the process out of the artifact
