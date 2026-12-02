@@ -98,3 +98,14 @@ transcripts: output tokens are lower bounds for messages written by Claude Code 
 $ transcripts overview a7c3e9f 2>&1 >/dev/null | wc -c | tr -d ' '
 0
 ```
+
+## A skill that ran in a fork
+
+FORKED: the result of a forked `Skill` call is the fork's answer, not `Launching skill:`. The call is a load when its
+`toolUseResult` says `status: forked` and `success: true` (L2), and a failed call when `success` is false (L4).
+
+```scrut
+$ transcripts overview c3e5 | grep -e '^tool' -e '^skill'
+tool\tSkill\t2\t244\t0 (escaped)
+skill\tL2\tdigest\ttool (escaped)
+```

@@ -26,7 +26,7 @@ An entry of `type: user` is the human only when it is not `isMeta`, `isCompactSu
 
 ## Skill loads
 
-- A `Skill` tool call loaded a skill only when its result says `Launching skill: <name>`; an error result is a failed call. A repeat call whose injected body says "Skill /x was loaded earlier" is a re-invocation, not a second load.
+- A `Skill` tool call loaded a skill only when its result says `Launching skill: <name>`, or, for a skill that runs in a fork (`context: fork`), when its `toolUseResult` has `status: "forked"` and `success: true`: that result carries the fork's answer instead of the launch line, and no skill body follows it. An error result, or a fork with `success: false`, is a failed call. A repeat call whose injected body says "Skill /x was loaded earlier" is a re-invocation, not a second load.
 - Slash-invoked skills (`/demo:review`) leave no tool call: the `<command-name>` entry is directly followed by an `isMeta` body. A body starting "Base directory for this skill:" is a skill; another body is a bundled command.
 - `invoked_skills` attachments restore state after compaction; `attributionSkill` on assistant entries names the active skill. Neither is a load.
 

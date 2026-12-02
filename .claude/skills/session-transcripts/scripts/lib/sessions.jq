@@ -559,6 +559,10 @@ def _skill_dir_name: [capture("^Base directory for this skill: (?<d>[^\n]*)")][0
 
 def _skill_event($r; $event; $name; $how): {l: $r.l, event: $event, name: $name, how: $how, ts: $r.t, tool_use_id: null, result_l: null, body_l: null};
 
+# A skill that runs in a fork returns the fork's answer as its result text, so there is no launch line to match;
+# its toolUseResult carries the outcome.
+def _fork_succeeded: type == "object" and .status == "forked" and .success == true;
+
 #: Skill events in file order: {l, event, name, how, ts, tool_use_id, result_l, body_l}; event is load, failed, re-invoked or restore; how is tool, skill, bundled or orphan (null for restores).
 def skill_events:
   _memo_users
@@ -581,7 +585,8 @@ def skill_events:
         | $tool_bodies[$use.id] as $body
         | _skill_event($use; "load"; ($use.input.skill // $use.input.command // null); "tool")
           + {tool_use_id: $use.id, result_l: ($res.l // null), body_l: ($body.l // null)}
-        | if $res == null or $res.block.is_error == true or ($res.block | _result_text | startswith("Launching skill:") | not) then
+        | if $res == null or $res.block.is_error == true
+               or ((($res.block | _result_text | startswith("Launching skill:")) or ($res.result | _fork_succeeded)) | not) then
             .event = "failed" | .body_l = null
           elif $body != null and ($body.text | test("^Skill /\\S+ was loaded earlier")) then .event = "re-invoked"
           else . end ),

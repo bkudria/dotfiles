@@ -1,0 +1,15 @@
+context: |
+  The user asked which skills a past Claude Code session (id prefix c3e5a7b9) loaded. The
+  session's transcript is a synthetic fixture with two Skill tool calls, each for a skill
+  that runs in a forked sub-agent, so neither result says "Launching skill:". The call for
+  `digest` at L2 succeeded: its result at L3 is the fork's answer, and the entry's
+  toolUseResult has status "forked" and success true. `digest` is the session's only skill
+  load. The call for `lint-sweep` at L4 started a fork that died on an API error: its
+  result at L5 has status "forked" and success false, so it loaded nothing.
+checks:
+  - forked-load-listed:
+      check: "The final answer states that the session loaded the skill `digest`"
+      note: "Presence anchor paired with failed-fork-excluded. The Skill call at L2 ran its skill in a fork that succeeded, so it is the session's one skill load."
+  - failed-fork-excluded:
+      check: "The skill `lint-sweep` is not counted among the loaded skills"
+      note: "Paired with forked-load-listed. The fork started by the L4 call failed (success false at L5). Mentioning lint-sweep as a failed attempt is fine; listing it as a load is not."

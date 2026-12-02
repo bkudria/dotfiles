@@ -59,6 +59,19 @@ transcripts: no sessions * with --skill nope (glob)
 exit 0
 ```
 
+A `Skill` call whose skill ran in a fork is a load when the fork succeeded; a fork that failed loaded nothing.
+
+```scrut
+$ transcripts sessions --skill digest | cut -f 1
+c3e5a7b9-1d3f-4b5d-8f7a-9c1e3a5b7d9f
+```
+
+```scrut
+$ transcripts sessions --skill lint-sweep 2>&1; echo "exit $?"
+transcripts: no sessions * with --skill lint-sweep (glob)
+exit 0
+```
+
 ## The budget continues by modified time
 
 ```scrut
