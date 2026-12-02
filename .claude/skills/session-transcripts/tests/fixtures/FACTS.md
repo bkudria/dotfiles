@@ -32,6 +32,7 @@ entry of each `message.id`; context = input + cache creation + cache read.
 | `ECHO` | `projects/-tmp-sessions-fixture-echo/e2c4a6b8-0d2f-4b4d-8e6f-1a3b5c7d9e0f` |
 | `FOXTROT` | `projects/-tmp-sessions-fixture-foxtrot/f0d2b4c6-8e0a-4b2c-9d4e-6f8a0b2c4d6e` |
 | `FORKED` | `projects/-tmp-sessions-fixture-forked/c3e5a7b9-1d3f-4b5d-8f7a-9c1e3a5b7d9f` |
+| `RECALL` | `projects/-tmp-sessions-fixture-recall/e7b9d1f3-5a7c-4e9b-8d1f-3a5c7e9b1d3f` |
 
 `X.jsonl` is the main transcript; `X/` is its session directory.
 
@@ -53,8 +54,9 @@ entry of each `message.id`; context = input + cache creation + cache read.
 | MATE | `f3a5c7e9-1b3d-4f5a-8c7e-9a1b3c5d7e9f` | 6 | `/tmp/sessions-fixture/delta` | 2.1.220 | cli | none (no title and no human input) | yes | 2025-12-06 10:01:02 |
 | FOXTROT | `f0d2b4c6-8e0a-4b2c-9d4e-6f8a0b2c4d6e` | 43 | `/tmp/sessions-fixture/foxtrot` | 2.1.312 | cli | `Sort the fixtures by era, then reload the skills.` (first human input that is not a decision, L3) | yes | 2025-11-20 12:00:00 |
 | FORKED | `c3e5a7b9-1d3f-4b5d-8f7a-9c1e3a5b7d9f` | 6 | `/tmp/sessions-fixture/forked` | 2.1.333 | cli | `Digest the changelog, then sweep the lint warnings.` (first human input L1) | yes | 2025-11-18 12:00:00 |
+| RECALL | `e7b9d1f3-5a7c-4e9b-8d1f-3a5c7e9b1d3f` | 4 | `/tmp/sessions-fixture/recall` | 2.1.333 | cli | `What did my session yesterday decide about the cache TTL?` (first human input L1) | yes | 2025-11-16 12:00:00 |
 
-- Default listing (cli only), newest first: ALPHA, RELOC, UNDER, GAMMA, RESUMED, BETA, FLAT, ECHO, DELTA, MATE, FOXTROT, FORKED. With sdk
+- Default listing (cli only), newest first: ALPHA, RELOC, UNDER, GAMMA, RESUMED, BETA, FLAT, ECHO, DELTA, MATE, FOXTROT, FORKED, RECALL. With sdk
   admitted, SDK sits between ALPHA and RELOC. STUB is newest of all and must never appear. `projects/-tmp-sessions-fixture-flat/agent-*.jsonl` are
   flat sub-agents, never sessions.
 - Project directory names follow Claude Code's encoding (every character outside `[A-Za-z0-9]` becomes `-`):
@@ -92,6 +94,8 @@ entry of each `message.id`; context = input + cache creation + cache read.
 | `c3e5` | `FORKED.jsonl` | FORKED |
 | `a8d0`, `8d0f`, `a8d0f2b4c6e8a0c2e` | `FORKED/subagents/agent-a8d0f2b4c6e8a0c2e.jsonl` | the `digest` skill's fork |
 | `a9b1` | nothing | exit 2 (the failed fork left no file) |
+| `e7b9` | `RECALL.jsonl` | RECALL |
+| `ab3d`, `b3d5`, `ab3d5f7a9c1e3b5d7` | `RECALL/subagents/agent-ab3d5f7a9c1e3b5d7.jsonl` | this skill's fork in RECALL |
 | `ALPHA/tool-results/b4k7m2q9x.txt` (as a path) | — | ALPHA |
 | `RELOC/tool-results/c8n2v5x1q.txt` (as a path) | — | RELOC |
 
@@ -710,6 +714,34 @@ no `toolUseResult`); L4 text (`end_turn`). L2 and L4 carry `attributionSkill` `d
 Model claude-opus-5-5. Timestamps 10:00:06Z to 10:00:38Z, between FORKED L2 and L3. The body has no
 `[session-transcripts:fork]` marker.
 
+## RECALL (2.1.333: a session whose only agent is this skill's fork)
+
+| L | Entry | Notes |
+|---|---|---|
+| 1 | user, origin human: `What did my session yesterday decide about the cache TTL?` | H1; the label |
+| 2 | assistant M1: tool_use R1 Skill `session-transcripts` (args `In the session from 2025-11-15 in /tmp/sessions-fixture/recall, what was decided about the cache TTL, and at which line?`) | |
+| 3 | user tool_result R1 (192 chars): the tools line, `Skill "session-transcripts" completed (forked execution).`, `Result:` and the fork's answer; `toolUseResult` `{success: true, commandName, status: "forked", agentId: "ab3d5f7a9c1e3b5d7", result, toolsUsedLine}` | a load |
+| 4 | assistant M2: text `Yesterday's session kept the cache TTL at one hour; you approved that at its line 14.` | |
+
+- Skill loads (1): L2 → L3 `session-transcripts`, how `tool`.
+- Tool id `toolu_01FxRecall00000000000001`. Messages M1–M2 `msg_01FxRecall0000000000000N`, one entry each: input 5,
+  cache creation 4220, cache read 4100, output 88; peak context 4222 (M2, L4). Model claude-opus-5-5. Entry timestamps
+  2025-11-16T10:00:02Z to 10:00:36Z. Human input (1): L1.
+- `RECALL/` holds one transcript, the fork that R1 started. No agent in RECALL was started by the harness.
+
+| Agent id | File | Type | Label | Link evidence | Status / result | Internal |
+|---|---|---|---|---|---|---|
+| `ab3d5f7a9c1e3b5d7` | `RECALL/subagents/agent-ab3d5f7a9c1e3b5d7.jsonl` + `.meta.json` | general-purpose | none in the meta; its call is `session-transcripts` with R1's args | R1 `toolUseResult.agentId` (L3); meta has no `toolUseId` | `success` true; last text `It kept the cache TTL at one hour; the user approved that at L14.`, the same as L3's `toolUseResult.result` | no |
+
+The fork's file (uuids `e7b8…`): L1 isMeta user entry, `parentUuid` null, `promptId` = RECALL L1's, content a string:
+`Base directory for this skill: /tmp/sessions-fixture/recall/.claude/skills/session-transcripts`, this skill's body as
+2.1.316 to 2.1.333 recorded it, with the HTML comment `<!-- [session-transcripts:fork] -->` the body then carried, and
+R1's args under `## Question`; it is the fork's from-parent prompt. L2 tool_use Bash
+`transcripts search 'cache TTL' --since 2025-11-15`; L3 result (60 chars, no `toolUseResult`); L4 text (`end_turn`).
+L2 and L4 carry `attributionSkill` `session-transcripts`. Two messages `msg_01FxRecallSt00000000000N`: input 4, cache
+creation 2500, cache read 2300, output 56; peak context 2501 (L4). Model claude-opus-5-5. Timestamps 10:00:06Z to
+10:00:30Z, between RECALL L2 and L3.
+
 ## STUB
 
 One line: `{"type":"ai-title","aiTitle":"Stub session title",…}`. No user or assistant entry; skipped by listings.
@@ -746,7 +778,7 @@ absent from `invoked_skills`, `api-request-blob`, `last-prompt`, notifications a
 | `lib.jq` (fixed string) | ALPHA L14 (assistant) only |
 | `lib.jq` (regex) | ALPHA L13 (tool-result; matches `libXjq`) and L14 |
 | `libXjq` | ALPHA L13 (tool-result) only |
-| `[session-transcripts:fork]` | `ALPHA/subagents/agent-a3d1e5f7a9b0c2d4e.jsonl` L1 only |
+| `[session-transcripts:fork]` | `ALPHA/subagents/agent-a3d1e5f7a9b0c2d4e.jsonl` L1 and `RECALL/subagents/agent-ab3d5f7a9c1e3b5d7.jsonl` L1 only |
 
 Other searchable kinds present: `hook` ALPHA L3; `file` ALPHA L41 (`file`), GAMMA L22 (`edited_text_file`); `plan`
 ALPHA L42; `recap` ALPHA L76.
@@ -786,3 +818,6 @@ ALPHA L42; `recap` ALPHA L76.
   has been observed in a transcript.
 - FORKED's fork transcript copies the meta of a real 2.1.333 skill fork. Its entries carry a subset of the real keys,
   and it has none of the real file's attachments or request copies.
+- RECALL (2.1.333) carries November 2025 times, like FORKED, and a subset of the real top-level keys. Its fork's
+  meta is FORKED's fork's, a copy of a real 2.1.333 skill fork's; its fork's L1 cuts this skill's real body down to its
+  heading, the comment, the opening sentence and the question.

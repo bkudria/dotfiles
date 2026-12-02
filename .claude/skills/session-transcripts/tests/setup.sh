@@ -35,6 +35,7 @@ DELTA=$P/-tmp-sessions-fixture-delta/d5e7f9a1-3b5c-4d7e-9f1a-2b4c6d8e0f13
 ECHO=$P/-tmp-sessions-fixture-echo/e2c4a6b8-0d2f-4b4d-8e6f-1a3b5c7d9e0f
 FOXTROT=$P/-tmp-sessions-fixture-foxtrot/f0d2b4c6-8e0a-4b2c-9d4e-6f8a0b2c4d6e
 FORKED=$P/-tmp-sessions-fixture-forked/c3e5a7b9-1d3f-4b5d-8f7a-9c1e3a5b7d9f
+RECALL=$P/-tmp-sessions-fixture-recall/e7b9d1f3-5a7c-4e9b-8d1f-3a5c7e9b1d3f
 WF=$ALPHA/subagents/workflows/wf_5d1c9a7e-3b2
 
 # Prints its input with the data root replaced by "<root>", so expectations stay independent of TMPDIR.
