@@ -96,6 +96,7 @@
 /.pex
 /.ptpython
 /.pulse
+/.pulumi
 /.pyenv
 /.pylint.d
 /.rbenv
