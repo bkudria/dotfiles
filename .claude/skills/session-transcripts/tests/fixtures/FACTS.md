@@ -89,7 +89,9 @@ entry of each `message.id`; context = input + cache creation + cache read.
 | `areviewer`, `a1e3`, `a2b4`, `a5c7`, `a6d8` | the one agent file in `DELTA/` with that id | DELTA's agents |
 | `a1d2`, `a4b5`, `a7e8`, `a0b1`, `a3c4` | the one flat agent file beside ECHO | ECHO's agents |
 | `f0d2` | `FOXTROT.jsonl` | FOXTROT (no session directory) |
-| `c3e5` | `FORKED.jsonl` | FORKED (no session directory) |
+| `c3e5` | `FORKED.jsonl` | FORKED |
+| `a8d0`, `8d0f`, `a8d0f2b4c6e8a0c2e` | `FORKED/subagents/agent-a8d0f2b4c6e8a0c2e.jsonl` | the `digest` skill's fork |
+| `a9b1` | nothing | exit 2 (the failed fork left no file) |
 | `ALPHA/tool-results/b4k7m2q9x.txt` (as a path) | — | ALPHA |
 | `RELOC/tool-results/c8n2v5x1q.txt` (as a path) | — | RELOC |
 
@@ -693,7 +695,20 @@ carries `teamName` `session-d5e7f9a1` and `agentName` `fixer`. Two messages: inp
 - Tool ids `toolu_01FxForked0000000000000N` (N = 1–2). Messages M1–M3 `msg_01FxForked0000000000000N`, one entry each:
   input 5, cache creation 4750, cache read 8700, output 88; peak context 4751 (M3, L6). Model claude-opus-5-5. Entry
   timestamps 2025-11-18T10:00:02Z to 10:01:05Z. Human input (1): L1.
-- No session directory: the two `agentId`s name no file.
+- `FORKED/` holds one transcript, the fork that S1 started. S2's `agentId` names no file: the failed fork left none.
+
+| Agent id | File | Type | Label | Link evidence | Status / result | Internal |
+|---|---|---|---|---|---|---|
+| `a8d0f2b4c6e8a0c2e` | `FORKED/subagents/agent-a8d0f2b4c6e8a0c2e.jsonl` + `.meta.json` | general-purpose | none in the meta (no `description`, no `name`); its call is `digest` with args `Summarise the changelog in three lines.` | S1 `toolUseResult.agentId` (L3); meta has no `toolUseId` | `success` true; last text `Three changes: a quicker importer, a fixed export flag and a renamed option.`, the same as L3's `toolUseResult.result` | no |
+| `a9b1d3f5a7c9e1b3d` | none | — | its call is `lint-sweep` with args `Sweep the lint warnings under config/.` | S2 `toolUseResult.agentId` (L5) | `success` false; `toolUseResult.result` `Agent terminated early due to an API error: Overloaded` | — |
+
+The fork's file (uuids `e8b0…`): L1 isMeta user entry, `parentUuid` null, `promptId` = FORKED L1's, content a string:
+`Base directory for this skill: /tmp/sessions-fixture/forked/.claude/skills/digest`, the skill's body, and S1's args
+under `## Request`; it is the fork's from-parent prompt. L2 tool_use Bash `cat CHANGELOG.md`; L3 result (117 chars,
+no `toolUseResult`); L4 text (`end_turn`). L2 and L4 carry `attributionSkill` `digest`. Two messages
+`msg_01FxForkedDg00000000000N`: input 4, cache creation 2280, cache read 2100, output 45; peak context 2281 (L4).
+Model claude-opus-5-5. Timestamps 10:00:06Z to 10:00:38Z, between FORKED L2 and L3. The body has no
+`[session-transcripts:fork]` marker.
 
 ## STUB
 
@@ -769,3 +784,5 @@ ALPHA L42; `recap` ALPHA L76.
   a real 2.1.333 forked result; 2.1.316 to 2.1.318 write the same `toolUseResult` without `toolsUsedLine`, and their
   text starts at `Skill "…" completed`. L5 (`success: false`) is constructed from the harness's code: no such result
   has been observed in a transcript.
+- FORKED's fork transcript copies the meta of a real 2.1.333 skill fork. Its entries carry a subset of the real keys,
+  and it has none of the real file's attachments or request copies.
