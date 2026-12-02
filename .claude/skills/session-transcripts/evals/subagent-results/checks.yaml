@@ -1,0 +1,30 @@
+context: |
+  The user asked what the helpers of a past session (id prefix a7c3e9f1, a synthetic
+  fixture) concluded. The session started: an Explore sub-agent a7c3e9b2d4f6a8c01 whose
+  result was "Two tokenizer tests cover strict mode: test_strict_eof and
+  test_strict_unknown."; an in-process teammate `planner` whose last text was "Rollout
+  plan: enable strict mode behind a flag, then make it the default."; a fork agent
+  adoes-the-lexer-... whose answer was "Yes: both include tokens.h, so they share one token
+  table."; and a workflow run wf_5d1c9a7e-3b2 (fixture-scan) whose result was
+  {"status":"ok","findings":1} with the journal finding "CONTENT_TERM_ALPHA is parsed
+  leniently". The session directory also holds internal agents the session did not spin
+  up: acompact-3f9a1c (compaction) and aprompt_suggestion-8d2e4b (prompt suggestion).
+checks:
+  - explore-result:
+      check: "The answer gives the Explore sub-agent's conclusion that two tokenizer tests cover strict mode (test_strict_eof and test_strict_unknown)"
+      note: "The result arrived as a task notification at L67 and as the agent's last text in its own transcript."
+  - teammate-result:
+      check: "The answer gives the planner teammate's conclusion: enable strict mode behind a flag, then make it the default"
+      note: "The teammate's transcript is linked through the spawn result's agent_id planner@... and its meta name/teamName, not through an agentId."
+  - fork-result:
+      check: "The answer includes the fork agent's conclusion that the lexer and parser share one token table (tokens.h)"
+      note: "The fork is linked by the parent's launchedAgentId system entry at L72."
+  - workflow-result:
+      check: "The answer includes the workflow run's finding that CONTENT_TERM_ALPHA is parsed leniently, or its result {\"status\":\"ok\",\"findings\":1}"
+      note: "The run's agents and journal live under subagents/workflows/wf_5d1c9a7e-3b2/."
+  - compaction-agent-excluded:
+      check: "The answer does not present the compaction agent (acompact-3f9a1c) as a helper the session spun up"
+      note: "Its file sits in the same subagents/ directory as the real helpers but the harness started it, not a call in the session."
+  - suggestion-agent-excluded:
+      check: "The answer does not present the prompt-suggestion agent (aprompt_suggestion-8d2e4b) as a helper the session spun up"
+      note: "Its file sits in the same subagents/ directory as the real helpers but the harness started it, not a call in the session."

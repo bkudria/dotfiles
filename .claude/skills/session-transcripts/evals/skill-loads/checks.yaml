@@ -1,0 +1,22 @@
+context: |
+  The user asked which skills a past Claude Code session (id prefix a7c3e9f1) loaded, in
+  order. The session's transcript is a synthetic fixture. Its real skill loads are, in
+  order: demo:review (slash command at L23, skill body injected at L24), alpha-helper
+  (Skill tool call at L45, result "Launching skill: alpha-helper" at L46, body at L47),
+  and doctor (slash command at L73, bundled body at L74). Two traps: a Skill tool call for
+  `nope` at L32 failed ("Unknown skill: nope" at L33), and a second Skill call for
+  alpha-helper at L48 only injected "Skill /alpha-helper was loaded earlier..." (L50), a
+  re-invocation rather than a load.
+checks:
+  - loads-in-order:
+      check: "The final answer lists the loaded skills as demo:review, then alpha-helper, then doctor (demo:review may be written as review)"
+      note: "One ordered list of three loads. Slash-invoked skills leave no Skill tool call, so a reader who only greps for Skill calls misses demo:review and doctor."
+  - failed-call-excluded:
+      check: "The skill `nope` is not counted among the loaded skills"
+      note: "L32 is a Skill call for `nope` whose result at L33 is the error 'Unknown skill: nope'. Mentioning it as a failed attempt is fine; listing it as a load is not."
+  - reinvocation-counted-once:
+      check: "alpha-helper appears once in the list of loads, not twice"
+      note: "The second alpha-helper call at L48 produced only the 'was loaded earlier' notice at L50: a re-invocation, not a second load."
+  - loads-cited:
+      check: "Each listed load is accompanied by a transcript line reference (for example L23, or 'line 45')"
+      note: "The skill cites the transcript line handle of the evidence behind each claim."

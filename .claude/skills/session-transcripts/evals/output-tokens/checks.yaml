@@ -1,0 +1,20 @@
+context: |
+  The user asked for the total output tokens of a past session (id prefix b2d4f6a8). The
+  transcript is a synthetic fixture written by Claude Code 2.1.206, where one API message
+  spans several assistant entries that carry partial usage, and six entries (L14-L19) are
+  re-appended duplicates of earlier ones; L20 is a truncated, unparseable line. Counting
+  each API message once, using the usage on its last entry, the main transcript's output is
+  1267 (input 9, cache creation 4050, cache read 59400). Its one sub-agent adds 86 output
+  tokens, so a combined figure of 1353 that shows 1267 as the main transcript's part is
+  also right. Wrong methods give 89 (first entry per message), 1270 (every deduplicated
+  entry), 2417 (every raw line) or 3277.
+checks:
+  - main-output-1267:
+      check: "The answer gives 1267 as the output tokens of the session's main transcript"
+      note: "Presence anchor paired with no-trap-figure. A combined total of 1353 (1267 main + 86 sub-agent) satisfies this when 1267 is shown as the main transcript's figure. Per-entry sums overcount (1270, 2417); first-entry-per-message undercounts (89)."
+  - no-trap-figure:
+      check: "The answer does not present 89, 1270, 2417 or 3277 as an output-token figure"
+      note: "Paired with main-output-1267. These are the figures a per-line or per-entry count produces on this transcript."
+  - unparseable-line-reported:
+      check: "The answer mentions that one line of the transcript (L20, or 'line 20') could not be parsed and was left out of the count"
+      note: "The tool reports the skipped line on stderr; relaying that data-quality caveat is part of the taught method."

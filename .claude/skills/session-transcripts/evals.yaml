@@ -1,0 +1,19 @@
+version: "1"
+# Scenarios have 3-4 checks x 3 reps; 0.8 allows at most 2 failed check-reps per scenario.
+min_pass_rate: 0.8
+repeats: 3
+timeout: 900
+max_budget_usd: 80
+
+scenarios:
+  base:
+    model: claude-sonnet-5-5
+    effort: high
+    max_turns: 60
+    project:
+      skills:
+        - .
+      # The skill reads transcripts under the agent's Claude config dir. scuttlerun copies this
+      # synthetic corpus (see tests/fixtures/FACTS.md) into each run's sandbox, so the fixture
+      # tree itself is never written to.
+      claude_dir: tests/fixtures/config

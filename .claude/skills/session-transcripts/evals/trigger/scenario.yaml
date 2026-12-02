@@ -1,0 +1,3 @@
+prompt: |
+  A couple of days ago I had a Claude Code session in /tmp/sessions-fixture/alpha where we
+  settled on which parser mode to use. Can you dig up what we chose?

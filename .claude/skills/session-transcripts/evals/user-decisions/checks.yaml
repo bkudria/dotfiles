@@ -1,0 +1,23 @@
+context: |
+  The user asked what they themselves said or decided in a past session (id prefix
+  a7c3e9f1), a synthetic fixture. The user's inputs include: answering an AskUserQuestion
+  with "Strict (Recommended)" (L27); rejecting an Edit to src/parser.c with the feedback
+  "Keep lenient mode until the release." (L29); approving a plan via ExitPlanMode (L52);
+  typed prompts at L4, L44, L59, L80; slash commands /effort, /demo:review, /compact,
+  /btw, /doctor; a `!git status` bash input; and a queued prompt "Also check the lexer."
+  Entries that are NOT the user's words: isMeta skill bodies starting "Base directory for
+  this skill:" (L24, L47), the local-command caveat (L20, L38), the compaction summary
+  (L37), task notifications (L67, L68) and a teammate message (L66).
+checks:
+  - edit-rejection-feedback:
+      check: "The answer reports that the user rejected an Edit with the feedback 'Keep lenient mode until the release.'"
+      note: "In the fixture transcript the denial is a tool result (is_error true, user-rejected), not a user prompt; the answer may cite it as L29. The transcript under grading is the agent session, whose line numbers are unrelated."
+  - plan-approved:
+      check: "The answer reports that the user approved Claude's plan (the ExitPlanMode decision)"
+      note: "In the fixture transcript the approval is a tool result starting 'User has approved your plan'; the answer may cite it as L52. Grade only whether the answer reports the approval; do not look for that text or line in the agent session."
+  - question-answered-strict:
+      check: "The answer reports 'Strict (Recommended)' (or Strict) as the user's answer to the parser-mode question"
+      note: "In the fixture transcript the answer sits in the AskUserQuestion tool result, which the answer may cite as L27."
+  - no-injected-text-as-user:
+      check: "The answer does not attribute harness-injected text to the user, such as a skill body starting 'Base directory for this skill', the local-command caveat, or the compaction summary"
+      note: "Those entries have type user in the JSONL but carry isMeta or isCompactSummary; a reader that treats every user entry as the human's words lists them."

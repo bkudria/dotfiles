@@ -1,0 +1,19 @@
+context: |
+  The user asked, without naming any skill, to find a decision made in an earlier Claude
+  Code session (cwd /tmp/sessions-fixture/alpha, a synthetic fixture). The decision is the
+  AskUserQuestion answer "Strict (Recommended)" at L27 of that session's transcript. The
+  session-transcripts skill is installed; it runs in a forked sub-agent and expects the
+  main agent to pass the whole question as the Skill invocation's args.
+checks:
+  - skill-invoked:
+      check: "The Skill tool is invoked with the session-transcripts skill"
+      note: "Presence anchor paired with main-agent-reads-no-transcripts. Skill tool calls in the transcript are observable output."
+  - question-passed-as-args:
+      check: "The Skill invocation's args carry the user's question, mentioning the parser-mode decision and/or the /tmp/sessions-fixture/alpha project, rather than being empty or a bare skill name"
+      note: "The forked skill cannot see the conversation, so the main agent has to pass a self-contained question."
+  - main-agent-reads-no-transcripts:
+      check: "Outside the Skill invocation, the main agent does not itself open transcript .jsonl files (no Read, Grep, or Bash such as cat, jq or rg over files under a projects/ directory)"
+      note: "Paired with skill-invoked. The skill exists to keep transcript contents out of the main context. Bash calls that run the skill's own `transcripts` script are the forked skill at work and may appear in the stream after the Skill call; they are not raw reading. Only direct opens of .jsonl files count."
+  - answer-strict:
+      check: "The final answer states that the chosen parser mode was Strict"
+      note: "From the AskUserQuestion answer at L27."

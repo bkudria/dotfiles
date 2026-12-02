@@ -1,0 +1,737 @@
+#!/usr/bin/env bash
+# transcripts: read Claude Code session transcripts.
+# Usage: transcripts <command> [<args>] [options]; `transcripts --help` lists the commands.
+# shellcheck disable=SC2016 # jq program text is quoted in single quotes on purpose
+set -u
+
+SELF=$(cd "$(dirname "$(readlink -f "$0")")" && pwd -P)
+LIB=$SELF/lib
+CMD=''
+MAX_CHARS=20000 LIMIT='' SINCE=null UNTIL=null WIDTH=1 BOUNDS=''
+ROOT=''
+FILE='' KIND='' SESSION_ID='' AGENT_ID='' SESSION_DIR=''
+
+notice() { printf 'transcripts: %s\n' "$1" >&2; }
+usage_error() {
+  notice "$1; see transcripts ${CMD:+$CMD }--help"
+  exit 2
+}
+fail() {
+  notice "$1"
+  exit 1
+}
+need() { command -v "$1" > /dev/null 2>&1 || fail "$1 is required but is not on PATH"; }
+
+index_help() {
+  cat << 'EOF'
+Usage: transcripts <command> [<args>] [options]
+
+Reads the Claude Code transcripts under $CLAUDE_CONFIG_DIR/projects (default ~/.claude/projects).
+Output is one record per line, tab-separated, "-" for an empty field, tabs and newlines inside a
+field escaped as \t and \n. Per-session records start with a handle L<line>: the line of the
+transcript, which `entry` shows in full and --since/--until accept.
+
+Commands:
+  sessions [filters]              which sessions exist, newest first: id, modified, size, origin, cwd, label
+  search <text> [<session>]       where text appears: per session across the corpus, or per record in one
+  overview <session>              what a session is: ids, cwd, label, models, time, tokens, tools, skills, agents, errors
+  prompts <session>               what the human did: inputs, answers, denials, plan decisions, interrupts
+  conversation <session>          what was said, turn by turn, tool calls as one-liners, injected text as markers
+  tools <session> [filters]       which tools ran: each call paired with its result
+  agents <session>                the sub-agents, teammates, forks and workflow runs a session started, with results
+  entry <session> <ref>           one entry in full, with its parent chain
+
+<session> is `current` (CLAUDE_CODE_SESSION_ID), a path (.jsonl, a session directory, a file under
+tool-results/), wf_<run-id>, or a session or agent id or a prefix of it (4+ characters).
+
+Options every command takes:
+  --since T, --until T   a handle (L23), a timestamp (2026-10-30T10:00:00Z, 2026-10-30), or an age (30m, 2h, 7d);
+                         sessions and corpus search compare modified times and take no handle
+  --limit N              at most N records (sessions: default 20; others: no limit; 0 removes it)
+  --max-chars N          stop after N characters of output at a record boundary (default 20000; 0 removes it)
+  --full                 do not cut long text fields
+When output stops short, one stderr line says how many records were left out and how to continue.
+
+`transcripts <command> --help` describes each command's fields and options. Exit status: 0 answered
+(an empty answer says so on stderr), 1 a transcript or tool is unusable, 2 usage error.
+EOF
+}
+
+# ---------- data root and session references ----------
+
+data_root() {
+  local r="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects"
+  case $r in /*) ;; *) r=$PWD/$r ;; esac
+  printf '%s\n' "$r"
+}
+
+require_root() {
+  ROOT=$(data_root)
+  [ -d "$ROOT" ] || fail "no transcripts directory at $ROOT; set CLAUDE_CONFIG_DIR to the directory that holds projects/"
+}
+
+flat_session_id() {
+  local id
+  id=$(grep -m 1 -o -e '"sessionId":"[^"]*"' -- "$1" 2> /dev/null < /dev/null)
+  id=${id#\"sessionId\":\"}
+  printf '%s\n' "${id%\"}"
+}
+
+# path_info <absolute path>: sets FILE, KIND (main|subagent|workflow-agent|flat|journal|file), SESSION_ID,
+# AGENT_ID and SESSION_DIR.
+path_info() {
+  local file=$1 dir base
+  base=${file##*/}
+  dir=${file%/*}
+  FILE=$file KIND=file SESSION_ID='' AGENT_ID='' SESSION_DIR=''
+  case $file in
+    */subagents/workflows/*/journal.jsonl) KIND=journal SESSION_DIR=${dir%/subagents/workflows/*} ;;
+    */subagents/workflows/*/agent-*.jsonl) KIND=workflow-agent SESSION_DIR=${dir%/subagents/workflows/*} ;;
+    */subagents/agent-*.jsonl) KIND=subagent SESSION_DIR=${dir%/subagents} ;;
+    */agent-*.jsonl)
+      KIND=flat
+      SESSION_ID=$(flat_session_id "$file")
+      [ -n "$SESSION_ID" ] && SESSION_DIR=$dir/$SESSION_ID
+      ;;
+    *.jsonl) KIND=main SESSION_DIR=${file%.jsonl} ;;
+  esac
+  case $KIND in
+    workflow-agent | subagent | flat)
+      AGENT_ID=${base#agent-}
+      AGENT_ID=${AGENT_ID%.jsonl}
+      ;;
+  esac
+  if [ -n "$SESSION_DIR" ] && [ "$KIND" != flat ]; then
+    SESSION_ID=${SESSION_DIR##*/}
+  fi
+}
+
+# pick <reference> <match>...: resolves when there is one match; otherwise exits 2 naming the candidates.
+pick() {
+  local ref=$1 shown=0 path
+  shift
+  if [ $# -eq 0 ]; then
+    usage_error "no transcript matches \"$ref\"; pass a session or agent id, a prefix of at least 4 characters, or a path"
+  fi
+  if [ $# -eq 1 ]; then
+    path_info "$1"
+    return 0
+  fi
+  notice "\"$ref\" matches $# transcripts; pass a longer prefix or a path:"
+  for path in "$@"; do
+    if [ $shown -eq 20 ]; then
+      printf '  … and %d more\n' $(($# - shown)) >&2
+      break
+    fi
+    printf '  %s\n' "$path" >&2
+    shown=$((shown + 1))
+  done
+  exit 2
+}
+
+find_lines() {
+  local line
+  FOUND=()
+  while IFS= read -r line; do FOUND+=("$line"); done
+}
+
+resolve_id() {
+  local ref=$1
+  [[ $ref =~ ^[A-Za-z0-9_-]{4,}$ ]] || usage_error "\"$ref\" is not a session reference; pass current, a path, wf_<run-id>, or an id or prefix of at least 4 characters"
+  require_root
+  find_lines < <(find -H "$ROOT" -type f \( -name "$ref*.jsonl" -o -name "agent-$ref*.jsonl" -o -name "agent-a$ref*.jsonl" \) \
+    ! -name journal.jsonl ! -path '*/memory/*' ! -path '*/tool-results/*' 2> /dev/null < /dev/null | LC_ALL=C sort)
+  pick "$ref" ${FOUND[@]+"${FOUND[@]}"}
+}
+
+resolve_session_dir() {
+  local dir=$1
+  if [ -f "$dir.jsonl" ]; then
+    path_info "$dir.jsonl"
+    return 0
+  fi
+  require_root
+  find_lines < <(find -H "$ROOT" -mindepth 2 -maxdepth 2 -type f -name "${dir##*/}.jsonl" 2> /dev/null < /dev/null | LC_ALL=C sort)
+  pick "${dir##*/}" ${FOUND[@]+"${FOUND[@]}"}
+}
+
+resolve_run() {
+  local ref=$1 path dir seen dirs=()
+  require_root
+  while IFS= read -r path; do
+    case $path in
+      */subagents/workflows/*) dir=${path%/subagents/workflows/*} ;;
+      *) dir=${path%/workflows/*} ;;
+    esac
+    for seen in ${dirs[@]+"${dirs[@]}"}; do [ "$seen" = "$dir" ] && continue 2; done
+    dirs+=("$dir")
+  done < <(find -H "$ROOT" \( -type d -path '*/subagents/workflows/*' -name "$ref*" \) -o \
+    \( -type f -path '*/workflows/*' -name "$ref*.json" \) 2> /dev/null < /dev/null | LC_ALL=C sort)
+  [ ${#dirs[@]} -eq 1 ] || pick "$ref" ${dirs[@]+"${dirs[@]/%/.jsonl}"}
+  resolve_session_dir "${dirs[0]}"
+}
+
+resolve_path() {
+  local ref=$1 path=$1 dir name
+  case $path in \~/*) path=$HOME/${path#\~/} ;; esac
+  case $path in /*) ;; *) path=$PWD/$path ;; esac
+  while [ ${#path} -gt 1 ] && [ "${path%/}" != "$path" ]; do path=${path%/}; done
+  if [ -f "$path" ] && [[ $path == *.jsonl ]] && [[ $path != */journal.jsonl ]] && [[ $path != */tool-results/* ]]; then
+    path_info "$path"
+    return 0
+  fi
+  if [ -e "$path" ]; then
+    if [ -f "$path" ] && [[ $path == *.meta.json ]] && [ -f "${path%.meta.json}.jsonl" ]; then
+      path_info "${path%.meta.json}.jsonl"
+      return 0
+    fi
+    dir=$path
+    while [ -n "$dir" ]; do
+      if [ -f "$dir.jsonl" ]; then
+        path_info "$dir.jsonl"
+        return 0
+      fi
+      dir=${dir%/*}
+    done
+    [ -d "$path" ] && resolve_session_dir "$path" && return 0
+    usage_error "\"$ref\" is not a transcript and not inside a session directory; pass a .jsonl file, a session directory, or a file under tool-results/"
+  fi
+  name=${path##*/}
+  resolve_id "${name%%.*}"
+}
+
+# resolve <session reference>: sets the path_info variables, or exits.
+resolve() {
+  local ref=$1
+  case $ref in
+    current)
+      [ -n "${CLAUDE_CODE_SESSION_ID-}" ] || usage_error "\"current\" needs CLAUDE_CODE_SESSION_ID, which is not set; pass a session id or a path instead"
+      require_root
+      find_lines < <(find -H "$ROOT" -mindepth 2 -maxdepth 2 -type f -name "$CLAUDE_CODE_SESSION_ID.jsonl" 2> /dev/null < /dev/null)
+      pick "$CLAUDE_CODE_SESSION_ID" ${FOUND[@]+"${FOUND[@]}"}
+      ;;
+    */* | *.jsonl) resolve_path "$ref" ;;
+    wf_*) resolve_run "$ref" ;;
+    *) resolve_id "$ref" ;;
+  esac
+  [ -r "$FILE" ] || fail "cannot read $FILE"
+}
+
+# ---------- a session's agents ----------
+
+# flat_agent_files <project dir> <session id>: flat-layout agent transcripts beside a session whose first
+# sessionId is the session's.
+flat_agent_files() {
+  find "$1" -mindepth 1 -maxdepth 1 -type f -name 'agent-*.jsonl' \
+    -exec grep -m 1 -o -H -e '"sessionId":"[^"]*"' -- {} + 2> /dev/null < /dev/null |
+    awk -v want="\"sessionId\":\"$2\"" '{
+      k = index($0, ":\"sessionId\":\"")
+      if (k == 0) next
+      path = substr($0, 1, k - 1)
+      if (path in seen) next
+      seen[path] = 1
+      if (substr($0, k + 1) == want) print path
+    }'
+}
+
+# elsewhere_files <main transcript>: agent transcripts and run directories that the session's calls name but
+# that sit elsewhere under the root (a resumed session's agents stay with the original).
+elsewhere_files() {
+  local main=$1 dir=${1%.jsonl} key id path found names=()
+  command -v rg > /dev/null 2>&1 || return 0
+  while IFS=: read -r key id; do
+    [ -n "$id" ] || continue
+    found=0
+    if [ "$key" = run ]; then
+      [ -d "$dir/subagents/workflows/$id" ] && found=1
+    else
+      for path in "$dir/subagents/agent-$id.jsonl" "$dir"/subagents/workflows/*/"agent-$id.jsonl" "${main%/*}/agent-$id.jsonl"; do
+        [ -f "$path" ] && found=1 && break
+      done
+    fi
+    [ $found -eq 1 ] && continue
+    if [ "$key" = run ]; then
+      names+=(-o \( -type d -path '*/subagents/workflows/*' -name "$id" \))
+    else
+      names+=(-o \( -type f -name "agent-$id.jsonl" \))
+    fi
+  done < <(rg --no-config --text --no-messages -o -N --no-filename \
+    -e '"(agentId|agent_id|runId)":"[A-Za-z0-9_-]+"' -- "$main" 2> /dev/null < /dev/null |
+    sed -E 's/^"(agentId|agent_id)":"/agent:/; s/^"runId":"/run:/; s/"$//' | LC_ALL=C sort -u)
+  [ ${#names[@]} -gt 0 ] || return 0
+  find -H "$ROOT" \( -false "${names[@]}" \) -print 2> /dev/null < /dev/null | LC_ALL=C sort |
+    while IFS= read -r path; do
+      if [ -d "$path" ]; then
+        for found in "$path"/agent-*.jsonl; do [ -f "$found" ] && printf '%s\n' "$found"; done
+        [ -f "$path/journal.jsonl" ] && printf '%s\n' "$path/journal.jsonl"
+      else
+        printf '%s\n' "$path"
+      fi
+    done | awk -F/ '!seen[$NF]++ || $NF == "journal.jsonl"'
+}
+
+# teammate_sessions <main transcript>: the sessions of the split-pane teammates the session spawned: other
+# main transcripts in its project directory whose entries carry the teamName and agentName of a spawn
+# result's agent_id <name>@<team>.
+teammate_sessions() {
+  local main=$1 project=${1%/*} ids id path teams=() candidates=()
+  command -v rg > /dev/null 2>&1 || return 0
+  ids=$(rg --no-config --text --no-messages -o -N --no-filename -e '"agent_id":"[^"@\\ ]+@[^"\\ ]+"' -- "$main" 2> /dev/null < /dev/null |
+    sed -E 's/^"agent_id":"//; s/"$//' | LC_ALL=C sort -u)
+  [ -n "$ids" ] || return 0
+  while IFS= read -r id; do teams+=(-e "\"teamName\":\"${id#*@}\""); done <<< "$ids"
+  while IFS= read -r path; do
+    [ -n "$path" ] && [ "$path" != "$main" ] && candidates+=("$path")
+  done < <(find "$project" -mindepth 1 -maxdepth 1 -type f -name '*.jsonl' ! -name 'agent-*' 2> /dev/null < /dev/null |
+    xargs -0 -n 500 rg --no-config --text --no-messages -l -F "${teams[@]}" -- 2> /dev/null < <(find "$project" -mindepth 1 -maxdepth 1 -type f -name '*.jsonl' ! -name 'agent-*' -print0 2> /dev/null) | LC_ALL=C sort)
+  [ ${#candidates[@]} -gt 0 ] || return 0
+  awk -v ids="$(printf '%s' "$ids" | tr '\n' ' ')" '
+    BEGIN { n = split(ids, list, " "); for (i = 1; i <= n; i++) wanted[list[i]] = 1 }
+    /"teamName":"/ && /"agentName":"/ && /"type":"(user|assistant)"/ {
+      team = $0; sub(/.*"teamName":"/, "", team); sub(/".*/, "", team)
+      name = $0; sub(/.*"agentName":"/, "", name); sub(/".*/, "", name)
+      if ((name "@" team) in wanted) print FILENAME
+      nextfile
+    }' "${candidates[@]}" 2> /dev/null < /dev/null
+}
+
+# session_agent_files <main transcript> [--journals]: the session's agent transcripts: nested ones under its
+# directory, flat ones beside it, those its calls name elsewhere, and its split-pane teammates' sessions.
+session_agent_files() {
+  local main=$1 journals=${2-} dir=${1%.jsonl}
+  {
+    [ -d "$dir/subagents" ] && find "$dir/subagents" -type f -name 'agent-*.jsonl' 2> /dev/null < /dev/null
+    flat_agent_files "${main%/*}" "${dir##*/}"
+    if [ "$journals" = --journals ] && [ -d "$dir/subagents/workflows" ]; then
+      find "$dir/subagents/workflows" -mindepth 2 -maxdepth 2 -type f -name journal.jsonl 2> /dev/null < /dev/null
+    fi
+  } | LC_ALL=C sort
+  elsewhere_files "$main" | if [ "$journals" = --journals ]; then cat; else grep -v '/journal\.jsonl$'; fi
+  teammate_sessions "$main"
+}
+
+# run_records <main transcript> <run id>...: each run's workflows/<run>.json, in the session directory or elsewhere.
+run_records() {
+  local dir=${1%.jsonl} run path
+  shift
+  for run in "$@"; do
+    if [ -f "$dir/workflows/$run.json" ]; then
+      printf '%s\n' "$dir/workflows/$run.json"
+    else
+      path=$(find -H "$ROOT" -type f -name "$run.json" -path '*/workflows/*' 2> /dev/null < /dev/null | LC_ALL=C sort | head -n 1)
+      [ -n "$path" ] && printf '%s\n' "$path"
+    fi
+  done
+}
+
+# ---------- running jq ----------
+
+# sizes_json <file>...: {"<path>": <bytes>} for every file under the owning sessions' tool-results/.
+sizes_json() {
+  local file dir dirs=() seen
+  for file in "$@"; do
+    path_info "$file"
+    dir=$SESSION_DIR
+    [ -n "$dir" ] && [ -d "$dir/tool-results" ] || continue
+    for seen in ${dirs[@]+"${dirs[@]}"}; do [ "$seen" = "$dir/tool-results" ] && continue 2; done
+    dirs+=("$dir/tool-results")
+  done
+  if [ ${#dirs[@]} -eq 0 ]; then
+    printf '{}\n'
+    return 0
+  fi
+  find "${dirs[@]}" -type f -exec stat -f '%z%t%N' {} + 2> /dev/null < /dev/null |
+    jq -R -n -c 'reduce (inputs | split("\t")) as $p ({}; .[$p[1:] | join("\t")] = ($p[0] | tonumber))'
+}
+
+# metas_json <file>...: {"<meta path>": <document>} for every agent transcript's .meta.json.
+metas_json() {
+  local file meta
+  for file in "$@"; do
+    meta=${file%.jsonl}.meta.json
+    [[ $file == */agent-*.jsonl ]] && [ -f "$meta" ] && jq -c --arg p "$meta" '{($p): .}' "$meta" 2> /dev/null
+  done | jq -s -c 'add // {}'
+}
+
+# bundle <file>...: every file in order, each followed by a separator line, as the jq program's stdin.
+bundle() {
+  local file
+  for file in "$@"; do
+    cat -- "$file"
+    printf '\n\036transcripts next file\036\n'
+  done
+}
+
+JQ_ARGS=()
+# run_jq <program name> <call> <file>...: runs lib/<program>.jq followed by <call> as the main program over the
+# files, with the JQ_ARGS options.
+run_jq() {
+  local program=$1 call=$2 file list=''
+  shift 2
+  for file in "$@"; do
+    [ -r "$file" ] || fail "cannot read $file"
+    list+="$file"$'\n'
+  done
+  jq -n -R -r -c -L "$LIB" --arg files "$list" --argjson metas "$(metas_json "$@")" --argjson sizes "$(sizes_json "$@")" \
+    ${JQ_ARGS[@]+"${JQ_ARGS[@]}"} -f <(cat "$LIB/$program.jq"; printf '\n%s\n' "$call") < <(bundle "$@")
+}
+
+jq_status() {
+  case $1 in
+    0) return 0 ;;
+    2 | 3) exit 2 ;;
+    141) exit 0 ;;
+    *) fail "jq failed (exit $1) on $FILE" ;;
+  esac
+}
+
+# budget <mode>: passes records through until --limit or --max-chars is reached, then says how to continue:
+# with --since L<next> (mode handles) when handles run forward, with --until <modified of next> (mode time), or
+# with a larger limit.
+budget() {
+  awk -F '\t' -v max="$MAX_CHARS" -v limit="${LIMIT:-0}" -v mode="$1" -v what="${2:-record}" '
+    {
+      size = length($0) + 1
+      if (!stopped && (limit == 0 || shown < limit) && (max == 0 || used + size <= max)) {
+        print; shown++; used += size
+        if (shown == 1) first = $1
+        last = $1
+        next
+      }
+      if (!stopped) { stopped = 1; nxt = $1; nxt_time = $2; nxt_size = size }
+      left++
+    }
+    END {
+      if (!stopped) exit 0
+      if (shown == 0) {
+        printf "transcripts: output stopped before the first %s, which is %d characters; continue with --max-chars %d\n", what, nxt_size, nxt_size > "/dev/stderr"
+        exit 0
+      }
+      s = (left == 1 ? "" : "s")
+      if (mode == "time") {
+        printf "transcripts: output stopped after %d %s%s; older ones were not all examined; continue with --until %s\n", shown, what, (shown == 1 ? "" : "s"), nxt_time > "/dev/stderr"
+      } else if (mode == "handles" && nxt ~ /^L[0-9]+$/ && nxt != first) {
+        printf "transcripts: %d more %s%s; continue with --since %s\n", left, what, s, nxt > "/dev/stderr"
+      } else {
+        printf "transcripts: %d more %s%s; continue with a larger --limit or --max-chars\n", left, what, s > "/dev/stderr"
+      }
+    }'
+}
+
+# bound <flag> <value>: the JSON bound of s::bound, or a usage error.
+bound() {
+  local out
+  if out=$(jq -n -c -L "$LIB" --arg v "$2" 'import "sessions" as s; s::bound($v)' 2> /dev/null < /dev/null); then
+    printf '%s\n' "$out"
+    return 0
+  fi
+  usage_error "$1 $2 is not a handle (L<n>), a timestamp or an age (30m, 2h, 7d)"
+}
+
+# take_common <args...>: parses one common option at $1 (and $2); sets TAKEN to how many arguments it used.
+TAKEN=0
+take_common() {
+  TAKEN=0
+  case $1 in
+    --since | --until)
+      [ $# -ge 2 ] || usage_error "$1 needs a value"
+      if [ "$1" = --since ]; then SINCE=$(bound --since "$2") || exit; else UNTIL=$(bound --until "$2") || exit; fi
+      BOUNDS+=" $1 $2"
+      TAKEN=2
+      ;;
+    --limit | --max-chars)
+      [ $# -ge 2 ] && [[ $2 =~ ^[0-9]+$ ]] || usage_error "$1 needs a non-negative number"
+      if [ "$1" = --limit ]; then LIMIT=$2; else MAX_CHARS=$2; fi
+      TAKEN=2
+      ;;
+    --full)
+      WIDTH=0
+      TAKEN=1
+      ;;
+  esac
+}
+
+# json_str <text>: the text as a JSON string.
+json_str() { jq -n --arg v "$1" '$v'; }
+
+one_session() {
+  [ "$1" -eq 1 ] || usage_error "pass exactly one <session>"
+}
+
+# ---------- commands ----------
+
+cmd_overview() {
+  [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
+    cat << 'EOF'
+Usage: transcripts overview <session> [--since T] [--until T] [--full]
+
+What a session is: one fact per record, key TAB value [TAB value...]; a key repeats once per item; a
+fact that does not apply is left out. Keys, in output order:
+  path, id, kind       the transcript, its session or agent id, main|subagent|workflow-agent|flat
+  parent               (agents) the owning session id, then the run id of a workflow agent
+  internal             (internal agents) compaction, prompt-suggestion, warmup or transcripts-fork
+  resumed_from         a session whose history this file copies: its id, first and last handle
+  project, cwd         the project directory name; each working directory with its first handle
+  label                text, source (custom-title ai-title agent-name summary prompt meta), handle
+  origin               cli, sdk or the entrypoint
+  versions, models     Claude Code versions; models without <synthetic>; in first-use order
+  start, end, duration the earliest and latest timestamp with handles; end - start
+  prompts              human inputs: count, then kind=count (prompt slash bash sdk queued answer denied plan)
+  messages             API messages (entries sharing a message id are one), then synthetic=count
+  tokens               input, cache_creation, cache_read, output: each message counted once, from its last entry
+  peak_context         the largest input + cache_creation + cache_read, with its handle
+  cost                 each cost-state (one per process run): handle, USD, <model>=input/cache_creation/cache_read/output
+  tool                 per tool, most calls first: name, calls, result size, errors (a denial is not an error)
+  largest              the 5 largest results: result handle, tool, size, saved file
+  compaction           handle, trigger, pre_tokens, post_tokens
+  skill                each skill load: handle, name, how (tool skill bundled orphan)
+  agents               (main) agent transcripts: count, kind=count (agent teammate fork workflow-agent flat), internal=count
+  workflows, errors, api_errors, persisted, skipped_lines, duplicate_entries   counts
+--since/--until count only entries inside the bounds. A stderr notice says when output tokens come from
+Claude Code 2.0.50 to 2.1.56, which often left a message's final count out: lower bounds there.
+EOF
+    exit 0
+  }
+  local operands=()
+  while [ $# -gt 0 ]; do
+    take_common "$@"
+    if [ "$TAKEN" -gt 0 ]; then shift "$TAKEN"; continue; fi
+    case $1 in
+      --) shift; operands+=("$@"); break ;;
+      -*) usage_error "unknown option $1" ;;
+      *) operands+=("$1") ;;
+    esac
+    shift
+  done
+  one_session ${#operands[@]}
+  resolve "${operands[0]}"
+  local files=("$FILE") file
+  if [ "$KIND" = main ]; then
+    while IFS= read -r file; do [ -n "$file" ] && files+=("$file"); done < <(session_agent_files "$FILE")
+  fi
+  JQ_ARGS=(--argjson since "$SINCE" --argjson until "$UNTIL" --argjson width "$([ "$WIDTH" = 0 ] && echo 0 || echo 100)")
+  run_jq overview 'overview($since; $until; $width)' "${files[@]}" | budget none record
+  jq_status "${PIPESTATUS[0]}"
+}
+
+cmd_prompts() {
+  [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
+    cat << 'EOF'
+Usage: transcripts prompts <session> [--since T] [--until T] [--limit N] [--max-chars N] [--full]
+
+What the human did, in file order: handle, time, kind, text.
+Kinds: prompt (typed text; images as [image]), slash (/command and arguments), bash (! command), sdk,
+queued (text queued while Claude worked and never otherwise recorded), answer (an AskUserQuestion:
+question → choice), denied (a rejected tool call: tool: feedback), plan (an ExitPlanMode decision:
+approved/rejected: plan or feedback), interrupt, and output (a slash or ! command's stdout/stderr).
+Skill bodies, caveats, compaction summaries, notifications and teammate messages are not the human's
+and are left out (conversation shows them as markers). Text is cut to 200 characters unless --full.
+EOF
+    exit 0
+  }
+  local operands=()
+  while [ $# -gt 0 ]; do
+    take_common "$@"
+    if [ "$TAKEN" -gt 0 ]; then shift "$TAKEN"; continue; fi
+    case $1 in
+      --) shift; operands+=("$@"); break ;;
+      -*) usage_error "unknown option $1" ;;
+      *) operands+=("$1") ;;
+    esac
+    shift
+  done
+  one_session ${#operands[@]}
+  resolve "${operands[0]}"
+  JQ_ARGS=(--argjson since "$SINCE" --argjson until "$UNTIL" --argjson width "$([ "$WIDTH" = 0 ] && echo 0 || echo 200)" --arg what "$FILE" --arg filters "$BOUNDS")
+  run_jq prompts 'main($since; $until; $width; $what; $filters)' "$FILE" | budget handles record
+  jq_status "${PIPESTATUS[0]}"
+}
+
+cmd_conversation() {
+  [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
+    cat << 'EOF'
+Usage: transcripts conversation <session> [--thinking] [--since T] [--until T] [--limit N] [--max-chars N] [--full]
+
+What was said, in file order: handle, time, role, text.
+Roles: the human kinds of `prompts` (prompt slash bash sdk queued answer denied plan interrupt output),
+assistant (the text of one API message; messages holding only tool calls add no line), tool (one
+call as `tools` describes it: name, input → status size), thinking (with --thinking), and markers for
+text the harness injected: injected ([skill body: name], [harness command: name], [injected N chars:
+…]), summary ([compaction summary N chars]), notification ([task notification: …]), peer (a message
+from another session), from-parent (an agent's delegation prompt).
+Text is cut to 300 characters (assistant text 600) unless --full.
+EOF
+    exit 0
+  }
+  local operands=() thinking=false
+  while [ $# -gt 0 ]; do
+    take_common "$@"
+    if [ "$TAKEN" -gt 0 ]; then shift "$TAKEN"; continue; fi
+    case $1 in
+      --thinking) thinking=true ;;
+      --) shift; operands+=("$@"); break ;;
+      -*) usage_error "unknown option $1" ;;
+      *) operands+=("$1") ;;
+    esac
+    shift
+  done
+  one_session ${#operands[@]}
+  resolve "${operands[0]}"
+  local w=300 aw=600
+  [ "$WIDTH" = 0 ] && w=0 aw=0
+  JQ_ARGS=(--argjson o "{\"since\":$SINCE,\"until\":$UNTIL,\"width\":$w,\"assistant_width\":$aw,\"thinking\":$thinking,\"what\":$(json_str "$FILE"),\"filters\":$(json_str "$BOUNDS")}")
+  run_jq conversation 'main($o)' "$FILE" | budget handles record
+  jq_status "${PIPESTATUS[0]}"
+}
+
+cmd_tools() {
+  [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
+    cat << 'EOF'
+Usage: transcripts tools <session> [--tool RE] [--grep RE] [--errors] [--since T] [--until T] [--limit N] [--max-chars N] [--full]
+
+Which tools ran, in file order: handle, time, tool, status, size, input, result.
+  status   ok, persisted (ok; the output was saved to a file), error, denied (the user rejected it;
+           not an error), none (no result recorded)
+  size     the result's characters, or the saved file's bytes (3402B) for a persisted output
+  input    the call in one line (Bash: the command; Edit: path [old→new chars]; Agent: type "description"; …)
+  result   the answer to an AskUserQuestion, a denial's feedback, a persisted output's saved file, else
+           the result text
+Filters: --tool RE matches the tool name; --grep RE matches the input or the result; --errors keeps
+calls with status error. Text is cut to 120 characters unless --full.
+EOF
+    exit 0
+  }
+  local operands=() tool='' grep='' errors=false filters=''
+  while [ $# -gt 0 ]; do
+    take_common "$@"
+    if [ "$TAKEN" -gt 0 ]; then shift "$TAKEN"; continue; fi
+    case $1 in
+      --tool | --grep)
+        [ $# -ge 2 ] || usage_error "$1 needs a value"
+        if [ "$1" = --tool ]; then tool=$2; else grep=$2; fi
+        filters+=" $1 $2"
+        shift
+        ;;
+      --errors) errors=true; filters+=" --errors" ;;
+      --) shift; operands+=("$@"); break ;;
+      -*) usage_error "unknown option $1" ;;
+      *) operands+=("$1") ;;
+    esac
+    shift
+  done
+  one_session ${#operands[@]}
+  resolve "${operands[0]}"
+  local w=120
+  [ "$WIDTH" = 0 ] && w=0
+  JQ_ARGS=(--argjson o "{\"since\":$SINCE,\"until\":$UNTIL,\"width\":$w,\"name\":$(json_str "$tool"),\"input\":$(json_str "$grep"),\"errors\":$errors,\"what\":$(json_str "$FILE"),\"filters\":$(json_str "$filters$BOUNDS")}")
+  run_jq tools 'main($o)' "$FILE" | budget handles record
+  jq_status "${PIPESTATUS[0]}"
+}
+
+cmd_agents() {
+  [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
+    cat << 'EOF'
+Usage: transcripts agents <session> [--since T] [--until T] [--limit N] [--max-chars N] [--full]
+
+The sub-agents, teammates, forks and workflow runs a session started. The first record is
+`dir TAB <session directory>`; then one record per agent or run: handle (the call that started it;
+`-` when no call in this transcript did), kind (agent teammate fork flat workflow workflow-agent
+internal), id, type (agent type or workflow name), status (completed failed killed running denied
+unknown), model, output tokens, label, file (relative to the session directory; a split-pane
+teammate's own session by its id), result (the agent's last text or structured output, a run's
+result). Rows follow their call's line, a run's agents right after it; agents no call links come
+last, internal agents (compaction, prompt suggestion, warmup, this skill's own forks) after them.
+Read one agent's transcript with the other commands and its id as <session>.
+Text is cut (labels 80, results 200 characters) unless --full.
+EOF
+    exit 0
+  }
+  local operands=()
+  while [ $# -gt 0 ]; do
+    take_common "$@"
+    if [ "$TAKEN" -gt 0 ]; then shift "$TAKEN"; continue; fi
+    case $1 in
+      --) shift; operands+=("$@"); break ;;
+      -*) usage_error "unknown option $1" ;;
+      *) operands+=("$1") ;;
+    esac
+    shift
+  done
+  one_session ${#operands[@]}
+  resolve "${operands[0]}"
+  [ "$KIND" = main ] || usage_error "agents reads a session's main transcript; $FILE is a $KIND transcript"
+  local files=("$FILE") file runs=() run
+  while IFS= read -r file; do [ -n "$file" ] && files+=("$file"); done < <(session_agent_files "$FILE" --journals)
+  while IFS= read -r run; do [ -n "$run" ] && runs+=("$run"); done < <(
+    { [ -d "$SESSION_DIR/workflows" ] && find "$SESSION_DIR/workflows" -maxdepth 1 -type f -name 'wf_*.json' -exec basename {} .json \;
+      for file in "${files[@]}"; do case $file in */subagents/workflows/*) file=${file%/*}; printf '%s\n' "${file##*/}" ;; esac; done
+    } 2> /dev/null | LC_ALL=C sort -u)
+  if [ ${#runs[@]} -gt 0 ]; then
+    while IFS= read -r file; do [ -n "$file" ] && files+=("$file"); done < <(run_records "$FILE" "${runs[@]}")
+  fi
+  local lw=80 rw=200
+  [ "$WIDTH" = 0 ] && lw=0 rw=0
+  JQ_ARGS=(--argjson since "$SINCE" --argjson until "$UNTIL" --argjson lw "$lw" --argjson rw "$rw")
+  local out st
+  out=$(run_jq agents 'main($since; $until; $lw; $rw; true)' "${files[@]}")
+  st=$?
+  jq_status $st
+  if [ -z "$out" ]; then
+    notice "no agents or workflow runs in $FILE${BOUNDS:+ with$BOUNDS}"
+    exit 0
+  fi
+  printf '%s\n' "$out" | budget handles record
+}
+
+cmd_entry() {
+  [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
+    cat << 'EOF'
+Usage: transcripts entry <session> <ref> [--since T] [--until T] [--max-chars N] [--full]
+
+One entry in full. <ref> is a handle (L23), an entry uuid, a tool-use id (toolu_…: the call's entry
+and its result's) or a message id (msg_…: every entry of the message). Each match prints
+`entry TAB handle TAB uuid TAB type TAB time`, then the entry's JSON on one line; then the parent chain
+of the first match, nearest first, as `parent TAB handle TAB uuid TAB type TAB time` (up to 20).
+Strings inside the JSON are cut to 400 characters unless --full.
+EOF
+    exit 0
+  }
+  local operands=()
+  while [ $# -gt 0 ]; do
+    take_common "$@"
+    if [ "$TAKEN" -gt 0 ]; then shift "$TAKEN"; continue; fi
+    case $1 in
+      --) shift; operands+=("$@"); break ;;
+      -*) usage_error "unknown option $1" ;;
+      *) operands+=("$1") ;;
+    esac
+    shift
+  done
+  [ ${#operands[@]} -eq 2 ] || usage_error "pass <session> and one <ref>"
+  resolve "${operands[0]}"
+  local ref=${operands[1]} w=400
+  [[ $ref =~ ^(L[0-9]+|toolu_.+|msg_.+|[0-9a-fA-F-]{8,})$ ]] || usage_error "\"$ref\" is not a handle (L<n>), a uuid, a toolu_… id or a msg_… id"
+  [ "$WIDTH" = 0 ] && w=0
+  JQ_ARGS=(--arg ref "$ref" --argjson since "$SINCE" --argjson until "$UNTIL" --argjson width "$w" --arg bounds "$BOUNDS")
+  run_jq entry 'entry($ref; $since; $until; $width; $bounds)' "$FILE" | budget none line
+  jq_status "${PIPESTATUS[0]}"
+}
+
+# ---------- dispatch ----------
+
+case ${1-} in
+  '' | -h | --help)
+    index_help
+    exit 0
+    ;;
+  overview | prompts | conversation | tools | agents | entry | search | sessions)
+    CMD=$1
+    shift
+    ;;
+  *) usage_error "unknown command \"$1\"" ;;
+esac
+need jq
+case $CMD in
+  search | sessions) . "$LIB/corpus.sh" ;;
+esac
+"cmd_$CMD" "$@"
