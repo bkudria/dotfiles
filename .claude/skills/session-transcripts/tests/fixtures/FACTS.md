@@ -31,6 +31,7 @@ entry of each `message.id`; context = input + cache creation + cache read.
 | `MATE` | `projects/-tmp-sessions-fixture-delta/f3a5c7e9-1b3d-4f5a-8c7e-9a1b3c5d7e9f` |
 | `ECHO` | `projects/-tmp-sessions-fixture-echo/e2c4a6b8-0d2f-4b4d-8e6f-1a3b5c7d9e0f` |
 | `FOXTROT` | `projects/-tmp-sessions-fixture-foxtrot/f0d2b4c6-8e0a-4b2c-9d4e-6f8a0b2c4d6e` |
+| `FORKED` | `projects/-tmp-sessions-fixture-forked/c3e5a7b9-1d3f-4b5d-8f7a-9c1e3a5b7d9f` |
 
 `X.jsonl` is the main transcript; `X/` is its session directory.
 
@@ -51,8 +52,9 @@ entry of each `message.id`; context = input + cache creation + cache read.
 | DELTA | `d5e7f9a1-3b5c-4d7e-9f1a-2b4c6d8e0f13` | 18 | `/tmp/sessions-fixture/delta` | 2.1.220 | cli | `Run the audit workflow, then check the log and bring in a reviewer.` (first human input L1) | yes | 2025-12-06 10:06:00 |
 | MATE | `f3a5c7e9-1b3d-4f5a-8c7e-9a1b3c5d7e9f` | 6 | `/tmp/sessions-fixture/delta` | 2.1.220 | cli | none (no title and no human input) | yes | 2025-12-06 10:01:02 |
 | FOXTROT | `f0d2b4c6-8e0a-4b2c-9d4e-6f8a0b2c4d6e` | 43 | `/tmp/sessions-fixture/foxtrot` | 2.1.312 | cli | `Sort the fixtures by era, then reload the skills.` (first human input that is not a decision, L3) | yes | 2025-11-20 12:00:00 |
+| FORKED | `c3e5a7b9-1d3f-4b5d-8f7a-9c1e3a5b7d9f` | 6 | `/tmp/sessions-fixture/forked` | 2.1.333 | cli | `Digest the changelog, then sweep the lint warnings.` (first human input L1) | yes | 2025-11-18 12:00:00 |
 
-- Default listing (cli only), newest first: ALPHA, RELOC, UNDER, GAMMA, RESUMED, BETA, FLAT, ECHO, DELTA, MATE, FOXTROT. With sdk
+- Default listing (cli only), newest first: ALPHA, RELOC, UNDER, GAMMA, RESUMED, BETA, FLAT, ECHO, DELTA, MATE, FOXTROT, FORKED. With sdk
   admitted, SDK sits between ALPHA and RELOC. STUB is newest of all and must never appear. `projects/-tmp-sessions-fixture-flat/agent-*.jsonl` are
   flat sub-agents, never sessions.
 - Project directory names follow Claude Code's encoding (every character outside `[A-Za-z0-9]` becomes `-`):
@@ -87,6 +89,7 @@ entry of each `message.id`; context = input + cache creation + cache read.
 | `areviewer`, `a1e3`, `a2b4`, `a5c7`, `a6d8` | the one agent file in `DELTA/` with that id | DELTA's agents |
 | `a1d2`, `a4b5`, `a7e8`, `a0b1`, `a3c4` | the one flat agent file beside ECHO | ECHO's agents |
 | `f0d2` | `FOXTROT.jsonl` | FOXTROT (no session directory) |
+| `c3e5` | `FORKED.jsonl` | FORKED (no session directory) |
 | `ALPHA/tool-results/b4k7m2q9x.txt` (as a path) | — | ALPHA |
 | `RELOC/tool-results/c8n2v5x1q.txt` (as a path) | — | RELOC |
 
@@ -672,6 +675,26 @@ carries `teamName` `session-d5e7f9a1` and `agentName` `fixer`. Two messages: inp
 - Parent chain of L32: L29, L28, L24, L21, L20, L19, L18, L13, L12, L11, L10, L9, L8, L7, L6, L5, L4, L3, L2 (19
   entries; L2 has no parent).
 
+## FORKED (2.1.333: Skill calls whose skill ran in a fork)
+
+| L | Entry | Notes |
+|---|---|---|
+| 1 | user, origin human: `Digest the changelog, then sweep the lint warnings.` | H1; the label |
+| 2 | assistant M1: tool_use S1 Skill `digest` (args `Summarise the changelog in three lines.`) | |
+| 3 | user tool_result S1 (190 chars): the tools line, `Skill "digest" completed (forked execution).`, `Result:` and the fork's answer; no `is_error` key; `toolUseResult` `{success: true, commandName, status: "forked", agentId: "a8d0f2b4c6e8a0c2e", result, toolsUsedLine}` | a load |
+| 4 | assistant M2: tool_use S2 Skill `lint-sweep` (args `Sweep the lint warnings under config/.`) | |
+| 5 | user tool_result S2 `Agent terminated early due to an API error: Overloaded` (54 chars); no `is_error` key; `toolUseResult` `{success: false, commandName, status: "forked", agentId: "a9b1d3f5a7c9e1b3d", result}` | failed Skill call |
+| 6 | assistant M3: text `The changelog digest is ready; the lint sweep did not finish.` | |
+
+- Skill loads (1): L2 → L3 `digest`, how `tool`. The result does not say `Launching skill:`; `toolUseResult.status` is
+  `forked` and `success` is true. No isMeta body follows a forked call.
+- Failed call: S2 (L4) → L5, `status` `forked`, `success` false. Not a load, and not an error: `tools` shows both
+  calls `ok` (2 calls, no errors, 244 result chars).
+- Tool ids `toolu_01FxForked0000000000000N` (N = 1–2). Messages M1–M3 `msg_01FxForked0000000000000N`, one entry each:
+  input 5, cache creation 4750, cache read 8700, output 88; peak context 4751 (M3, L6). Model claude-opus-5-5. Entry
+  timestamps 2025-11-18T10:00:02Z to 10:01:05Z. Human input (1): L1.
+- No session directory: the two `agentId`s name no file.
+
 ## STUB
 
 One line: `{"type":"ai-title","aiTitle":"Stub session title",…}`. No user or assistant entry; skipped by listings.
@@ -742,3 +765,7 @@ ALPHA L42; `recap` ALPHA L76.
   them out of the windows the other tests use. Their entries, like ECHO's, carry a subset of the real top-level keys.
 - FOXTROT (2.1.312) carries November 2025 times for the same reason. Its ExitPlanMode approval (L13) has the wording
   of 2.0.69 and 2.1.37 (`User has approved exiting plan mode`); later versions write `User has approved your plan`.
+- FORKED (2.1.333) carries November 2025 times for the same reason, and a subset of the real top-level keys. L3 copies
+  a real 2.1.333 forked result; 2.1.316 to 2.1.318 write the same `toolUseResult` without `toolsUsedLine`, and their
+  text starts at `Skill "…" completed`. L5 (`success: false`) is constructed from the harness's code: no such result
+  has been observed in a transcript.

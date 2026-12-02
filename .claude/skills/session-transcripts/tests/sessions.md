@@ -10,7 +10,7 @@ Values come from `fixtures/FACTS.md`. Columns: id, modified, size, origin, first
 
 ```scrut
 $ transcripts sessions | cut -f 1 | cut -c 1-4 | tr '\n' ' '; echo
-a7c3 e5a7 f6b8 c7d9 b9e1 b2d4 c4e6 e2c4 d5e7 f3a5 f0d2 
+a7c3 e5a7 f6b8 c7d9 b9e1 b2d4 c4e6 e2c4 d5e7 f3a5 f0d2 c3e5 
 ```
 
 ```scrut

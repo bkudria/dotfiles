@@ -49,6 +49,15 @@ L45\tok\tLaunching skill: alpha-helper (escaped)
 L48\tok\tLaunching skill: alpha-helper [re-invoked: the skill was already loaded] (escaped)
 ```
 
+A `Skill` call that ran its skill in a fork carries the fork's answer as its result. Status is the result's own: a
+fork that failed without an error result is `ok` here, and `overview` tells the load from the failed call.
+
+```scrut
+$ transcripts tools c3e5 --tool Skill | cut -f 1,3,4,5
+L2\tSkill\tok\t190 (escaped)
+L4\tSkill\tok\t54 (escaped)
+```
+
 ## Filters
 
 ```scrut
