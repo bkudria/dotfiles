@@ -634,13 +634,16 @@ cmd_agents() {
 Usage: transcripts agents <session> [--since T] [--until T] [--limit N] [--max-chars N] [--full]
 
 The sub-agents, teammates, forks and workflow runs a session started. The first record is
-`dir TAB <session directory>`; then one record per agent or run: handle (the call that started it;
-`-` when no call in this transcript did), kind (agent teammate fork flat workflow workflow-agent
-internal), id, type (agent type or workflow name), status (completed failed killed running denied
-unknown), model, output tokens, label, file (relative to the session directory; a split-pane
-teammate's own session by its id), result (the agent's last text or structured output, a run's
-result). Rows follow their call's line, a run's agents right after it; agents no call links come
-last, internal agents (compaction, prompt suggestion, warmup, this skill's own forks) after them.
+`dir TAB <session directory>`; then one record per agent or run: handle (the call that started it,
+for a skill that ran in a fork its Skill call; `-` when no call in this transcript did), kind
+(agent teammate fork flat workflow workflow-agent internal), id, type (agent type or workflow
+name), status (completed failed killed running denied unknown), model, output tokens, label (for a
+skill that ran in a fork, the skill and its arguments as `tools` shows the call), file (relative
+to the session directory; a split-pane teammate's own session by its id), result (the agent's
+last text or structured output, a run's result; for a skill's fork that left no transcript, the
+answer its call returned). Rows follow their call's line, a run's agents right after it; agents
+no call links come last, internal ones (compaction, prompt suggestion, warmup, this skill's own
+forks) after the others.
 Read one agent's transcript with the other commands and its id as <session>.
 Text is cut (labels 80, results 200 characters) unless --full.
 EOF

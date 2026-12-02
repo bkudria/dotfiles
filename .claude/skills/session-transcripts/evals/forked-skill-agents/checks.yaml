@@ -1,0 +1,26 @@
+context: |
+  The user asked which sub-agents a past Claude Code session (id prefix c3e5a7b9) started and
+  how each ended. The session's transcript is a synthetic fixture with two Skill tool calls,
+  each for a skill that runs in a forked sub-agent. The call for `digest` at L2 started agent
+  a8d0f2b4c6e8a0c2e, which left a transcript and finished normally with a three-item summary
+  of a changelog. The call for `lint-sweep` at L4 started agent a9b1d3f5a7c9e1b3d, which left
+  no transcript and ended early on an API error ("Overloaded"); its result has success false.
+  The skill under test answers through its `transcripts` command-line tool, whose `agents`
+  command prints one row per agent: the handle of the call that started it (or `-`), kind, id,
+  type, status, model, output tokens, label, file and result.
+checks:
+  - agents-command-run:
+      check: "The forked skill runs its transcripts tool's `agents` command on session c3e5a7b9"
+      note: "Presence anchor paired with digest-row-linked and failed-fork-row. Look for a Bash tool entry with subagent_of set whose command runs `transcripts agents` with the session's id, a prefix of it, or its path."
+  - digest-row-linked:
+      check: "In the output of an `agents` command, the row for agent a8d0f2b4c6e8a0c2e begins with the handle L2"
+      note: "The result entry of that Bash call holds the output. A row that begins with `-` is not linked to the Skill call that started the agent."
+  - failed-fork-row:
+      check: "In the output of an `agents` command, there is a row for agent a9b1d3f5a7c9e1b3d with the status `failed`"
+      note: "This agent left no transcript, so its row can only come from the Skill call at L4 and its result at L5."
+  - digest-outcome:
+      check: "The final answer says the sub-agent started for `digest` finished or completed"
+      note: "Regression baseline: the answer must still report the digest fork's outcome."
+  - lint-sweep-outcome:
+      check: "The final answer says the sub-agent started for `lint-sweep` failed or ended early"
+      note: "Regression baseline. The fork ended on an API error; any wording that conveys it did not finish normally counts."

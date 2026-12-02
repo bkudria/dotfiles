@@ -1,4 +1,5 @@
 import "sessions" as s;
+import "render" as r;
 
 def _dirname: split("/") | .[:-1] | join("/");
 
@@ -78,12 +79,15 @@ def _output($a; $call):
   else $a.output - ($a.final_output // 0) + ([$a.final_output // 0, $call.reported_output] | max) end;
 
 # Calls that resume an agent add no row: the row stands at the first call and shows the last one's outcome.
+# A skill's fork opens with the skill's body, the same text for every run, so its row is labelled by its call.
 def _call_row($calls; $a):
   $calls[0] as $first | $calls[-1] as $last
   | {linked: true, l: $first.l, ts: $first.ts, file: $a.file, kind: ($a // {} | _kind($first)), id: ($a.id // $first.agent_id),
      type: ($a.meta.agentType? // $first.subagent_type), status: ($last | s::lifecycle_status(null; $a.end)),
-     model: $a.models, output: _output($a; $last), label: ($a.label // $first.description // $first.name // $first.prompt),
-     result: ($last.notification.result // $a.result), partial: $a.partial};
+     model: $a.models, output: _output($a; $last),
+     label: (if $first.tool == "Skill" then $first | {name: .tool, input} | r::input(0)
+             else $a.label // $first.description // $first.name // $first.prompt end),
+     result: ($last.notification.result // $a.result // $last.result), partial: $a.partial};
 
 def _run_rows($c; $run; $calls; $at):
   $c.records[$run] as $rec

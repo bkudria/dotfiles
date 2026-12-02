@@ -791,18 +791,20 @@ def _completion_for($notes; $call; $key):
   // (if $key then first($notes[] | select(.tool_use_id == null and .task_id == $key and .l > $call.l)) else null end)
   // null;
 
-#: Agent and Task calls: {l, id, tool, description, subagent_type, name, prompt, background, agent_id, team_name, teammate_name, status, interrupted, reported_output, result_l, ts, notification}; agent_id comes from toolUseResult.agentId or agent_id, else the result text; team_name and teammate_name are a spawned teammate's; interrupted is true when the user interrupted the call; reported_output is the output_tokens that a finished call's result reports, which are those of the agent's final message; notification is the s::completions record with the call's tool-use id, else the first after the call with its agent id.
+#: Agent and Task calls, and Skill calls whose skill ran in a fork (toolUseResult.status forked): {l, id, tool, input, description, subagent_type, name, prompt, background, agent_id, team_name, teammate_name, status, interrupted, reported_output, result, result_l, ts, notification}; input is the call's input; agent_id comes from toolUseResult.agentId or agent_id, else the result text; team_name and teammate_name are a spawned teammate's; a Skill call's status is completed when its fork succeeded, else failed, and its result is the fork's answer (toolUseResult.result; null for Agent and Task calls); interrupted is true when the user interrupted the call; reported_output is the output_tokens that a finished call's result reports, which are those of the agent's final message; notification is the s::completions record with the call's tool-use id, else the first after the call with its agent id.
 def agent_calls:
   _memo_users
   | [completions] as $notes
-  | tool_calls | select(.name == "Agent" or .name == "Task") | . as $call
+  | tool_calls | select(.name == "Agent" or .name == "Task" or (.name == "Skill" and (.result | _object).status == "forked")) | . as $call
   | (.result | _object) as $r
   | ($r.agentId // $r.agent_id // ([(.text // "") | capture("agent_?[iI]d: (?<id>[A-Za-z0-9_-]+)")][0].id) // null) as $agent
-  | {l, id, tool: .name, description: .input.description, subagent_type: .input.subagent_type, name: .input.name,
+  | {l, id, tool: .name, input, description: .input.description, subagent_type: .input.subagent_type, name: .input.name,
      prompt: .input.prompt, background: (.input.run_in_background | . == true or . == "true"), agent_id: $agent,
      team_name: ($r.team_name // null), teammate_name: (if $r.team_name then $r.name // .input.name else null end),
-     status: ($r.status // .status), interrupted: ((.text // "") | startswith("[Request interrupted by user")),
+     status: (if .name == "Skill" then (if $r | _fork_succeeded then "completed" else "failed" end) else $r.status // .status end),
+     interrupted: ((.text // "") | startswith("[Request interrupted by user")),
      reported_output: (if $r.status == "completed" then $r.usage.output_tokens? // null else null end),
+     result: (if .name == "Skill" then $r.result else null end),
      result_l, ts, notification: _completion_for($notes; $call; $agent)};
 
 #: Workflow calls: {l, id, name, run_id, task_id, transcript_dir, script_path, status, result_l, ts, notification}; stored paths are hints (find the run with cc_run_dir); notification is the s::completions record with the call's tool-use id, else the first after the call with its task id.

@@ -1,0 +1,3 @@
+prompt: |
+  My Claude Code session c3e5a7b9 ran two skills that each do their work in a sub-agent.
+  Which sub-agent did each one start, and how did each end?

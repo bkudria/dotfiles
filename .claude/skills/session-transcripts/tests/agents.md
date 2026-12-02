@@ -68,6 +68,41 @@ L11\tflat\ta0b1c2d\tcompleted\t693 (escaped)
 L15\tflat\ta3c4d5e\tkilled\t1 (escaped)
 ```
 
+## FORKED: skills that ran in a fork
+
+A `Skill` call whose skill ran in a fork started an agent, which the result's `toolUseResult.agentId` names: the row
+stands at the call. The first fork left a transcript; the second failed and left none, so its row comes from the call.
+
+```scrut
+$ transcripts agents c3e5 | cut -f 1,2,3,4,6,7,9 | sed 1d
+L2\tagent\ta8d0f2b4c6e8a0c2e\tgeneral-purpose\tclaude-opus-5-5\t45\tsubagents/agent-a8d0f2b4c6e8a0c2e.jsonl (escaped)
+L4\tagent\ta9b1d3f5a7c9e1b3d\t-\t-\t-\t- (escaped)
+```
+
+The status is the fork's outcome, `success` in the call's result.
+
+```scrut
+$ transcripts agents c3e5 | cut -f 1,5 | sed 1d
+L2\tcompleted (escaped)
+L4\tfailed (escaped)
+```
+
+The label is the call as `tools` shows it: a fork's own first entry is the skill's body.
+
+```scrut
+$ transcripts agents c3e5 | cut -f 1,8 | sed 1d
+L2\tdigest Summarise the changelog in three lines. (escaped)
+L4\tlint-sweep Sweep the lint warnings under config/. (escaped)
+```
+
+The result is the fork's last text, or the answer in the call's result when the fork left no transcript.
+
+```scrut
+$ transcripts agents c3e5 | cut -f 1,10 | sed 1d
+L2\tThree changes: a quicker importer, a fixed export flag and a renamed option. (escaped)
+L4\tAgent terminated early due to an API error: Overloaded (escaped)
+```
+
 ## A session without agents
 
 ```scrut

@@ -1,7 +1,7 @@
 import "sessions" as s;
 
-# One-line descriptions of a tool call, shared by tools and conversation so both describe a call the
-# same way. Input: a record of s::tool_calls, optionally with started ({id, status}: the agent or run
+# One-line descriptions of a tool call, shared by tools, conversation and agents so each describes a
+# call the same way. Input: a record of s::tool_calls, optionally with started ({id, status}: the agent or run
 # that an Agent, Task or Workflow call started and its status, which tools computes) and answer (the
 # s::human_inputs answer text). A width of 0 keeps text whole.
 
