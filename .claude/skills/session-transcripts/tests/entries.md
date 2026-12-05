@@ -65,6 +65,14 @@ L13\ttool-result (escaped)
 L47\tinjected (escaped)
 ```
 
+The match is smart-case, as in `search`: a regex with no capital letter matches any case.
+
+```scrut
+$ transcripts entries a7c3e9f --grep noise_only_term | cut -f 1 | tr '\n' ' '; echo; transcripts entries a7c3e9f --grep Noise_Only_Term 2>/dev/null | wc -l | tr -d ' '
+L5 L6 L7 
+0
+```
+
 ## A parent chain
 
 `--parents <ref>` lists the entries above one, nearest first, in place of the whole file. FOXTROT L32 has 19; L2 has

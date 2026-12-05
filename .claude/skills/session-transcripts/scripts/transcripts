@@ -700,8 +700,8 @@ Every line of the transcript, in file order: handle, time, type, kind, character
   kind    what the line holds that `search` reads (prompt assistant tool-input tool-result thinking
           injected file hook ...), comma-separated; `-` for a line that holds none: state, a title, a
           copy of a request, a listing or instructions the harness gave the model. Nobody said those.
-Filters: --type RE matches the type. --grep RE matches any string value or key of the entry and adds
-a field saying where: the path of the first matching value and the matching line of its text (cut to
+Filters: --type RE matches the type. --grep RE matches any string value or key of the entry (smart
+case, as in `search`: with no capital letter it matches any case) and adds a field saying where: the path of the first matching value and the matching line of its text (cut to
 200 characters around the match unless --full), or the path of the first matching key.
 --parents <ref> lists, in place of the whole file, the entries above one, nearest first, following
 parentUuid; <ref> is a handle, an entry uuid, a toolu_… id or a msg_… id, as `entry` takes.
