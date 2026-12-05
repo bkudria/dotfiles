@@ -1,3 +1,15 @@
+This file describes the dotfiles repo rooted at `~`. It also loads in the projects beneath `~`, where none of it applies.
+
 ## Committing and pushing
 
-Applies to the dotfiles repo rooted at `~`, not to the projects beneath it, though this file loads there too. Commit in place on `develop`: no worktree, no PR. Push only when asked.
+Commit in place on `develop`: no worktree, no PR. Push only when asked.
+
+Stage by explicit path, never `git add -A` or `git add .`: the tree usually carries unrelated modifications, and untracked dotfiles are not ignored by default.
+
+## What git tracks
+
+`.gitignore` is an allowlist for everything except top-level dotfiles. A new file at a non-hidden top-level path, under `.claude/` outside `skills/`, or in a new directory under `.config/` stays ignored until `.gitignore` gains an exception for it.
+
+## Tests
+
+A skill's `tests/setup.md` says how to run its suite (advanced-ask: `tests/stdin-test.sh`). Hammerspoon: `.hammerspoon/run_tests.sh`. SurfingKeys: `npm test` in `.surfingkeys.d`.
