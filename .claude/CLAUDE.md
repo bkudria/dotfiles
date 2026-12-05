@@ -28,7 +28,7 @@ Two exemptions, and nothing else: a pure preference with no downstream consequen
 
 Present what's new. In a repeating per-item gate, that means the item — not the option menu that repeats.
 
-**Before emitting the call**, check per *question*, not per call. In a batched call every question needs its own presentation; the ones that escape are the procedural-feeling setup questions — a commit posture, a standing authorization. Then diff the final option list against the prose: an option invented while composing the call means the prose needs extending before you ask.
+**Before emitting the call**, check per *question*, not per call. In a batched call every question needs its own presentation; the ones that escape are the procedural-feeling setup questions — which policy a repo follows, a standing authorization. Then diff the final option list against the prose: an option invented while composing the call means the prose needs extending before you ask.
 
 ### Question shape
 
@@ -73,30 +73,15 @@ This is the default; document or comment specific things whenever the user asks.
 
 ## Committing and pushing
 
-Replaces the built-in rules on when to commit, when to push, and whether to branch first with **ask once, then act**, scoped to the current conversation. Applies to every git repo, including dotfile/config repos like `~/.claude/`.
+This section is the user's standing authorization to commit, push and open PRs, in place of the built-in rule to do so only when asked. It covers the session the user is in, not subagents or headless runs. A repo's own `CLAUDE.md` or `CLAUDE.local.md` overrides any part of it, as does what the user says, for the rest of the conversation.
 
-### Two questions, asked once each
+- **Worktree.** Do each task in its own git worktree, on a branch cut from the default branch. Work in place only for files that take effect only at their real path, for a task that builds on uncommitted changes, or when the session is already on a task branch.
+- **Commit** at the end of each logical change, in the repo's commit style, a behavior change together with its tests once no test newly fails. Commit only the task's own changes.
+- **Land a task when it completes**, saying first what you are about to do:
+  - With a remote that is the user's to push to, push the branch and open a PR. Once the host reports the PR merged, remove the worktree and branch.
+  - With no remote, rebase the branch onto the default branch if that has moved, fast-forward the default branch to it, and remove the worktree and branch.
+  - In a clone of someone else's project, never push, and leave the branch unmerged.
+- **A task** is a set of changes worth reviewing together. Split a request whose parts could each merge without the others; when unsure, split. Stack a task on another's branch only when it needs that unmerged work, and say so in the PR.
+- **Still confirm each time:** force push, `reset --hard`, `--amend`, `--no-verify`, any other rebase, a push to a default branch, merging a PR.
 
-**Commit posture** — ask right before the first commit-worthy change lands, skipping pure-investigation sessions: commit as we go, mirroring the repo's commit style? A "yes" is the explicit authorization the built-in rules require and covers **this conversation only**; a "no" reverts to built-in behavior. Fold into that question's options, when they apply, whether to include pre-existing uncommitted changes in the first commit and, on `main`/`master`/`develop` or another default branch, whether to branch first. When both apply, fold in only the branch choice and, after a "yes", ask about the changes in a separate call.
-
-**Push + PR posture** — a separate question, asked at most once per conversation, in its own call right after a "yes" on commits; skip it if the repo has no remote. On a branch: push and open PRs as tasks complete? On `main`/`master`/`develop` or another default branch, where there is no PR to open: push directly, naming the branch? A "yes" authorizes exactly what was asked, each time *a task* finishes, not once for the whole session. Approval to push and open PRs never covers pushing directly to `main`/`master`/`develop` or another default branch. Ask regardless of remote host; if `gh` fails on a non-GitHub remote the push still landed, so report that the PR must be opened manually.
-
-**How long an answer lasts** — a yes, a no or an opt-out lasts through compaction and resume, and ends at `/clear`. Keep each one, with its exact scope, in any compaction summary. Ask again, despite "once", if an answer or its scope is still uncertain after checking the transcript, or if the repo or branch on resume isn't the one the work left off on.
-
-### Once authorized
-
-- Commit at the end of each logical change, as you judge it. Mirror message style from the repo's recent `git log`. Commit a behavior change together with its tests, once no test newly fails.
-- Push, and open the PR when on a branch, the moment a task completes, so review runs in parallel with the next task.
-- Announce briefly before running either, so the user can interrupt.
-
-**What counts as a task** — one or more logical changes worth reviewing together. In a list-driven workflow (e.g. `/triage:iterate`) each item is one task. A free-form request is one task unless parts of it could each be reviewed and merged without the others; then each such part is its own task. Keep dependent parts together unless each is worth its own review. If that's still unclear, split: prefer more, smaller PRs.
-
-**One PR per repo** when a task spans repos, each self-contained so it can merge independently.
-
-**Branch-chained tasks** — when task B's branch started from task A's rather than the default branch, ask per case: rebase B onto the default branch when feasible (independent review), or open B as a dependent PR with the dependency noted in the body when the chain is load-bearing.
-
-### Opt-out and boundary
-
-Watch for natural-language opt-outs ("stop committing" or similar) and treat them as a pause: stop auto-committing, re-ask before resuming.
-
-Standing approval covers ordinary commits and, separately, push, with or without a PR, per task as approved. Destructive or history-rewriting git operations — force push, `reset --hard`, `--amend`, `--no-verify`, rebase — still require per-action confirmation.
+**Where a repo's practice differs** from this section and its own files don't say so, ask whether to record it in one: `CLAUDE.md`, or `CLAUDE.local.md` when the project is someone else's. For a difference in the repo's history, such as direct commits to the default branch where this section would open PRs, ask before the first commit, and ask which to follow. For one the user directs, ask then. Save a refusal to memory and don't ask again.
