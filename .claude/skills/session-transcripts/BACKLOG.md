@@ -49,3 +49,16 @@ Resolving a session by id prefix runs `find` over every file under `projects/` (
 `sessions` and corpus `search` order by file modified time and apply `--since`/`--until` to it. Files touched in bulk share one modified time (dozens here carry 2026-11-25T00:31:38Z), so they sort arbitrarily and fall inside or outside a window together.
 
 - Option: use the transcript's last entry timestamp. It needs each file's tail read.
+
+## One case rule for `--grep`
+
+`search` and `entries --grep` are smart-case; `tools --grep` and `--tool` are case-sensitive. A caller that learns one rule will misread the other's empty result.
+
+- Change: make the `tools` filters smart-case too.
+
+## Handles lost from the final reply
+
+The `skill-loads` eval checks that each load in the final reply carries a line reference. It passes in about 2 runs of 9, so the scenario sits at its 0.8 threshold and the suite fails on some runs. The replies give timestamps in place of handles.
+
+- Unknown: whether the fork leaves the handles out or the caller drops them when it rewrites the answer. The eval transcript does not record the fork's answer; the run's session log does.
+- If the caller drops them, the description is the only text it reads, so the rule to keep citations would go there.
