@@ -76,6 +76,7 @@
 /.DS_Store
 /.ICEauthority
 /.aptible
+/.authinfo
 /.aws
 /.bundle
 /.bundler
