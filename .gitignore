@@ -9,6 +9,9 @@
 !Library/
 !icloud/
 
+# allow specific non-hidden files
+!/CLAUDE.md
+
 /Library/**
 
 # Hammerspoon - ignore compiled output and deps
