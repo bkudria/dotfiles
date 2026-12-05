@@ -10,14 +10,14 @@ prepend: [setup.md]
 
 ```scrut
 $ transcripts --help > help.txt; echo "exit $?"; transcripts > help2.txt; cmp -s help.txt help2.txt && echo same
-> for c in sessions search overview prompts conversation tools agents entry; do grep -q "^  $c " help.txt || echo "missing $c"; done; echo indexed
+> for c in sessions search overview prompts conversation tools agents entries entry; do grep -q "^  $c " help.txt || echo "missing $c"; done; echo indexed
 exit 0
 same
 indexed
 ```
 
 ```scrut
-$ for c in sessions search overview prompts conversation tools agents entry; do CLAUDE_CONFIG_DIR=/nonexistent transcripts $c --help > /dev/null || echo "help failed: $c"; done; echo checked
+$ for c in sessions search overview prompts conversation tools agents entries entry; do CLAUDE_CONFIG_DIR=/nonexistent transcripts $c --help > /dev/null || echo "help failed: $c"; done; echo checked
 checked
 ```
 

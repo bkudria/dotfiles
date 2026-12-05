@@ -39,7 +39,8 @@ Commands:
   conversation <session>          what was said, turn by turn, tool calls as one-liners, injected text as markers
   tools <session> [filters]       which tools ran: each call paired with its result
   agents <session>                the sub-agents, teammates, forks and workflow runs a session started, with results
-  entry <session> <ref>           one entry in full, with its parent chain
+  entries <session> [filters]     every line of the transcript, state and request copies included: handle, time, type, kind, size
+  entry <session> <ref>...        entries in full, one per line: by handle, range of handles, or id
 
 <session> is `current` (CLAUDE_CODE_SESSION_ID), a path (.jsonl, a session directory, a file under
 tool-results/), wf_<run-id>, or a session or agent id or a prefix of it (4+ characters).
@@ -454,6 +455,8 @@ take_common() {
 # json_str <text>: the text as a JSON string.
 json_str() { jq -n --arg v "$1" '$v'; }
 
+is_ref() { [[ $1 =~ ^(L[0-9]+|toolu_.+|msg_.+|[0-9a-fA-F-]{8,})$ ]]; }
+
 one_session() {
   [ "$1" -eq 1 ] || usage_error "pass exactly one <session>"
 }
@@ -686,15 +689,62 @@ EOF
   printf '%s\n' "$out" | budget handles record
 }
 
+cmd_entries() {
+  [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
+    cat << 'EOF'
+Usage: transcripts entries <session> [--type RE] [--grep RE] [--parents <ref>] [--since T] [--until T] [--limit N] [--max-chars N] [--full]
+
+Every line of the transcript, in file order: handle, time, type, kind, characters.
+  time    the entry's timestamp, or the nearest earlier one for an entry that carries none
+  type    the entry's type; attachment:<type> and system:<subtype> for those two
+  kind    what the line holds that `search` reads (prompt assistant tool-input tool-result thinking
+          injected file hook ...), comma-separated; `-` for a line that holds none: state, a title, a
+          copy of a request, a listing or instructions the harness gave the model. Nobody said those.
+Filters: --type RE matches the type. --grep RE matches any string value or key of the entry and adds
+a field saying where: the path of the first matching value and the matching line of its text (cut to
+200 characters around the match unless --full), or the path of the first matching key.
+--parents <ref> lists, in place of the whole file, the entries above one, nearest first, following
+parentUuid; <ref> is a handle, an entry uuid, a toolu_… id or a msg_… id, as `entry` takes.
+`entry` shows any of these lines in full.
+EOF
+    exit 0
+  }
+  local operands=() type='' grep='' parents='' filters=''
+  while [ $# -gt 0 ]; do
+    take_common "$@"
+    if [ "$TAKEN" -gt 0 ]; then shift "$TAKEN"; continue; fi
+    case $1 in
+      --type | --grep | --parents)
+        [ $# -ge 2 ] || usage_error "$1 needs a value"
+        case $1 in --type) type=$2 ;; --grep) grep=$2 ;; *) parents=$2 ;; esac
+        filters+=" $1 $2"
+        shift
+        ;;
+      --) shift; operands+=("$@"); break ;;
+      -*) usage_error "unknown option $1" ;;
+      *) operands+=("$1") ;;
+    esac
+    shift
+  done
+  one_session ${#operands[@]}
+  [ -z "$parents" ] || is_ref "$parents" || usage_error "\"$parents\" is not a handle (L<n>), a uuid, a toolu_… id or a msg_… id"
+  resolve "${operands[0]}"
+  local w=200
+  [ "$WIDTH" = 0 ] && w=0
+  JQ_ARGS=(--argjson o "{\"since\":$SINCE,\"until\":$UNTIL,\"width\":$w,\"type\":$(json_str "$type"),\"grep\":$(json_str "$grep"),\"parents\":$(json_str "$parents"),\"what\":$(json_str "$FILE"),\"filters\":$(json_str "$filters$BOUNDS")}")
+  run_jq entries 'main($o)' "$FILE" | budget "$([ -n "$parents" ] && echo none || echo handles)" record
+  jq_status "${PIPESTATUS[0]}"
+}
+
 cmd_entry() {
   [ "${1-}" = -h ] || [ "${1-}" = --help ] && {
     cat << 'EOF'
-Usage: transcripts entry <session> <ref> [--since T] [--until T] [--max-chars N] [--full]
+Usage: transcripts entry <session> <ref>... [--since T] [--until T] [--limit N] [--max-chars N] [--full]
 
-One entry in full. <ref> is a handle (L23), an entry uuid, a tool-use id (toolu_…: the call's entry
-and its result's) or a message id (msg_…: every entry of the message). Each match prints
-`entry TAB handle TAB uuid TAB type TAB time`, then the entry's JSON on one line; then the parent chain
-of the first match, nearest first, as `parent TAB handle TAB uuid TAB type TAB time` (up to 20).
+Entries in full, in file order, each once: handle, time, type, then the entry's JSON as the last field.
+<ref> is a handle (L23), a range of handles (L21-L62), an entry uuid, a tool-use id (toolu_…: the
+call's entry and its result's) or a message id (msg_…: every entry of the message). Pass several
+refs to read several entries in one call; `entries` lists the lines there are.
 Strings inside the JSON are cut to 400 characters unless --full.
 EOF
     exit 0
@@ -710,13 +760,20 @@ EOF
     esac
     shift
   done
-  [ ${#operands[@]} -eq 2 ] || usage_error "pass <session> and one <ref>"
+  [ ${#operands[@]} -ge 2 ] || usage_error "pass <session> and at least one <ref>"
+  local ref w=400
+  for ref in "${operands[@]:1}"; do
+    if [[ $ref =~ ^L([0-9]+)-L([0-9]+)$ ]]; then
+      [ "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ] && continue
+    elif is_ref "$ref"; then
+      continue
+    fi
+    usage_error "\"$ref\" is not a handle (L<n>), a range (L<a>-L<b>), a uuid, a toolu_… id or a msg_… id"
+  done
   resolve "${operands[0]}"
-  local ref=${operands[1]} w=400
-  [[ $ref =~ ^(L[0-9]+|toolu_.+|msg_.+|[0-9a-fA-F-]{8,})$ ]] || usage_error "\"$ref\" is not a handle (L<n>), a uuid, a toolu_… id or a msg_… id"
   [ "$WIDTH" = 0 ] && w=0
-  JQ_ARGS=(--arg ref "$ref" --argjson since "$SINCE" --argjson until "$UNTIL" --argjson width "$w" --arg bounds "$BOUNDS")
-  run_jq entry 'entry($ref; $since; $until; $width; $bounds)' "$FILE" | budget none line
+  JQ_ARGS=(--argjson refs "$(printf '%s\n' "${operands[@]:1}" | jq -R . | jq -s -c .)" --argjson since "$SINCE" --argjson until "$UNTIL" --argjson width "$w" --arg bounds "$BOUNDS")
+  run_jq entry 'entry($refs; $since; $until; $width; $bounds)' "$FILE" | budget handles record
   jq_status "${PIPESTATUS[0]}"
 }
 
@@ -727,7 +784,7 @@ case ${1-} in
     index_help
     exit 0
     ;;
-  overview | prompts | conversation | tools | agents | entry | search | sessions)
+  overview | prompts | conversation | tools | agents | entries | entry | search | sessions)
     CMD=$1
     shift
     ;;

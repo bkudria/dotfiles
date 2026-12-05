@@ -90,16 +90,19 @@ def from_lines($path; $stat):
   | . + {meta: null, bytes: ($stat.bytes // null), mtime: ($stat.mtime // null), lines: null,
          rows: $parsed.rows, skipped: $parsed.skipped, sizes: {}};
 
-def _dedupe:
-  reduce .rows[] as $r ({seen: {}, out: [], t: null};
+#: Every row in file order as {l, e, t, repeat}: repeat marks a row whose uuid an earlier row carries; t is the timestamp of the nearest row at or before it that is not a repeat (null before any).
+def all_rows:
+  foreach .rows[] as $r ({seen: {}, t: null, repeat: false};
     ($r.e.uuid // null) as $u
-    | if ($u | type) == "string" and .seen[$u] then .
+    | if ($u | type) == "string" and .seen[$u] then .repeat = true
       else
-        (if ($u | type) == "string" then .seen[$u] = true else . end)
+        .repeat = false
+        | (if ($u | type) == "string" then .seen[$u] = true else . end)
         | (if ($r.e.timestamp | type) == "string" then .t = $r.e.timestamp else . end)
-        | .out += [$r + {t: .t}]
-      end)
-  | .out;
+      end;
+    $r + {t: .t, repeat: .repeat});
+
+def _dedupe: [all_rows | select(.repeat | not) | del(.repeat)];
 
 #: The rows with the first row of each uuid kept, in file order, as an array of {l, e, t}; t is the entry's timestamp or the nearest earlier one (null before any).
 def entries: if ._entries then ._entries else _dedupe end;
@@ -699,8 +702,15 @@ def content:
     ]
   | sort_by(.l) | .[];
 
-#: s::content restricted to the kinds in the array $kinds.
-def content($kinds): content | select(.kind as $k | $kinds | any(.[]; . == $k));
+#: The first line of the text that matches $re, cut to $w characters around the match (0 for no cut). Input: the text.
+def snippet($re; $flags; $w):
+  (split("\n") | map(select(test($re; $flags))) | first // .) as $line
+  | if $w == 0 or ($line | length) <= $w then $line
+    else
+      ($line | [match($re; $flags)][0].offset // 0) as $at
+      | ([$at - ($w / 2 | floor), 0] | max) as $from
+      | (if $from > 0 then "…" else "" end) + ($line[$from:$from + $w - 2]) + "…"
+    end;
 
 #: Entry types that are content or known state (titles, mode markers, request copies, journal records, ...).
 def known_entry_types:

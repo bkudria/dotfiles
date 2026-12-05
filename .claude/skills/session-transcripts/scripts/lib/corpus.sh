@@ -185,6 +185,9 @@ delegation prompts and results, plans, referenced files, hook output and recaps;
 copies, skill listings, titles or other bookkeeping. --kinds replaces that set with a list of:
 prompt assistant tool-input tool-result from-parent agent-result plan file hook recap thinking
 injected summary notification peer, or all.
+When entries the search did not read hold the text (a kind left out, or state, a listing,
+instructions or a request copy, which no kind covers), a stderr line names them by kind or entry
+type; `entries <session> --grep` lists them and `entry` shows them.
 Within one session: one record per hit: handle, kind, time, the matching line (cut to 200
 characters around the match unless --full).
 Across sessions (no <session>): one row per main transcript with hits, newest first: id, modified,
@@ -236,7 +239,7 @@ HELP
   [ -n "$LIMIT" ] || LIMIT=20
   # Across sessions the bounds select sessions by modified time, not records by their timestamps.
   o=$(printf '%s' "$o" | jq -c '.since = null | .until = null')
-  local tmp total mtime bytes path hits row shown=0 used=0 size stop='' nxt='' rgcase=-i
+  local tmp total mtime bytes path hits row shown=0 used=0 size stop='' nxt='' rgcase=-i unread=() id held=''
   tmp=$(mktemp "${TMPDIR:-/tmp}/transcripts.XXXXXX")
   trap 'rm -f "$tmp" "$tmp.2"' EXIT
   mains > "$tmp"
@@ -251,7 +254,11 @@ HELP
     # shellcheck disable=SC2034 # run_jq reads JQ_ARGS
     JQ_ARGS=(--argjson o "$o")
     hits=$(run_jq search 'count($o)' "$path" 2> /dev/null) || continue
-    [ "${hits:-0}" -gt 0 ] || continue
+    if [ "${hits:-0}" -eq 0 ]; then
+      id=${path##*/}
+      unread+=("${id:0:8}")
+      continue
+    fi
     row=$(session_row "$mtime" "$bytes" "$path" "") || continue
     row=${row#*$'\t'}
     row=${row#*$'\t'}
@@ -268,7 +275,13 @@ HELP
   if [ -n "$stop" ]; then
     stopped_notice $shown "$nxt"
   elif [ $shown -eq 0 ]; then
-    notice "no matches for $text in $total sessions${filters:+ with$filters}${BOUNDS:+$BOUNDS}"
+    if [ ${#unread[@]} -gt 0 ]; then
+      held=$(printf '%s, ' "${unread[@]:0:5}")
+      held="; only records search does not read hold it, in ${held%, }"
+      [ ${#unread[@]} -gt 5 ] && held+=" and $((${#unread[@]} - 5)) more"
+      held+=" (search <text> <session> names them)"
+    fi
+    notice "no matches for $text in $total sessions${filters:+ with$filters}${BOUNDS:+$BOUNDS}$held"
   fi
   exit 0
 }

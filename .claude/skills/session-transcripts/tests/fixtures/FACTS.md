@@ -772,6 +772,7 @@ absent from `invoked_skills`, `api-request-blob`, `last-prompt`, notifications a
 | `GAMMA_FILE_TERM` | GAMMA L22 only (`edited_text_file`: `attachment.snippet`, also in `rendered`); kind `file`, searched by default; corpus search finds one session, GAMMA |
 | `state settled` | GAMMA L8 only: 699 times in the one 30000-character tool-result (and in `toolUseResult.file.content`) |
 | `b8r2k6t4q` | GAMMA L11 (tool-result), L15 (`queue-operation`; never searched), L17 (notification; not searched by default) |
+| `c7d9e1f3` | every line of GAMMA (its `sessionId`, and paths that hold it); as content only L11 (tool-result) and L17 (notification) |
 | ``please run "make test" now`` | ALPHA L4 (prompt) only; on disk the quotes are `\"` |
 | `make test` (fixed string) | ALPHA L4 (prompt), L15 (tool-input; also in `wireToolInputs`) |
 | `--force-push-now` | ALPHA L19 (assistant) only |
