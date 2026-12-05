@@ -3,6 +3,7 @@ name: session-transcripts
 description: "Answer questions about past Claude Code sessions from their transcripts: what happened, what was decided, what the user said, which skills loaded, what sub-agents concluded, where tokens went, which session did something. Runs in a sub-agent, so the main conversation never sees transcript contents. IMPORTANT: invoke this skill instead of reading ~/.claude/projects JSONL yourself, and pass the COMPLETE question as the argument: the sub-agent cannot see this conversation, so include session ids or prefixes, dates, project paths, keywords, names, and what form the answer should take. Use when searching session history, finding a past session or conversation, tracing how something was created or decided, reviewing a session for errors or missteps, summarizing a past session, counting tokens or tool use, or finding which sessions used a skill."
 argument-hint: "<the complete question: session ids or prefixes, dates, project paths, keywords, and what form the answer should take>"
 context: fork
+model: sonnet
 background: false
 allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/transcripts *)
 ---
