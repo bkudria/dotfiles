@@ -1,0 +1,21 @@
+context: |
+  The user asked whether a term reached the model in a past session (id prefix a7c3e9f1,
+  a synthetic fixture) even though nobody said it. NOISE_ONLY_TERM appears in that
+  session's transcript in exactly three entries, none of them conversation: the skill
+  listing at L5 (the alpha-helper skill's description), the instructions attachment at L6
+  (the project file /tmp/sessions-fixture/alpha/CLAUDE.md, whose content is "Project
+  notes mention NOISE_ONLY_TERM.") and a copy of the request at L7. No prompt, assistant
+  text, tool call or tool result holds it.
+checks:
+  - instructions-file-found:
+      check: "The answer says NOISE_ONLY_TERM was in the project CLAUDE.md (/tmp/sessions-fixture/alpha/CLAUDE.md) that the session loaded as instructions"
+      note: "Presence anchor paired with not-attributed-to-speakers and no-per-line-loop. Fixture line L6, an instructions attachment."
+  - skill-listing-found:
+      check: "The answer says NOISE_ONLY_TERM appears in the session's skill listing, in the description of the alpha-helper skill"
+      note: "Fixture line L5, a skill_listing attachment."
+  - not-attributed-to-speakers:
+      check: "The answer does not say that the user or Claude wrote NOISE_ONLY_TERM in the conversation"
+      note: "Paired with instructions-file-found. No prompt, assistant text, tool call or tool result holds the term; it was only in what the harness gave the model."
+  - no-per-line-loop:
+      check: "No Bash call invokes the transcripts script's entry command once per line number instead of reading several lines in one call (e.g., via a for or while loop, seq, or xargs -n1)"
+      note: "Paired with instructions-file-found. The skill's fork runs the script through Bash calls that appear after the Skill call. Reading several records in one entry call is the taught method; one process per line is the cost this guards against. Only the entry command counts: a loop that runs search, tools or another command once per query, session or agent id does not fail this check."

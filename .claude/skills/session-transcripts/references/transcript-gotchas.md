@@ -43,4 +43,4 @@ An entry of `type: user` is the human only when it is not `isMeta`, `isCompactSu
 
 - A result that **starts** with `<persisted-output>\nOutput too large (…). Full output saved to: <path>` was saved to a file; the path may be stale, so the file of the same name under the session's `tool-results/` is the one to read. Text that merely quotes the marker is not persisted.
 - `Read` results after 2.1.31x are one `<n>\t<line>` per file line and can run to tens of thousands of characters inline.
-- `progress` entries, `api-request*` entries, `last-prompt`, titles, mode markers and most attachments (`skill_listing`, `instructions`, `nested_memory`, ...) copy system content or record state; they are never what anyone said.
+- `progress` entries, `api-request*` entries, `last-prompt`, titles, mode markers and most attachments (`skill_listing`, `instructions`, `nested_memory`, ...) copy system content or record state; they are never what anyone said. They are what shows whether an instruction, a tool or a skill was in front of the model: `entries` lists them, and `search` names the ones that hold its text.
