@@ -61,9 +61,6 @@
 	rebase = true
 [url "git@github.com:"]
 	insteadOf = https://github.com/
-[privacy]
-	pattern = s
-	limit = 08-24
 [column]
 	ui  = auto
 [branch]
