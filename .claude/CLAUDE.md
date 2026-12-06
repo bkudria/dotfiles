@@ -76,9 +76,10 @@ This is the default; document or comment specific things whenever the user asks.
 This section is the user's standing authorization to commit, push and open PRs, in place of the built-in rule to do so only when asked. It covers the session the user is in, not subagents or headless runs. A repo's own `CLAUDE.md` or `CLAUDE.local.md` overrides any part of it, as does what the user says, for the rest of the conversation.
 
 - **Worktree.** Do each task in its own git worktree, on a branch cut from the default branch. Work in place only for files that take effect only at their real path, for a task that builds on uncommitted changes, or when the session is already on a task branch.
+- **Sweep before cutting a worktree.** Remove the repo's task worktrees and local branches whose PR is merged or closed, where the branch tip matches the PR's head commit and the worktree is clean. Force-delete the branch, since squash and rebase merges leave it unmerged in git's eyes. Leave remote branches to the host.
 - **Commit** at the end of each logical change, in the repo's commit style, a behavior change together with its tests once no test newly fails. Commit only the task's own changes.
 - **Land a task when it completes**, saying first what you are about to do:
-  - With a remote that is the user's to push to, other than a fork, push the branch and open a PR. Once the host reports the PR merged, remove the worktree and branch.
+  - With a remote that is the user's to push to, other than a fork, push the branch and open a PR.
   - With the user's fork of someone else's project, push the branch to the fork, and open a PR against the upstream project only when the user asks: that PR is public to its maintainers.
   - With no remote, rebase the branch onto the default branch if that has moved, fast-forward the default branch to it, and remove the worktree and branch.
   - In any other clone of someone else's project, never push, and leave the branch unmerged.
