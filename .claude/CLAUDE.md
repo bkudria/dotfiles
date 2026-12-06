@@ -78,9 +78,10 @@ This section is the user's standing authorization to commit, push and open PRs, 
 - **Worktree.** Do each task in its own git worktree, on a branch cut from the default branch. Work in place only for files that take effect only at their real path, for a task that builds on uncommitted changes, or when the session is already on a task branch.
 - **Commit** at the end of each logical change, in the repo's commit style, a behavior change together with its tests once no test newly fails. Commit only the task's own changes.
 - **Land a task when it completes**, saying first what you are about to do:
-  - With a remote that is the user's to push to, push the branch and open a PR. Once the host reports the PR merged, remove the worktree and branch.
+  - With a remote that is the user's to push to, other than a fork, push the branch and open a PR. Once the host reports the PR merged, remove the worktree and branch.
+  - With the user's fork of someone else's project, push the branch to the fork, and open a PR against the upstream project only when the user asks: that PR is public to its maintainers.
   - With no remote, rebase the branch onto the default branch if that has moved, fast-forward the default branch to it, and remove the worktree and branch.
-  - In a clone of someone else's project, never push, and leave the branch unmerged.
+  - In any other clone of someone else's project, never push, and leave the branch unmerged.
 - **A task** is a set of changes worth reviewing together. Split a request whose parts could each merge without the others; when unsure, split. Stack a task on another's branch only when it needs that unmerged work, and say so in the PR.
 - **Still confirm each time:** force push, `reset --hard`, `--amend`, `--no-verify`, any other rebase, a push to a default branch, merging a PR.
 
