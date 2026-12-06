@@ -108,6 +108,6 @@ name=$("$ASK/ask-input.sh" --header "Name")
 - **Nesting prevention**: Scripts that call `run-interactive.sh` internally (like `~/.claude/skills/advanced-ask/scripts/ask-*.sh`) can themselves be wrapped in `run-interactive.sh` without creating double panes
 - **Clean UX**: The user only sees the TUI, not any setup commands
 - **Auto-closes**: One-off panes close automatically; interactions close when ended
-- **Captures output**: Returns stdout from the command
+- **Captures output**: Returns stdout from the command. Its stderr shows in the pane and never reaches the caller (gum draws its interface there), so to debug a wrapped script, write its debug output to a file
 - **Preserves exit code**: Exits with the same exit code as the command, or 130 with a line on stderr when the interaction ended before the command finished (its pane was closed, or it was ended)
 - **Auto-detects interactions**: `run-interactive.sh` reuses active interactions
