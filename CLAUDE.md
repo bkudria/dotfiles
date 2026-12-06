@@ -2,7 +2,7 @@ This file describes the dotfiles repo rooted at `~`. It also loads in the projec
 
 ## Committing and pushing
 
-Commit in place on `develop`: no worktree, no PR. Push only when asked.
+Commit in place on `develop`: no worktree, no PR. Push only when asked; an explicit ask to push is the confirmation a push to `develop` needs.
 
 Stage by explicit path, never `git add -A` or `git add .`: the tree usually carries unrelated modifications, and untracked dotfiles are not ignored by default.
 
