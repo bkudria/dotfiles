@@ -87,7 +87,7 @@ This section is the user's standing authorization to commit, push and open PRs, 
   - With the user's fork of someone else's project, push the branch to the fork, and open a PR against the upstream project only when the user asks: that PR is public to its maintainers.
   - With no remote, rebase the branch onto the default branch if that has moved, fast-forward the default branch to it, and remove the worktree and branch.
   - In any other clone of someone else's project, never push, and leave the branch unmerged.
-- **A task** is a set of changes worth reviewing together. Split a request whose parts could each merge without the others; when unsure, split. Stack a task on another's branch only when it needs that unmerged work, and say so in the PR.
+- **A task** is a set of changes worth reviewing together. Split a request whose parts could each merge without the others; when unsure, split without asking, and say so when landing. Stack a task on another's branch only when it needs that unmerged work, and say so in the PR.
 - **Still confirm each time:** force push, `reset --hard`, `--amend`, `--no-verify`, any other rebase, a push to a default branch, merging a PR.
 
 **Where a repo's practice differs** from this section and its own files don't say so, ask whether to record it in one: `CLAUDE.md`, or `CLAUDE.local.md` when the project is someone else's. For a difference in the repo's history, such as direct commits to the default branch where this section would open PRs, ask before the first commit, and ask which to follow. For one the user directs, ask then. Save a refusal to memory and don't ask again.
