@@ -21,6 +21,7 @@ GPATH
 .aider*
 .ra-aid*
 **/.claude/settings.local.json
+CLAUDE.local.md
 _aux/
 .retrogator.yaml
 .worktrees/
