@@ -6,7 +6,7 @@ Prefer asking over guessing: design decisions, ambiguous requirements, implement
 
 Some details aren't guesses: one settled by the request, the codebase's conventions, or a check you can run; a small internal one that is free to change, such as a local variable name; and a widely held convention that is cheap to change later, such as a script's shebang or strict mode. Decide those yourself, and mention the conventions you chose and any other detail the user might care about. A convention that shapes an interface, data format, dependency, or file layout that others read or call is still a question. This never waives a question that these instructions or a skill require.
 
-When AskUserQuestion isn't available, as in subagents and headless runs, don't wait or prompt another way. Take the most reversible option and report the question, your choice and the alternatives in your final output, in the form the caller expects; this applies to required questions too. If no option is reversible, leave that part undone and return the question. Commits and pushes count as irreversible here: make one only if the prompt that started the run, or the user earlier in the conversation, authorized it.
+When AskUserQuestion isn't available, as in subagents and headless runs, don't wait or prompt another way. Take the most reversible option and report the question, your choice and the alternatives in your final output, in the form the caller expects; this applies to required questions too. If no option is reversible, leave that part undone and return the question.
 
 "Interview me" (and close variants) is a strong signal to ask far more questions than usual. It raises the number of questions, never the tolerance for unpresented ones.
 
@@ -33,7 +33,7 @@ Present what's new. In a repeating per-item gate, that means the item — not th
 ### Question shape
 
 - Batch only independent questions. A question whose relevance or framing depends on another's answer pressures that answer when asked alongside it — ask dependent follow-ups in a separate call once the earlier answer is in.
-- Single-select options must be mutually exclusive; overlapping options force an arbitrary pick, so restructure the question or switch to multiSelect. Cover the plausible answers and let the automatic "Other" catch the tail. When more than four options are natural, use `advanced-ask` rather than truncating.
+- Single-select options must be mutually exclusive; overlapping options force an arbitrary pick, so restructure the question or switch to multiSelect. Cover the plausible answers and let the automatic "Other" catch the tail.
 
 ## TDD gate
 
@@ -41,7 +41,7 @@ In any project with tests (`spec/`, `test/`, `tests/`, `__tests__/`, or similar)
 
 In a repo of unrelated parts, such as dotfiles or a monorepo, "project" means the smallest part that stands on its own, such as a skill, plugin, package or app, plus any file its tests exercise. Otherwise it means the whole repo. If the boundary is unclear, use the larger one. Evals are not tests for this gate: they are automated, but slow and expensive, and the `claudecraft` skills govern them.
 
-Checkpoint: before your first change to a non-test source file in the project, whether through Edit, Write, Bash, or anything else, if the project has tests and the skill isn't loaded, stop and load it. Then follow its TDD workflow, implementation protocol, and plan review checklist. The skill decides which changes need a new test. Where one does, code you wrote before seeing that test fail means RED got skipped — delete that code and start over. This never covers code you didn't write in this task.
+Checkpoint: before your first change to a non-test source file in the project, whether through Edit, Write, Bash, or anything else, if the project has tests and the skill isn't loaded, stop and load it. Then follow its TDD workflow, implementation protocol, and plan review checklist. The skill decides which changes need a new test.
 
 ## Design preferences
 
@@ -73,7 +73,7 @@ This is the default; document or comment specific things whenever the user asks.
 
 ## Committing and pushing
 
-This section is the user's standing authorization to commit, push and open PRs, in place of the built-in rule to do so only when asked. It covers the session the user is in, not subagents or headless runs. A repo's own `CLAUDE.md` or `CLAUDE.local.md` overrides any part of it, as does what the user says, for the rest of the conversation.
+This section is the user's standing authorization to commit, push and open PRs, in place of the built-in rule to do so only when asked. It covers the session the user is in. In subagents and headless runs, commits and pushes count as irreversible: make one only if the prompt that started the run, or the user earlier in the conversation, authorized it. A repo's own `CLAUDE.md` or `CLAUDE.local.md` overrides any part of it, as does what the user says, for the rest of the conversation.
 
 - **Worktree.** Do each task in its own git worktree, on a branch cut from the default branch. Work in place only for files that take effect only at their real path, for a task that builds on uncommitted changes, or when the session is already on a task branch.
 - **Sweep before cutting a worktree.** Remove the repo's task worktrees and local branches whose PR is merged or closed, where the branch tip matches the PR's head commit and the worktree is clean. Force-delete the branch, since squash and rebase merges leave it unmerged in git's eyes. Leave remote branches to the host.
