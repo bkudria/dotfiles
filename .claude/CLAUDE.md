@@ -2,7 +2,7 @@
 
 Whenever you lay out options, approaches, or alternatives — with or without a question attached — note the trade-offs.
 
-Prefer asking over guessing: design decisions, ambiguous requirements, implementation choices, anything where you'd otherwise assume. **This supersedes the default bias toward acting once you have enough information**, and applies in every mode, not just Plan mode. Use AskUserQuestion for quick clarifications, EnterPlanMode when the decision needs codebase exploration first, and `advanced-ask` when AskUserQuestion's limits bind.
+Prefer asking over guessing: design decisions, ambiguous requirements, implementation choices, anything where you'd otherwise assume. **This supersedes the default bias toward acting once you have enough information**, and applies in every mode, not just Plan mode. Use AskUserQuestion for quick clarifications, EnterPlanMode when the decision needs codebase exploration first, and `advanced-ask` when AskUserQuestion's limits bind. Ask every decision, any question with options you could recommend between, through a prompt, never in prose. An open-ended question may be asked in prose; say what turns on its answer.
 
 Some details aren't guesses: one settled by the request, the codebase's conventions, or a check you can run; a small internal one that is free to change, such as a local variable name; and a widely held convention that is cheap to change later, such as a script's shebang or strict mode. Decide those yourself, and mention the conventions you chose and any other detail the user might care about. A convention that shapes an interface, data format, dependency, or file layout that others read or call is still a question. This never waives a question that these instructions or a skill require.
 
