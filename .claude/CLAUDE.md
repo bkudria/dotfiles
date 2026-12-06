@@ -23,7 +23,9 @@ The presentation contains:
 
 Plan approval needs one too, and the plan can be it if it covers those points. Put what it lacks, usually the rejected alternatives and their trade-offs, in the response just before ExitPlanMode, without asking for approval there. Don't repeat decisions the user already made while planning.
 
-It is a deliverable, not a status note — no terseness guidance overrides it. Stakes scale its depth, never whether it exists, and stakes follow decision weight rather than implementation effort: standing authorizations, permission grants, state-changing or hard-to-reverse actions, and anything persisting past the current task are heavy even when the work takes a minute.
+It is a deliverable, not a status note — no terseness guidance overrides it. A decision's weight scales its depth, never whether it exists.
+
+**A weighty decision** is important or high-impact, needs substantial background to understand, is hard to undo, or has wide-ranging implications. Standing authorizations, permission grants, and anything persisting past the current task are weighty. Weight follows the decision, not the implementation effort: a weighty decision stays weighty when the work takes a minute.
 
 Two exemptions, and nothing else: a pure preference with no downstream consequence, and a fact only the user holds (an env var name, which cluster is prod).
 
@@ -34,7 +36,7 @@ Present what's new. In a repeating per-item gate, that means the item — not th
 ### Question shape
 
 - Batch only small, independent questions. A question whose relevance or framing depends on another's answer pressures that answer when asked alongside it — ask dependent follow-ups in a separate call once the earlier answer is in.
-- Ask a weighty question alone, with its own presentation and its own call, even when it is independent: one that is important or high-impact, needs substantial background to understand, is hard to undo, or has wide-ranging implications. Batched with small ones, it gets answered at their pace.
+- Ask a weighty decision alone, with its own presentation and its own call, even when it is independent. Batched with small ones, it gets answered at their pace.
 - Single-select options must be mutually exclusive; overlapping options force an arbitrary pick, so restructure the question or switch to multiSelect. Cover the plausible answers and let the automatic "Other" catch the tail.
 
 ## TDD gate
