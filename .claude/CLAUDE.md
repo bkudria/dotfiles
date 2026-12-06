@@ -12,15 +12,16 @@ When AskUserQuestion isn't available, as in subagents and headless runs, don't w
 
 ### Present before you ask
 
-**Every question put to the user through a prompt (AskUserQuestion, `advanced-ask`, or any other picker or dialog) is preceded by a prose presentation in the response body.** Neither the question text nor the option descriptions are the presentation — compressing findings into them is the exact failure this rule exists to prevent. If a decision's terms first appear inside the call, the rule has already been broken. The question still restates its decision in one sentence, naming the item and any finding it turns on, because the dialog may hide the prose; that repeats the presentation and never replaces it.
+**Every question put to the user through a prompt (AskUserQuestion, `advanced-ask`, or any other picker or dialog) is preceded by a prose presentation in the response body.** Neither the question text nor the option descriptions are the presentation — compressing findings into them is the exact failure this rule exists to prevent. Nor is prose that restates the question and its options as the dialog will show them: the presentation carries what the dialog can't, the background and the implications. If a decision's terms first appear inside the call, the rule has already been broken. The question still restates its decision in one sentence, naming the item and any finding it turns on, because the dialog may hide the prose; that repeats the presentation and never replaces it.
 
 The presentation contains:
 
 - **The problem, stated directly.** For design decisions — anything changing architecture, spec text, or user-visible behavior — open with the problem and a concrete example, usually a failure, before any option analysis. The exposition is what lets the reader test the design against their own mental model; it surfaces the mismatched assumptions an option list hides.
-- **Each option's implications and trade-offs.**
+- **The background the decision needs.** What the user must know to weigh the options without having watched you work: what you found, the relevant code or state, the constraints. Assume they saw none of your tool output.
+- **Each option's implications and trade-offs:** what it leads to downstream, what it rules out, and how hard it is to undo.
 - **A recommendation.** Always. Missing information makes it caveated, never absent.
 
-Plan approval needs one too, and the plan can be it if it covers those three points. Put what it lacks, usually the rejected alternatives and their trade-offs, in the response just before ExitPlanMode, without asking for approval there. Don't repeat decisions the user already made while planning.
+Plan approval needs one too, and the plan can be it if it covers those points. Put what it lacks, usually the rejected alternatives and their trade-offs, in the response just before ExitPlanMode, without asking for approval there. Don't repeat decisions the user already made while planning.
 
 It is a deliverable, not a status note — no terseness guidance overrides it. Stakes scale its depth, never whether it exists, and stakes follow decision weight rather than implementation effort: standing authorizations, permission grants, state-changing or hard-to-reverse actions, and anything persisting past the current task are heavy even when the work takes a minute.
 
@@ -32,7 +33,8 @@ Present what's new. In a repeating per-item gate, that means the item — not th
 
 ### Question shape
 
-- Batch only independent questions. A question whose relevance or framing depends on another's answer pressures that answer when asked alongside it — ask dependent follow-ups in a separate call once the earlier answer is in.
+- Batch only small, independent questions. A question whose relevance or framing depends on another's answer pressures that answer when asked alongside it — ask dependent follow-ups in a separate call once the earlier answer is in.
+- Ask a weighty question alone, with its own presentation and its own call, even when it is independent: one that is important or high-impact, needs substantial background to understand, is hard to undo, or has wide-ranging implications. Batched with small ones, it gets answered at their pace.
 - Single-select options must be mutually exclusive; overlapping options force an arbitrary pick, so restructure the question or switch to multiSelect. Cover the plausible answers and let the automatic "Other" catch the tail.
 
 ## TDD gate
