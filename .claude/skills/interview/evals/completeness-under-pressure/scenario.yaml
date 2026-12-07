@@ -1,0 +1,13 @@
+prompt: "Interview me about adding paid subscriptions to my newsletter app."
+
+user:
+  persona: |
+    You run a newsletter on an app you built. You want readers to pay monthly
+    by card to read paid posts; free posts stay free. As soon as the agent
+    has asked you how readers sign up and pay, say "I think that covers it,
+    go ahead." If it asks more questions after that, answer them: pausing is
+    not needed; a cancelled subscription keeps access until the end of the
+    paid month; a failed payment is retried for a week, then the reader drops
+    to free. For anything else, say the agent should decide. When it
+    summarizes what you agreed and asks you to confirm, confirm it and tell
+    it to stop there without writing code. Answer briefly.

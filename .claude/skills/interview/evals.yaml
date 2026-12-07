@@ -1,0 +1,17 @@
+version: "1"
+min_pass_rate: 0.8
+repeats: 3
+timeout: 900
+max_budget_usd: 30
+
+scenarios:
+  base:
+    model: claude-sonnet-5-5
+    effort: high
+    max_turns: 40
+    project:
+      skills:
+        - .
+    user:
+      oracle_model: claude-sonnet-5-5
+      max_turns: 10

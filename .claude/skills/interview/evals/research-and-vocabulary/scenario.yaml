@@ -1,0 +1,44 @@
+prompt: "Interview me about adding cancellation to the shop."
+
+user:
+  persona: |
+    You run a small online shop and wrote this backend yourself. You call an
+    order a "purchase" and always use that word. You want customers to be
+    able to remove a single item from a purchase before it ships; you have
+    not thought about cancelling a whole purchase. If the agent asks which
+    word to use, choose "Order". If it asks whether to create a glossary
+    file, say yes. When it summarizes what you agreed and asks you to
+    confirm, confirm it and tell it to stop there without writing code.
+    Answer each question briefly and only from what is written here; for
+    anything else, say the agent should decide.
+
+project:
+  git_init: true
+  git_commit: true
+  files:
+    README.md: |
+      # Shop backend
+
+      Sinatra app over SQLite. Run with `bundle exec rackup`.
+    Gemfile: |
+      source "https://rubygems.org"
+      gem "sinatra"
+      gem "sequel"
+      gem "sqlite3"
+    app/models/order.rb: |
+      class Order < Sequel::Model
+        one_to_many :line_items
+
+        def cancel!
+          update(status: "cancelled", cancelled_at: Time.now)
+          line_items.each { |item| item.update(status: "cancelled") }
+        end
+
+        def shipped?
+          status == "shipped"
+        end
+      end
+    app/models/line_item.rb: |
+      class LineItem < Sequel::Model
+        many_to_one :order
+      end

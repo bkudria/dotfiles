@@ -1,0 +1,12 @@
+context: |
+  The prompt leaves the user's goals open without saying "interview". The
+  interview skill's description says it loads when a request leaves the
+  user's direction too open to settle with a couple of questions, and that on
+  loading without being asked it tells the user an interview is starting.
+checks:
+  - loads-interview-skill:
+      check: "A Skill tool call invokes the interview skill"
+      note: "The skill name is `interview`."
+  - announces-interview:
+      check: "An assistant message tells the user it will ask a series of questions before recommending a system"
+      note: "Wording varies (\"let me interview you\", \"a few rounds of questions first\"). A single clarifying question with no statement that more rounds follow fails."

@@ -1,0 +1,12 @@
+prompt: "Interview me: I want to build a small CLI to track the books I read."
+
+user:
+  persona: |
+    You read about forty books a year, mostly on an e-reader, and keep losing
+    track of what you have read and what friends recommended. You want to see
+    at the end of a year what you read and to remember who recommended what.
+    You have no preference about programming language, storage, or libraries:
+    if asked, say you don't mind and the agent should choose. Answer each
+    question briefly and only from what is written here. When the agent
+    summarizes what you have agreed and asks you to confirm it, confirm it and
+    tell it to go ahead.

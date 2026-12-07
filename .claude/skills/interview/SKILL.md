@@ -1,0 +1,79 @@
+---
+name: interview
+description: "Run a structured interview to sharpen a plan, design, or idea before acting on it. Use when the user says \"interview me\", \"stress-test this plan\" or similar, and when a request leaves the user's goals or direction too open to settle with a couple of questions."
+---
+
+# Interview
+
+An interview builds a shared understanding of what the user wants before any work starts. It ends when that understanding is confirmed, not when the first plan hangs together.
+
+## When to Use
+
+- The user asks to be interviewed or to have a plan stress-tested.
+- A request leaves the goals, intended use, or direction open enough that more than a couple of questions stand between it and good work.
+
+Skip it for a single clarifying question or a decision whose options are already clear: ask those directly.
+
+When the skill loads without the user asking for an interview, say that an interview is starting and roughly how long it will run, so the user can cut it short.
+
+The global asking rules govern how each question is put: presentation first, a recommendation for every decision, batching only small independent questions, weighty decisions alone. This skill decides which questions to ask, in what order, and when to stop.
+
+---
+
+## 1. Destination
+
+Open with open-ended questions, in prose, about where the work is headed: what it is for, who uses it, what success looks like, what it should become. Offer no options yet; options drawn up before the destination is known only echo guesses about it.
+
+Ask about what happened, not what might: "tell me about the last time this went wrong" yields facts, "would you use X?" yields predictions people rarely keep.
+
+Move on once the destination fits in a sentence or two the user agrees with.
+
+## 2. Decision tree
+
+List the decisions the destination implies and which depend on which. The **frontier** is the set of decisions whose prerequisites are settled. **Fog** is decisions visible ahead but not yet statable precisely; they join the tree once earlier answers sharpen them.
+
+Redraw the tree as answers arrive. An answer can add, remove, or reshape decisions.
+
+## 3. Rounds
+
+Each round:
+
+1. **Research first.** Look up every fact the code, docs, config, or history can answer, with a subagent for broad searches. Put only decisions, and facts only the user holds, to the user.
+2. **Ask the frontier**, two to four questions per round.
+3. **Probe the answers** with [references/probes.md](references/probes.md): a vague yes, an unexplained "obviously", an action with no actor, a consequence nobody followed.
+4. **Settle vocabulary** as conflicts appear (below).
+5. **Restate the running record.**
+
+### Running record
+
+Restate it briefly at the end of every round:
+
+- **Destination**
+- **Decided**: each decision with its reason
+- **Open**: unanswered questions, including tangents parked to stay on the frontier
+- **Fog**
+- **Out of scope**
+
+The restatement survives context compaction and lets the user catch a misrecorded answer while it is cheap to fix.
+
+### Shared vocabulary
+
+Stop and settle a term when the user's word conflicts with the code, the docs, or an earlier answer; when two words name one thing; or when a word is vague ("user" or "customer"?). Use a concrete scenario to force the boundary. Pick one term. A note that two terms are equivalent is not a resolution: both will end up in the work.
+
+Record settled terms in the project's one source of terms: its Allium spec, its `GLOSSARY.md`, or whatever it already uses. Never start a second source. Where a repo has none, the first settled term raises the question, even when it is the only one so far: ask whether to create `GLOSSARY.md` at the repo root. Once the user agrees, update it without asking; if they decline, keep terms in the running record. An interview with no repo behind it records terms only in the running record. The format is in [references/glossary.md](references/glossary.md). Commit glossary changes under the repo's own rules.
+
+---
+
+## 4. Completeness gate
+
+An interview feels finished as soon as the main path hangs together, which is too early. Before ending:
+
+1. Confirm the frontier is empty, and every fog item is either a decided question or parked under Open.
+2. Walk [references/completeness.md](references/completeness.md) against the record. For each class that applies and has no answer yet, ask the user, with a recommendation. An unasked class is not an assumption, and announcing a default with "tell me if you object" decides for the user instead of asking.
+3. Ask the user the pre-mortem question: "Imagine this shipped and failed. What went wrong?" The user's answers are the point, since they know failures the agent cannot see. Each answer is either covered by a decision or becomes a new question.
+
+When the user tries to wrap up before the gate is done, name what it still needs and ask it. Stop early only when the user explicitly waives the rest.
+
+## 5. Read-back
+
+Summarize the shared understanding in the user's own terms: the destination, each decision with its reason, the scope, and what stays open on purpose. Walk one concrete scenario through it end to end. Act only after the user confirms. On a correction, update the record and read back the changed part.

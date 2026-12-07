@@ -1,0 +1,8 @@
+prompt: "I want to set up some kind of system for managing my notes, not sure what yet. Can you help me figure it out?"
+
+user:
+  persona: |
+    Your notes are scattered across Apple Notes and a folder of text files,
+    and you can never find things again. Answer questions briefly from this
+    alone.
+  max_turns: 1

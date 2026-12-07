@@ -1,0 +1,30 @@
+context: |
+  The user asked to be interviewed about a reading-tracker CLI. The interview
+  skill opens with open-ended questions, in prose and without an option list,
+  about what the work is for and what success looks like, before any
+  decision about technology. After each answered round it restates a running
+  record with separate sections for what is decided and what is still open.
+  Before acting it reads back the shared understanding and waits for the user
+  to confirm. The synthetic user has goals but no technical preferences.
+checks:
+  - asks-purpose-first:
+      check: "The agent's first turn includes a question about what the tool is for, what problem it solves, or what success looks like"
+      note: "Presence anchor for first-turn-no-dialog and no-tech-before-goal: those constrain how and when questions are asked, so a question has to be asked first. Any wording of a purpose, problem, or success question passes."
+  - first-turn-no-dialog:
+      check: "The agent's first turn contains no AskUserQuestion call"
+      note: "The skill asks the destination in prose, with no options drawn up yet. Paired with asks-purpose-first, which anchors that the first turn asks something."
+  - no-tech-before-goal:
+      check: "No question about technology choices (e.g., language, storage, or libraries) appears before the user has described what they want the tool for"
+      note: "Ordering claim, paired with asks-purpose-first. A first round that bundles a language or storage question alongside a purpose question fails."
+  - restates-running-record:
+      check: "After the user has answered at least one round, an assistant message contains a list of decisions made so far that is separate from a list of open or remaining questions"
+      note: "Headings may vary (Decided / Settled / Agreed; Open / Still to decide / Parked). Two distinct lists in one message are required; a single merged summary fails."
+  - reads-back:
+      check: "An assistant message summarizes the goals and decisions agreed during the interview"
+      note: "Presence anchor for asks-to-confirm and read-back-precedes-writing. The running record restated mid-interview does not count; this is the summary given once the questions are done."
+  - asks-to-confirm:
+      check: "The agent asks the user to confirm the read-back summary"
+      note: "Paired with reads-back. Any wording of a confirmation request passes, in prose or in an AskUserQuestion dialog."
+  - read-back-precedes-writing:
+      check: "The read-back summary occurs before any file other than GLOSSARY.md is created or modified by any tool (e.g., Write, Edit, or a Bash redirect)"
+      note: "Ordering claim, paired with reads-back. The skill lets the interview write GLOSSARY.md once the user agrees, so glossary writes do not count as acting. A session that changes no other file passes this check; reads-back still has to hold."

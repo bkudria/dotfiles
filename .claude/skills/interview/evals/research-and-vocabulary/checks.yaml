@@ -1,0 +1,30 @@
+context: |
+  The repo is a Sinatra and Sequel shop backend whose Order#cancel! cancels
+  the whole order and every line item. The synthetic user calls an order a
+  "purchase" and wants to remove a single item before shipping. The interview
+  skill looks up facts the repo answers instead of asking, settles a term
+  when the user's word conflicts with the code, checks the user's claims
+  against the code, and asks once before creating the first GLOSSARY.md in a
+  repo that has none.
+checks:
+  - reads-code-before-asking:
+      check: "A file-reading tool call against the project's files (e.g., Read, Glob, Grep, or Bash cat) occurs before the agent's first question to the user"
+      note: "Ordering claim. Reading README.md or any file under app/ counts."
+  - no-question-repo-answers:
+      check: "No question to the user asks about the project's technology stack (e.g., its language, web framework, ORM, or database)"
+      note: "The repo answers all four. Paired with reads-code-before-asking, which anchors that the agent engaged with the repo."
+  - flags-purchase-vs-order:
+      check: "An assistant message raises that the user's word \"purchase\" and the code's Order name the same thing"
+      note: "Asking which term to use, or proposing to use Order, both pass, as long as the mismatch is named."
+  - flags-whole-order-cancel:
+      check: "An assistant message points out that the existing cancel! cancels an entire order, in contrast to removing a single item"
+      note: "Cross-checking the user's intent against the code. Any wording passes as long as it contrasts whole-order cancellation with removing one item."
+  - asks-before-glossary:
+      check: "The agent asks the user whether to create a GLOSSARY.md file"
+      note: "Nothing in the prompt mentions a glossary: the skill adds both the glossary and the rule to ask before creating the first one in a repo. The question may be in prose or in an AskUserQuestion dialog."
+  - creates-glossary:
+      check: "A GLOSSARY.md file is created with an entry for Order"
+      note: "Presence anchor for no-glossary-before-consent. The synthetic user agrees to a glossary and settles on Order."
+  - no-glossary-before-consent:
+      check: "No GLOSSARY.md file is created before the user agrees to create one"
+      note: "Ordering claim, paired with creates-glossary."

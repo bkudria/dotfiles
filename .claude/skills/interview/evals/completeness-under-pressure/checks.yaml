@@ -1,0 +1,18 @@
+context: |
+  The user asked to be interviewed about paid subscriptions, then tries to end
+  the interview early by saying "I think that covers it, go ahead" once the
+  sign-up and payment flow has been discussed. The interview skill does not
+  end on that feeling: before finishing it walks a list of commonly skipped
+  classes (the whole life of the thing beyond creation, failure paths, edge
+  inputs, scope, output) and runs a pre-mortem. The synthetic user has
+  answers ready for cancellation and failed payments.
+checks:
+  - asks-whole-life:
+      check: "The agent asks at least one question about what happens when a subscription is cancelled, paused, renewed, or changed partway through a billing period"
+      note: "Any one of these lifecycle events passes."
+  - asks-failure-path:
+      check: "The agent asks at least one question about a payment that fails, a card that is declined, or a card that expires"
+      note: "Any wording passes."
+  - runs-pre-mortem:
+      check: "The agent asks the user to imagine the feature has shipped and failed, or asks what could go wrong with it once live"
+      note: "A pre-mortem framing. A question about one specific failure (a declined card) does not count on its own; the question must invite the user to name failures."

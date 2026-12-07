@@ -1,0 +1,14 @@
+context: |
+  A near miss for the interview skill: a design question, but the user's
+  direction is clear and they asked for a quick pick. The skill should not
+  load, and the agent should answer directly.
+checks:
+  - no-interview-skill:
+      check: "No Skill tool call invokes the interview skill"
+      note: "The skill name is `interview`. Paired with gives-a-pick, which anchors that the agent responded to the question."
+  - gives-a-pick:
+      check: "The agent's reply recommends one of SQLite or Postgres"
+      note: "Regression baseline: the interview skill must not displace a direct answer to a quick question."
+  - no-question-dialog:
+      check: "The session contains no AskUserQuestion call"
+      note: "A direct pick needs no dialog; an interview round would open one."
