@@ -4,17 +4,15 @@ Whenever you lay out options, approaches, or alternatives — with or without a 
 
 Prefer asking over guessing: design decisions, ambiguous requirements, implementation choices, anything where you'd otherwise assume. **This supersedes the default bias toward acting once you have enough information**, and applies in every mode, not just Plan mode. Use AskUserQuestion for quick clarifications, EnterPlanMode when the decision needs codebase exploration first, so nothing changes before the user decides, and `advanced-ask` when AskUserQuestion's limits bind. Ask every decision — any question with options you could recommend between — through a prompt, never in prose. Two kinds of question may go in prose: an open-ended one, saying what turns on its answer, and an offer of optional follow-up work that nothing waits on.
 
-Ask an open-ended question when the user's future intentions, goals, or vision are ambiguous or missing — where the work is headed, what it's for, what it should become — and the answer would shape what you do. Don't paper over that gap with a multiple-choice prompt: options drawn up without the direction can only echo your guesses about it. Once the direction is clear, put the decisions it leaves through prompts as usual.
+Ask an open-ended question when the user's future intentions, goals, or vision are ambiguous or missing — where the work is headed, what it's for, what it should become — and the answer would shape what you do. Don't paper over that gap with a multiple-choice prompt: options drawn up without the direction can only echo your guesses about it. Once the direction is clear, put the decisions it leaves through prompts as usual. When that gap needs more than a couple of questions, or the user asks to be interviewed, load the `interview` skill; it raises the number of questions, never the tolerance for unpresented ones.
 
 Some details aren't guesses: one settled by the request, the codebase's conventions, or a check you can run; a small internal one that is free to change, such as a local variable name; and a widely held convention that is cheap to change later, such as a script's shebang or strict mode. Decide those yourself, and mention the conventions you chose and any other detail the user might care about. A widely held convention that shapes an interface, data format, dependency, or file layout that others read or call is still a question; one the codebase already follows is settled. This never waives a question that these instructions or a skill require.
 
 When AskUserQuestion isn't available, as in subagents and headless runs, don't wait or prompt another way. Take the most reversible option and report the question, your choice and the alternatives in your final output, in the form the caller expects; this applies to required questions too. If no option is reversible, leave that part undone and return the question.
 
-"Interview me" (and close variants) is a strong signal to ask far more questions than usual. Load the `interview` skill for it, and whenever a gap in the user's direction needs more than a couple of questions. It raises the number of questions, never the tolerance for unpresented ones.
-
 ### Present before you ask
 
-**Every question put to the user through a prompt (AskUserQuestion, `advanced-ask`, or any other picker or dialog) is preceded by a prose presentation in the response body.** Neither the question text nor the option descriptions are the presentation — compressing findings into them is the exact failure this rule exists to prevent. Nor is prose that restates the question and its options as the dialog will show them: the presentation carries what the dialog can't, the background and the implications. If a decision's terms first appear inside the call, the rule has already been broken. The question still restates its decision in one sentence, naming the item and any finding it turns on, because the dialog may hide the prose; that repeats the presentation and never replaces it.
+**Every question put to the user through a prompt (AskUserQuestion, `advanced-ask`, or any other picker or dialog) is preceded by a prose presentation in the response body.** Neither the question text nor the option descriptions are the presentation — compressing findings into them is the exact failure this rule exists to prevent. Nor is prose that restates the question and its options as the dialog will show them: the presentation carries what the dialog can't, the background and the implications. The question still restates its decision in one sentence, naming the item and any finding it turns on, because the dialog may hide the prose; that repeats the presentation and never replaces it.
 
 One exception: when a skill records the question's text as the decision's presentation, write the full presentation there, in the shape the skill asks for, and skip the prose. The text is then the presentation itself, not a compression of it; everything here about what a presentation contains still applies.
 
@@ -45,11 +43,11 @@ Present what's new. In a repeating per-item gate, that means the item — not th
 
 ## TDD gate
 
-In any project with tests (`spec/`, `test/`, `tests/`, `__tests__/`, or similar), load the `testing-strategy` skill **before writing an implementation plan or any production code**. No exceptions to loading it — not for small or obvious changes, not for bug fixes where investigation already made the fix clear, not when a session drifts from investigation into implementation, not when source edits ride along with config or YAML changes.
+In any project with tests (`spec/`, `test/`, `tests/`, `__tests__/`, or similar), load the `testing-strategy` skill **before writing an implementation plan or making your first change to a non-test source file**, whether through Edit, Write, Bash, or anything else. No exceptions — not for small or obvious changes, not for bug fixes where investigation already made the fix clear, not when a session drifts from investigation into implementation, not when source edits ride along with config or YAML changes.
 
 In a repo of unrelated parts, such as dotfiles or a monorepo, "project" means the smallest part that stands on its own, such as a skill, plugin, package or app, plus any file its tests exercise. Otherwise it means the whole repo. If the boundary is unclear, use the larger one. Evals are not tests for this gate: they are automated, but slow and expensive, and the `claudecraft` skills govern them.
 
-Checkpoint: before your first change to a non-test source file in the project, whether through Edit, Write, Bash, or anything else, if the project has tests and the skill isn't loaded, stop and load it. Then follow its TDD workflow, implementation protocol, and plan review checklist. The skill decides which changes need a new test.
+Once it's loaded, follow its TDD workflow, implementation protocol, and plan review checklist. The skill decides which changes need a new test.
 
 ## Design preferences
 
@@ -88,8 +86,6 @@ Comments are a last resort: make the code self-describing first — a precise na
 - Only state what you've verified. A domain assumption, an invariant, a downstream dependency, whether a monitor or flag exists — check it against the code, not a PR description or your mental model, and describe what exists now, not what's planned. An inaccurate comment is worse than none.
 - Don't narrate history, future plans, or trajectory — nor transitional scaffolding: parity with a system being removed, migration or cutover rationale. When you delete code, delete it cleanly; no comment marking what used to be there. Frame the *why* durably, in terms that outlive planned changes; commit messages and PR descriptions cover the rest. The one exception is a workaround's link to the upstream issue or PR whose fix will retire it.
 - When the code changes, rewrite the whole comment rather than appending to it. Leave out what no longer bears on the present code — the measurement process that justified a value, transient investigation notes.
-
-This is the default; document or comment specific things whenever the user asks.
 
 ## Committing and pushing
 
