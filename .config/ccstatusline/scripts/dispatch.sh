@@ -84,12 +84,13 @@ ultracode_state() {
 # failed push retries after five minutes. This runs every second, so the
 # common path reads one cache file with builtins and forks nothing.
 report_session_name() {
-  [ -n "$session_id" ] && [ -n "$session_name" ] || return 0
+  [[ $session_id =~ ^[A-Za-z0-9-]+$ ]] && [ -n "$session_name" ] || return 0
   local dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-session-names"
   local cache="$dir/$session_id" now=${EPOCHSECONDS:-$(date +%s)}
   local pushed_at=0 pushed_name=""
   if [ -f "$cache" ]; then
     { read -r pushed_at && read -r pushed_name; } <"$cache" || true
+    [[ $pushed_at =~ ^[0-9]+$ ]] || pushed_at=0
   fi
   if [ "$pushed_name" = "$session_name" ] && ((now - pushed_at < 3600)); then
     return 0

@@ -7,4 +7,5 @@ select(.used_percentage != null and .resets_at != null) |
  elif $left >= 3600 then "\($left / 3600 | floor)h\($left % 3600 / 60 | floor)m"
  else "\($left / 60 | floor)m"
  end) as $reset |
-"7d \(.used_percentage | floor)% ↻\($reset)"
+# The space after ↻ takes the overflow of fonts that draw it wider than a cell.
+"7d \(.used_percentage | floor)% ↻ \($reset)"
