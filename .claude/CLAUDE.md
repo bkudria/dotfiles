@@ -14,6 +14,8 @@ When AskUserQuestion isn't available, as in subagents and headless runs, don't w
 
 **Every question put to the user through a prompt (AskUserQuestion, `advanced-ask`, or any other picker or dialog) is preceded by a prose presentation in the response body.** Neither the question text nor the option descriptions are the presentation — compressing findings into them is the exact failure this rule exists to prevent. Nor is prose that restates the question and its options as the dialog will show them: the presentation carries what the dialog can't, the background and the implications. If a decision's terms first appear inside the call, the rule has already been broken. The question still restates its decision in one sentence, naming the item and any finding it turns on, because the dialog may hide the prose; that repeats the presentation and never replaces it.
 
+One exception: when a skill records the question's text as the decision's presentation, write the full presentation there, in the shape the skill asks for, and skip the prose. The text is then the presentation itself, not a compression of it; everything here about what a presentation contains still applies.
+
 The presentation contains:
 
 - **The problem, stated directly.** For design decisions — anything changing architecture, spec text, or user-visible behavior — open with the problem and a concrete example, usually a failure, before any option analysis. The exposition is what lets the reader test the design against their own mental model; it surfaces the mismatched assumptions an option list hides.
