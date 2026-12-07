@@ -2,11 +2,13 @@
 set -euo pipefail
 
 input=$(cat)
-pct=0 session_id="" session_name="" model_id="" transcript=""
+pct=0 session_id="" session_name="" model_id="" transcript="" rate_limits=""
 # Unit separator, not tab: whitespace IFS characters collapse runs, so an
 # empty field would shift every field after it.
-IFS=$'\x1f' read -r pct session_id session_name model_id transcript < <(
-  printf '%s' "$input" | jq -r '[((.context_window.used_percentage // 0) | floor), .session_id, .session_name, .model.id, .transcript_path] | map(. // "" | tostring) | join("\u001f")'
+IFS=$'\x1f' read -r pct session_id session_name model_id transcript rate_limits < <(
+  printf '%s' "$input" | jq -r '[((.context_window.used_percentage // 0) | floor), .session_id, .session_name, .model.id, .transcript_path,
+    ([.rate_limits // {} | to_entries[] | select(.value.used_percentage != null and .value.resets_at != null)
+      | "\(.key) \(.value.used_percentage) \(.value.resets_at)"] | join(";"))] | map(. // "" | tostring) | join("\u001f")'
 ) || true
 
 cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/claude-statusline"
@@ -120,6 +122,68 @@ report_session_name() {
   ) </dev/null >/dev/null 2>&1 &
 }
 report_session_name || true
+
+# The subscription's usage, from the input's rate_limits, pushed the same way
+# as claude_code_rate_limit_used_ratio{window} and
+# claude_code_rate_limit_resets_at{window}, for the dashboard's pacing. The
+# quota is the account's, so every session reports the same figures, but an
+# idle one keeps those of its last response: a window is pushed only when its
+# usage rises or a new window starts (a reset more than an hour later), never
+# when a session reports less than was last pushed. The cache, one line per
+# window, is shared by every session; a failed push restores it, so the next
+# tick tries again.
+report_rate_limits() {
+  [ -n "$rate_limits" ] || return 0
+  local cache="$cache_root/rate-limits" previous="" line window used reset
+  local -A cached_used=() cached_reset=()
+  if [ -f "$cache" ]; then
+    previous=$(<"$cache")
+    while read -r window used reset; do
+      [[ $window =~ ^[a-z0-9_]+$ && $used =~ ^[0-9]+$ && $reset =~ ^[0-9]+$ ]] || continue
+      cached_used[$window]=$used cached_reset[$window]=$reset
+    done <<<"$previous"
+  fi
+  local changed=() tenths whole fraction
+  local -a windows
+  IFS=';' read -ra windows <<<"$rate_limits"
+  for line in "${windows[@]}"; do
+    read -r window used reset <<<"$line"
+    [[ $window =~ ^[a-z0-9_]+$ && $used =~ ^[0-9]+(\.[0-9]+)?$ && $reset =~ ^[0-9]+$ ]] || continue
+    whole=${used%%.*} fraction=0
+    [[ $used == *.* ]] && fraction=${used#*.} && fraction=${fraction:0:1}
+    tenths=$((10#$whole * 10 + 10#$fraction))
+    if [ -n "${cached_reset[$window]:-}" ] && ((reset < cached_reset[$window] + 3600)) &&
+      ((tenths <= cached_used[$window])); then
+      continue
+    fi
+    cached_used[$window]=$tenths cached_reset[$window]=$reset
+    changed+=("$window $used $reset")
+  done
+  ((${#changed[@]})) || return 0
+  mkdir -p "$cache_root"
+  for window in "${!cached_used[@]}"; do
+    printf '%s %s %s\n' "$window" "${cached_used[$window]}" "${cached_reset[$window]}"
+  done >"$cache"
+  local now=${EPOCHSECONDS:-$(date +%s)}
+  (
+    printf '%s\n' "${changed[@]}" | jq -Rn --argjson now "$now" '
+      [inputs | split(" ") | {window: .[0], used: (.[1] | tonumber), reset: (.[2] | tonumber)}] as $windows
+      | def point($value; $window): {asDouble: $value, timeUnixNano: "\($now)000000000",
+          attributes: [{key: "window", value: {stringValue: $window}}]};
+      {resourceMetrics: [{
+        resource: {attributes: [{key: "service.name", value: {stringValue: "claude-code-statusline"}}]},
+        scopeMetrics: [{metrics: [
+          {name: "claude_code.rate_limit.used_ratio",
+           gauge: {dataPoints: [$windows[] | point(.used / 100; .window)]}},
+          {name: "claude_code.rate_limit.resets_at",
+           gauge: {dataPoints: [$windows[] | point(.reset; .window)]}}
+        ]}]
+      }]}' | curl -sf -m 5 -o /dev/null -H 'Content-Type: application/json' --data-binary @- \
+      https://prometheus.kudria.net/api/v1/otlp/v1/metrics ||
+      printf '%s\n' "$previous" >"$cache"
+  ) </dev/null >/dev/null 2>&1 &
+}
+report_rate_limits || true
 
 if [ "${pct:-0}" -ge 20 ]; then
   config="$HOME/.config/ccstatusline/settings-20.json"
