@@ -9,7 +9,7 @@ if [ ! -f "$BASE" ]; then
   exit 1
 fi
 
-# Palette: most-alarming (index 0) -> calmest (index 7).
+# Palette: most-alarming (index 0) -> calmest (index 8).
 # FG is determined by BG; one index captures both fields.
 palette='[
   {"color":"black","bg":"bgBrightRed"},
@@ -19,7 +19,8 @@ palette='[
   {"color":"brightWhite","bg":"bgGreen"},
   {"color":"brightWhite","bg":"bgCyan"},
   {"color":"brightWhite","bg":"bgBlue"},
-  {"color":"brightWhite","bg":"bgMagenta"}
+  {"color":"brightWhite","bg":"bgMagenta"},
+  {"color":"brightWhite","bg":"bgBrightBlack"}
 ]'
 
 # tier name : palette shift toward alarming

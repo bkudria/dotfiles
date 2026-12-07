@@ -13,7 +13,18 @@
 else
   .model.display_name // $id // "Unknown"
 end) as $name |
-({low: "·", medium: "•", high: "●", xhigh: "⬤", max: "✦", ultracode: "✶"}[.effort.level // ""] // "") as $effort |
-# Trailing space pads the effort glyph from the segment edge; ZWNJ (\u200C) keeps
+# Effort relative to the model's default (derived by dispatch.sh): a circle at
+# the default, polygons with fewer edges below it, stars with more points above.
+["low", "medium", "high", "xhigh", "max"] as $levels |
+(.effort.level // "") as $live |
+(.derived.default_effort // "high") as $model_default |
+($levels | index($live)) as $level |
+($levels | index($model_default)) as $default |
+(if $level == null or $default == null then ""
+ else ["▲", "◆", "⬢", "●", "✦", "✶", "✷"][[[$level - $default, -3] | max, 3] | min + 3]
+ end) as $effort |
+([$effort, (if .derived.ultracode == true then "⋔" else empty end)]
+  | map(select(. != "")) | join(" ")) as $badges |
+# Trailing space pads the badges from the segment edge; ZWNJ (\u200C) keeps
 # ccstatusline's whitespace-trimmer from eating the space.
-if $effort == "" then $name else $name + " " + $effort + " \u200C" end
+if $badges == "" then $name else $name + " " + $badges + " \u200C" end
