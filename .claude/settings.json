@@ -10,7 +10,8 @@
     "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT": "https://prometheus.kudria.net/api/v1/otlp/v1/metrics",
     "OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE": "delta",
     "OTEL_METRICS_INCLUDE_REPOSITORY": "true",
-    "OTEL_LOG_TOOL_DETAILS": "1"
+    "OTEL_LOG_TOOL_DETAILS": "1",
+    "OTEL_METRICS_INCLUDE_ENTRYPOINT": "true"
   },
   "attribution": {
     "commit": "",
