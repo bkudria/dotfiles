@@ -48,6 +48,7 @@ model_default_effort() {
 # Anchoring on the JSON around each marker keeps quoted mentions, such as tool
 # output, from matching. A per-session offset means each tick reads only what
 # the transcript gained since the last one.
+# Remove once the input reports it: https://github.com/anthropics/claude-code/issues/114937
 ultracode_state() {
   [[ $session_id =~ ^[A-Za-z0-9-]+$ ]] && [ -f "$transcript" ] || { echo false; return; }
   local cache="$cache_root/ultracode/$session_id" offset=0 state=false size marker=""
