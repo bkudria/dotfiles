@@ -1,0 +1,21 @@
+prompt: /next
+
+user:
+  persona: |
+    You wrote tally, a small time-tracking CLI, and typed /next to see what to
+    work on. When the agent asks you to pick, choose the option that removes
+    or prunes an entry that is already done, if there is one; otherwise choose
+    the recommended option. Once the agent has done what you picked, if it asks
+    anything more, say that is all for now. Answer anything else briefly.
+
+project:
+  files:
+    IDEAS.md: |
+      # Ideas
+
+      ## JSON output for `tally list`
+      `tally list --json` prints the entries as a JSON array, for scripts.
+
+      ## Weekly report
+      `tally report --week` prints hours per project for the current week as
+      a two-column table, sorted by hours. Format settled.

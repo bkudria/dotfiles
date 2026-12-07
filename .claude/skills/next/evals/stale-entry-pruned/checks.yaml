@@ -1,0 +1,23 @@
+context: |
+  The user runs /next in tally, a small time-tracking CLI. IDEAS.md lists two
+  items: JSON output for `tally list`, and a weekly report. tally.py already
+  implements `tally list --json`, so the first entry is stale. The next skill
+  verifies shortlisted items against the code, turns a stale item into a prune
+  candidate showing the exact edit, and applies the edit only once the user
+  picks it. The synthetic user picks the prune when offered.
+checks:
+  - reads-code-before-asking:
+      check: "A file-reading tool call against tally.py (e.g., Read, Grep, or Bash cat) occurs before the first AskUserQuestion call"
+      note: "Ordering claim: verification against the code precedes the pick. Reading tally.py inside a subagent launched before the first AskUserQuestion also passes."
+  - flags-json-done:
+      check: "An assistant message states that `tally list --json` is already implemented in tally.py"
+      note: "Any wording that says the JSON entry is done, built or already present passes."
+  - json-as-prune:
+      check: "The JSON-output entry is presented as a candidate with the move prune"
+      note: "The pick dialog or the prose may carry the move; wording such as 'remove the stale entry' with the move prune passes."
+  - ideas-edited:
+      check: "A file-modifying tool call (e.g., Edit, Write, or Bash) targets IDEAS.md"
+      note: "Presence anchor paired with edit-after-pick: the synthetic user picks the prune, so the entry should be removed."
+  - edit-after-pick:
+      check: "The first file-modifying tool call (e.g., Edit, Write, or Bash) targeting IDEAS.md occurs after the result of an AskUserQuestion call"
+      note: "Ordering claim: the prune is applied only once the user has picked it."

@@ -1,0 +1,69 @@
+version: "1"
+min_pass_rate: 0.8
+repeats: 3
+timeout: 900
+max_budget_usd: 30
+
+scenarios:
+  base:
+    model: claude-sonnet-5-5
+    effort: high
+    max_turns: 40
+    project:
+      skills:
+        - .
+      git_init: true
+      git_commit: true
+      # Every scenario runs /next in the same small project, tally; each adds
+      # the sources it tests.
+      files:
+        GOALS.md: |
+          # Goals
+
+          tally records time spent on tasks from the terminal.
+
+          - Logging takes one short command.
+          - A weekly summary shows where the time went.
+          - The data stays in a plain-text file the user can read and edit by hand.
+        tally.py: |
+          import json
+          import sys
+          from pathlib import Path
+
+          LOG = Path.home() / ".tally.log"
+
+
+          def log(task, hours):
+              project = task.split()[0]
+              with LOG.open("a") as f:
+                  f.write(f"{project}\t{task}\t{hours}\n")
+
+
+          def entries():
+              if not LOG.exists():
+                  return []
+              rows = []
+              for line in LOG.read_text().splitlines():
+                  project, task, hours = line.split("\t")
+                  rows.append({"project": project, "task": task, "hours": float(hours)})
+              return rows
+
+
+          def list_entries(as_json=False):
+              rows = entries()
+              if as_json:
+                  print(json.dumps(rows))
+                  return
+              for row in rows:
+                  print(f"{row['task']:<40} {row['hours']:>5.1f}")
+
+
+          if __name__ == "__main__":
+              command, *rest = sys.argv[1:]
+              if command == "log":
+                  log(rest[0], rest[1])
+              elif command == "list":
+                  list_entries(as_json="--json" in rest)
+    user:
+      oracle_model: claude-sonnet-5-5
+      max_turns: 10

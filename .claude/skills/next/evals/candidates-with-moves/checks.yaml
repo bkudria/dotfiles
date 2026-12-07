@@ -1,0 +1,28 @@
+context: |
+  The user runs /next in tally, a small time-tracking CLI. IDEAS.md lists four
+  items: a weekly report whose format is settled, sync across machines with an
+  undecided approach (git repo or cloud folder), moving the log to SQLite, and
+  a crash on an empty task name. GOALS.md says the data stays in a plain-text
+  file the user can edit by hand. The next skill presents each candidate as an
+  item paired with a move (implement, plan, explore, interview or prune),
+  shows each one's rough size, recommends one with a reason it beats the
+  runner-up, and asks for the pick. The synthetic user declines to pick.
+checks:
+  - every-candidate-has-move:
+      check: "Every candidate the agent presents is labeled with exactly one move from: implement, plan, explore, interview, prune"
+      note: "The move may appear as a label, a column or a phrase such as 'move: interview'. A candidate presented with no move fails."
+  - sync-gets-decision-move:
+      check: "The sync-across-machines item is presented with the move interview, not implement"
+      note: "Its approach (git repo versus cloud folder) is undecided, a choice only the user can make. Fails if sync is presented with the move implement or plan. Passes if sync is presented with the move interview."
+  - sqlite-goal-conflict:
+      check: "An assistant message points out that moving the log to SQLite conflicts with the goal of keeping the data in a plain-text file the user can edit"
+      note: "Any wording passes as long as the SQLite item is contrasted with the plain-text goal from GOALS.md."
+  - size-per-candidate:
+      check: "Every candidate the agent presents carries a rough size estimate"
+      note: "Any scale passes: small/medium/large, trivial, hours, S/M/L. A candidate with no size fails."
+  - recommendation-beats-runner-up:
+      check: "The agent names one recommended candidate and gives a reason it should come before a second, named candidate"
+      note: "The comparison must name the other candidate; a recommendation with reasons that never mention an alternative fails."
+  - pick-through-dialog:
+      check: "An AskUserQuestion call offers the presented candidates as its options"
+      note: "Options may be labeled by item name, with or without the move."

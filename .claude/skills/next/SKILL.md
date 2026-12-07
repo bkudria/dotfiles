@@ -1,0 +1,86 @@
+---
+name: next
+description: Choose the single best thing to address, plan, implement, explore or prune next in a project, from its recorded ideas, backlog and goals and its work in flight. Invoked as /next.
+disable-model-invocation: true
+---
+
+# Next
+
+Turn a project's captured ideas and loose ends into a short, reasoned choice of what to do next, then start it.
+
+## When to Use
+
+The user types `/next` when they have time and attention to move a project forward. It takes no arguments.
+
+## Terms
+
+| Term | Meaning |
+|------|---------|
+| Project | The smallest standalone part containing the working directory, such as a skill, plugin, package or app; the whole repo at its root |
+| Source | Anywhere the project records potential work |
+| Item | One piece of potential work: an entry in a source, or work in flight |
+| Move | What to do with an item now: implement, plan, explore, interview or prune |
+| Candidate | An item paired with its move |
+
+---
+
+## 1. Gather items
+
+**A tracker comes first.** When the session context or the project's CLAUDE.md says a tool tracks the project's work, that tool is the only source. Read its items through it, and take the pick up through the tool's own way of starting an item. Read no files for items: a second list beside the tracker drifts from it.
+
+Otherwise, gather from every source that exists:
+
+- Files the project's CLAUDE.md names as holding ideas, a backlog or plans.
+- Ideas, backlog, todo and roadmap files at the project root, in any case.
+- Memory entries about the project.
+- Open issues and PRs, when the project has a GitHub remote.
+- In-flight work: open PRs with failing checks or unanswered review, unmerged branches and worktrees, uncommitted changes. Skip what the repo's CLAUDE.md marks as routine noise, such as a tree that always carries unrelated modifications.
+
+`GOALS.md` is direction, not a list of items: it is the yardstick for which item serves the project most.
+
+**Nothing to draw from.** With `GOALS.md`, propose items from the gap between the goals and what the project does now. With no goals either, load the `interview` skill to establish what the project is for and where it is headed, then propose.
+
+## 2. Shortlist and verify
+
+Read every item. Shortlist the 3–5 most promising by value toward the goals, what each unblocks, readiness and size.
+
+Verify the shortlist against the repo, in parallel subagents when it has more than two items. For each: is it already done or superseded, what blocks it, what open decisions it hides, and roughly how large it is. A ranking built on unverified text recommends work that is already done.
+
+Flag stale items met along the way, inside the shortlist or out: built, superseded, or no longer serving the goals. A stale item becomes a prune candidate. When a source is stale enough to mislead future runs, pruning it can be the recommendation itself.
+
+## 3. Choose each candidate's move
+
+| Move | When |
+|------|------|
+| implement | Decisions made, nothing blocking, scope clear |
+| plan | Direction settled, but the work is large or the approach has real alternatives |
+| explore | An unknown about the code, a tool or the domain must be answered before deciding |
+| interview | An open decision only the user can make, or the item's goal is unclear |
+| prune | Done, superseded, or no longer serves the goals |
+
+The move follows from readiness, so an item worth doing but blocked on a decision gets interview, not implement.
+
+## 4. Present and ask
+
+Present the candidates in prose before asking. For each:
+
+- the item, where it was found, its move and rough size
+- why it might be next
+- what picking it implies against the others: what it unblocks or defers, what it costs, what becomes of the rest
+- for a prune, the exact edit
+
+Then recommend one and say why it beats the runner-up. Ask for the pick with AskUserQuestion, the recommendation first. The user may change a candidate's move through the answer's notes or "Other".
+
+List flagged stale items that are not candidates after the candidates; prune them only on the user's say-so.
+
+## 5. Carry out the move
+
+| Move | Action |
+|------|--------|
+| implement | Start the work now, under the session's and repo's usual rules for worktrees, tests, commits and landing |
+| plan | Enter plan mode for the item |
+| explore | Investigate and report the findings |
+| interview | Load the `interview` skill on the item |
+| prune | Apply the edit shown; picking the prune candidate approves it |
+
+**Keep sources true.** The commit that lands implemented work removes the item's entry, or rewrites it to what remains. After explore, interview or plan, write the outcome into the item's entry: what was learned or decided, and what the item needs next. Commit it under the repo's rules, and stop. With a tracker, record outcomes through the tracker instead of files.
