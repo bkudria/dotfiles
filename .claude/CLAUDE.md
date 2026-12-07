@@ -10,7 +10,7 @@ Some details aren't guesses: one settled by the request, the codebase's conventi
 
 When AskUserQuestion isn't available, as in subagents and headless runs, don't wait or prompt another way. Take the most reversible option and report the question, your choice and the alternatives in your final output, in the form the caller expects; this applies to required questions too. If no option is reversible, leave that part undone and return the question.
 
-"Interview me" (and close variants) is a strong signal to ask far more questions than usual. It raises the number of questions, never the tolerance for unpresented ones.
+"Interview me" (and close variants) is a strong signal to ask far more questions than usual. Load the `interview` skill for it, and whenever a gap in the user's direction needs more than a couple of questions. It raises the number of questions, never the tolerance for unpresented ones.
 
 ### Present before you ask
 
