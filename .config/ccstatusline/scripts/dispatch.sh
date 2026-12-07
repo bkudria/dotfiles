@@ -16,7 +16,7 @@ cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/claude-statusline"
 # again only when a catalog file changes.
 model_default_effort() {
   local model="${model_id%%\[*}"
-  [ -n "$model" ] || return 0
+  [[ $model =~ ^[A-Za-z0-9._-]+$ && $model != *..* ]] || return 0
   local catalog="$HOME/.claude/cache/model-catalog"
   local cache="$cache_root/default-effort/$model" f stale=0
   if [ -f "$cache" ]; then
@@ -49,10 +49,11 @@ model_default_effort() {
 # output, from matching. A per-session offset means each tick reads only what
 # the transcript gained since the last one.
 ultracode_state() {
-  [ -n "$session_id" ] && [ -f "$transcript" ] || { echo false; return; }
+  [[ $session_id =~ ^[A-Za-z0-9-]+$ ]] && [ -f "$transcript" ] || { echo false; return; }
   local cache="$cache_root/ultracode/$session_id" offset=0 state=false size marker=""
   if [ -f "$cache" ]; then
     read -r offset state <"$cache" || true
+    [[ $offset =~ ^[0-9]+$ && $state =~ ^(true|false)$ ]] || offset=0 state=false
     if [ ! "$transcript" -nt "$cache" ]; then
       echo "$state"
       return
