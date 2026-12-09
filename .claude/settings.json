@@ -15,6 +15,7 @@
     "OTEL_EXPORTER_OTLP_LOGS_PROTOCOL": "http/protobuf",
     "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT": "https://otel.kudria.net/v1/logs"
   },
+  "otelHeadersHelper": "printf '{\"Authorization\":\"Bearer %s\"}' \"$(/usr/bin/security find-generic-password -s otel.kudria.net -a access-token -w)\"",
   "attribution": {
     "commit": "",
     "pr": ""

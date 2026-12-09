@@ -79,6 +79,17 @@ ultracode_state() {
   echo "$state"
 }
 
+# Posts the OTLP JSON on stdin to okubo's Prometheus, which requires the
+# bearer token from the login Keychain. The header goes through a file
+# descriptor so the token stays out of the process list.
+push_otlp() {
+  local token
+  token=$(/usr/bin/security find-generic-password -s otel.kudria.net -a access-token -w) || return 1
+  curl -sf -m 5 -o /dev/null -H 'Content-Type: application/json' \
+    -H @<(printf 'Authorization: Bearer %s\n' "$token") --data-binary @- \
+    https://prometheus.kudria.net/api/v1/otlp/v1/metrics
+}
+
 # No metric carries a session's name, so the statusline pushes it to the
 # Prometheus that takes Claude Code's metrics, as
 # claude_code_session_info{session_id, session_name} valued at the push's
@@ -116,8 +127,7 @@ report_session_name() {
           }]}
         }]}]
       }]
-    }' | curl -sf -m 5 -o /dev/null -H 'Content-Type: application/json' --data-binary @- \
-      https://prometheus.kudria.net/api/v1/otlp/v1/metrics ||
+    }' | push_otlp ||
       printf '%s\n%s\n' "$((now - 3300))" "$session_name" >"$cache"
   ) </dev/null >/dev/null 2>&1 &
 }
@@ -178,8 +188,7 @@ report_rate_limits() {
           {name: "claude_code.rate_limit.resets_at",
            gauge: {dataPoints: [$windows[] | point(.reset; .window)]}}
         ]}]
-      }]}' | curl -sf -m 5 -o /dev/null -H 'Content-Type: application/json' --data-binary @- \
-      https://prometheus.kudria.net/api/v1/otlp/v1/metrics ||
+      }]}' | push_otlp ||
       printf '%s\n' "$previous" >"$cache"
   ) </dev/null >/dev/null 2>&1 &
 }
