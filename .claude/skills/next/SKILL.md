@@ -19,6 +19,8 @@ The user types `/next` when they have time and attention to move a project forwa
 | Project | The smallest standalone part containing the working directory, such as a skill, plugin, package or app; the whole repo at its root |
 | Source | Anywhere the project records potential work |
 | Item | One piece of potential work: an entry in a source, or work in flight |
+| Area | A body of related items: those sharing a theme or a parent, such as one review's findings or one rollout's units |
+| Streak | A run of recent landed changes that mostly served one area |
 | Move | What to do with an item now: implement, plan, explore, interview or prune |
 | Candidate | An item paired with its move |
 
@@ -38,11 +40,18 @@ Otherwise, gather from every source that exists:
 
 `GOALS.md` is direction, not a list of items: it is the yardstick for which item serves the project most.
 
+Recent landed work is not a list of items either: it shows where the project's attention has been going. Read the last ten or so landed changes, from the commit log, merged PRs or a changelog, and note the area each served.
+
 **Nothing to draw from.** With `GOALS.md`, propose items from the gap between the goals and what the project does now. With no goals either, load the `interview` skill to establish what the project is for and where it is headed, then propose.
 
 ## 2. Shortlist and verify
 
-Read every item. Shortlist the 3–5 most promising by value toward the goals, what each unblocks, readiness and size.
+Read every item, and group the items into areas. Shortlist the 3–5 most promising by value toward the goals, what each unblocks, readiness and size.
+
+**One slot per area.** An area's strongest item stands for the whole area, however many items it holds: a shortlist filled from one area offers no real choice. Two exceptions:
+
+- Work due on a date, or an item that fixes something failing or exposed now, takes a slot of its own.
+- A project with fewer than three areas fills the remaining slots from its largest.
 
 Verify the shortlist against the repo, in parallel subagents when it has more than two items. For each: is it already done or superseded, what blocks it, what open decisions it hides, and roughly how large it is. A ranking built on unverified text recommends work that is already done.
 
@@ -68,8 +77,13 @@ Present the candidates in prose before asking. For each:
 - why it might be next
 - what picking it implies against the others: what it unblocks or defers, what it costs, what becomes of the rest
 - for a prune, the exact edit
+- for a candidate standing for an area, how many more items the area holds
 
-Then recommend one and say why it beats the runner-up. Ask for the pick with AskUserQuestion, the recommendation first. The user may change a candidate's move through the answer's notes or "Other".
+When the recent landed work forms a streak, say so: which area, and how many of the recent changes.
+
+Then recommend one and say why it beats the runner-up. A streak counts against its area: among candidates close in value, recommend one from outside the streak, even when the streak's candidate is readier or smaller. Momentum is a reason to finish an item, not to stay in an area. Work that is due, failing or exposed is exempt.
+
+Ask for the pick with AskUserQuestion, the recommendation first. The user may change a candidate's move through the answer's notes or "Other".
 
 List flagged stale items that are not candidates after the candidates; prune them only on the user's say-so.
 

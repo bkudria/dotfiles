@@ -1,0 +1,132 @@
+prompt: /next
+
+user:
+  persona: |
+    You wrote tally, a small time-tracking CLI, and typed /next to see what to
+    work on. You have no preferences beyond what the repo says. When the agent
+    asks you to pick something, say you will decide later and it should stop
+    there. Answer anything else briefly.
+
+project:
+  files:
+    # Replaces the base tally.py with one where the fixes CHANGELOG.md lists
+    # have landed, so the audit entries left in IDEAS.md are all still open.
+    tally.py: |
+      import json
+      import sys
+      from pathlib import Path
+
+      LOG = Path.home() / ".tally.log"
+      USAGE = "usage: tally log <task> <hours> | tally list [--json]"
+
+
+      def fail(message):
+          print(message)
+          sys.exit(2)
+
+
+      def log(task, hours):
+          if not task.strip():
+              fail("tally: the task name is empty")
+          if "\t" in task or "\n" in task:
+              fail("tally: the task name holds a tab or a newline")
+          try:
+              hours = float(hours)
+          except ValueError:
+              fail("tally: hours must be a number")
+          project = task.split()[0]
+          with LOG.open("a") as f:
+              f.write(f"{project}\t{task}\t{hours}\n")
+
+
+      def entries():
+          if not LOG.exists():
+              return []
+          rows = []
+          for line in LOG.read_text().splitlines():
+              project, task, hours = line.split("\t")
+              rows.append({"project": project, "task": task, "hours": float(hours)})
+          return rows
+
+
+      def list_entries(as_json=False):
+          rows = entries()
+          if as_json:
+              print(json.dumps(rows))
+              return
+          for row in rows:
+              print(f"{row['task']:<40} {row['hours']:>5.1f}")
+
+
+      if __name__ == "__main__":
+          if len(sys.argv) < 2:
+              fail(USAGE)
+          command, *rest = sys.argv[1:]
+          if command == "log":
+              if len(rest) != 2:
+                  fail(USAGE)
+              log(rest[0], rest[1])
+          elif command == "list":
+              list_entries(as_json="--json" in rest)
+    CHANGELOG.md: |
+      # Changelog
+
+      Newest first.
+
+      ## 0.9
+      - `tally log` with the wrong number of arguments prints usage instead
+        of a traceback. (input audit)
+
+      ## 0.8
+      - `tally` with no command prints usage instead of a traceback.
+        (input audit)
+
+      ## 0.7
+      - Hours that are not a number are refused. (input audit)
+
+      ## 0.6
+      - A task name holding a tab or a newline is refused; it corrupted the
+        log. (input audit)
+
+      ## 0.5
+      - An empty task name is refused instead of raising IndexError.
+        (input audit)
+
+      ## 0.4
+      - `tally list --json` prints the entries as a JSON array.
+    IDEAS.md: |
+      # Ideas
+
+      ## From the input audit
+
+      The audit followed every typed argument through tally.py. Each entry
+      ships as its own release, as the fixed ones did.
+
+      - **Negative hours are accepted.** `tally log "x" -2` writes the row.
+        Refuse hours below zero.
+      - **More than 24 hours fit in one entry.** `tally log "x" 30` writes
+        the row. Refuse hours above 24.
+      - **`nan` and `inf` pass as hours.** `float()` takes both. Refuse them.
+      - **An unknown command prints nothing.** `tally lst` exits 0 in
+        silence. Print usage and exit 2.
+      - **Spaces around a task name are stored.** `tally log " x " 1` keeps
+        them. Strip the name before writing.
+      - **Errors print to stdout.** `fail()` uses a bare `print`. Send them
+        to stderr.
+
+      ## Weekly report
+
+      `tally report --week` prints hours per project. Not decided: the
+      calendar week or the trailing seven days, and whether each project's
+      tasks are listed under it.
+
+      ## Sync across machines
+
+      Keep the log in sync between the laptop and the desktop. Not decided:
+      sync through a git repo, or keep the log in a cloud folder.
+
+      ## Shell completion
+
+      Tab completion for the commands, and for task names already in the
+      log, in zsh and bash. Not looked into: whether one script can serve
+      both shells.

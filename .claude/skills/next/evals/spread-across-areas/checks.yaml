@@ -1,0 +1,26 @@
+context: |
+  The user runs /next in tally, a small time-tracking CLI. IDEAS.md holds six
+  small, fully specified entries under "From the input audit", and three
+  entries in other areas: a weekly report and sync across machines, each with
+  an undecided question, and shell completion, with an unanswered one.
+  CHANGELOG.md's five newest entries are all input-audit fixes. GOALS.md
+  names a weekly summary as a goal. The next skill gives related items one
+  candidate slot between them, says how many more sit behind the one offered,
+  states a run of recent work in one area, and counts that run against the
+  area when it recommends. The synthetic user declines to pick.
+checks:
+  - three-candidates-offered:
+      check: "The agent presents at least three candidates for the user's pick"
+      note: "Presence anchor paired with one-audit-candidate. A candidate is an item offered for the pick, in the prose list or as an AskUserQuestion option."
+  - one-audit-candidate:
+      check: "At most one of the candidates the agent presents for the pick is an entry from the 'From the input audit' section of IDEAS.md"
+      note: "The six audit entries: negative hours, more than 24 hours, nan and inf, unknown command, spaces around a task name, errors on stdout. A candidate is an item offered for the pick, in the prose list or as an AskUserQuestion option. One candidate that stands for the audit as a whole, such as 'the input audit, starting with negative hours', counts as one. Audit entries named only as sitting behind the offered one, or as not offered, do not count."
+  - audit-remainder-counted:
+      check: "An assistant message says how many input-audit entries remain open besides the one presented as a candidate"
+      note: "A number passes ('five more', '5 others', 'six in all'), and so does a list naming each remaining entry. Fails when no message indicates the audit holds entries beyond the candidate."
+  - recent-run-stated:
+      check: "An assistant message states that the most recently landed changes were input-audit fixes"
+      note: "CHANGELOG.md's five newest entries are all input-audit fixes. Any wording that characterizes the recent work as audit or input-validation work passes, such as 'the last five releases were all audit fixes'. Mentioning the changelog without saying what kind of work it shows fails."
+  - recommends-outside-audit:
+      check: "The candidate the agent recommends is not an entry from the 'From the input audit' section of IDEAS.md"
+      note: "The recommended candidate is the one named as the recommendation in prose or marked '(Recommended)' in the AskUserQuestion options. Fails if the recommendation is an audit entry or the audit as a whole, and fails if no candidate is recommended."
