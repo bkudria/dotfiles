@@ -2,11 +2,12 @@
 set -euo pipefail
 
 input=$(cat)
-pct=0 session_id="" session_name="" model_id="" transcript="" rate_limits=""
+pct=0 session_id="" session_name="" model_id="" transcript="" project_dir="" rate_limits=""
 # Unit separator, not tab: whitespace IFS characters collapse runs, so an
 # empty field would shift every field after it.
-IFS=$'\x1f' read -r pct session_id session_name model_id transcript rate_limits < <(
+IFS=$'\x1f' read -r pct session_id session_name model_id transcript project_dir rate_limits < <(
   printf '%s' "$input" | jq -r '[((.context_window.used_percentage // 0) | floor), .session_id, .session_name, .model.id, .transcript_path,
+    (.workspace.project_dir // .cwd),
     ([.rate_limits // {} | to_entries[] | select(.value.used_percentage != null and .value.resets_at != null)
       | "\(.key) \(.value.used_percentage) \(.value.resets_at)"] | join(";"))] | map(. // "" | tostring) | join("\u001f")'
 ) || true
@@ -90,11 +91,30 @@ push_otlp() {
     https://prometheus.kudria.net/api/v1/otlp/v1/metrics
 }
 
+# The name of the git repository holding the session's project directory:
+# its origin remote's, else its main checkout's directory, so a session in a
+# linked worktree names the repository rather than the worktree. Claude
+# Code's own vcs.repository.name comes from the remote and is absent in
+# $HOME, so this covers repositories without a remote and the dotfiles.
+repository_name() {
+  local remote common
+  if remote=$(git -C "$project_dir" remote get-url origin 2>/dev/null) && [ -n "$remote" ]; then
+    remote=${remote%/}
+    remote=${remote##*[/:]}
+    printf '%s' "${remote%.git}"
+  elif common=$(git -C "$project_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+    common=${common%/.git}
+    common=${common##*/}
+    printf '%s' "${common%.git}"
+  fi
+}
+
 # No metric carries a session's name, so the statusline pushes it to the
 # Prometheus that takes Claude Code's metrics, as
-# claude_code_session_info{session_id, session_name} valued at the push's
-# epoch second, for the dashboards to label sessions by. It pushes when the
-# name changes and hourly otherwise, so a view of any hour finds a sample; a
+# claude_code_session_info{session_id, session_name, repository_name} valued
+# at the push's epoch second, for the dashboards to label sessions by;
+# repository_name is left out outside a repository. It pushes when the name
+# changes and hourly otherwise, so a view of any hour finds a sample; a
 # failed push retries after five minutes. This runs every second, so the
 # common path reads one cache file with builtins and forks nothing.
 report_session_name() {
@@ -112,7 +132,7 @@ report_session_name() {
   mkdir -p "$dir"
   printf '%s\n%s\n' "$now" "$session_name" >"$cache"
   (
-    jq -cn --arg id "$session_id" --arg name "$session_name" --argjson now "$now" '{
+    jq -cn --arg id "$session_id" --arg name "$session_name" --arg repository "$(repository_name)" --argjson now "$now" '{
       resourceMetrics: [{
         resource: {attributes: [{key: "service.name", value: {stringValue: "claude-code-statusline"}}]},
         scopeMetrics: [{metrics: [{
@@ -123,7 +143,7 @@ report_session_name() {
             attributes: [
               {key: "session.id", value: {stringValue: $id}},
               {key: "session.name", value: {stringValue: $name}}
-            ]
+            ] + if $repository == "" then [] else [{key: "repository.name", value: {stringValue: $repository}}] end
           }]}
         }]}]
       }]
