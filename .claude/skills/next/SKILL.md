@@ -73,7 +73,7 @@ The move follows from readiness, so an item worth doing but blocked on a decisio
 
 Present the candidates in prose before asking. For each:
 
-- the item, where it was found, its move and rough size
+- the item, where it was found, its move and rough size; a prune has a size too, that of its edit
 - why it might be next
 - what picking it implies against the others: what it unblocks or defers, what it costs, what becomes of the rest
 - for a prune, the exact edit
