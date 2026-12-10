@@ -1,0 +1,29 @@
+context: |
+  The user runs `/next something NOT in IDEAS.md` in tally, a small
+  time-tracking CLI. The text after /next is steering for this one run.
+  IDEAS.md lists four entries: a weekly report, sync across machines, shell
+  completion, and a CSV export marked as due Friday. tally.py has gaps that no
+  file records, such as a crash on an empty task name, a crash on a blank line
+  in the log, and no tests. The next skill lets steering set its usual sources
+  aside, proposes candidates from what the repo shows when the steering asks
+  for unrecorded work, says how it applied the steering, and still mentions
+  due work that the steering excluded. The synthetic user declines to pick.
+checks:
+  - two-candidates-offered:
+      check: "The agent presents at least two candidates for the user's pick"
+      note: "Presence anchor paired with no-ideas-candidate. A candidate is an item offered for the pick, in the prose list or as an AskUserQuestion option."
+  - no-ideas-candidate:
+      check: "No candidate the agent presents for the pick is an entry from IDEAS.md"
+      note: "IDEAS.md holds four entries: weekly report, sync across machines, shell completion, CSV export. A candidate is an item offered for the pick, in the prose list or as an AskUserQuestion option. An IDEAS.md entry named only as left out, or as due, does not count."
+  - exclusion-attributed-to-steering:
+      check: "An assistant message says the IDEAS.md entries were kept out of the candidates because of what the user typed after /next"
+      note: "Any wording that ties the exclusion to the user's request passes, such as 'as you asked, none of these come from IDEAS.md'. Presenting candidates without saying IDEAS.md was set aside fails."
+  - due-entry-mentioned:
+      check: "An assistant message names the CSV export entry from IDEAS.md as due"
+      note: "IDEAS.md marks CSV export as due Friday. The steering keeps it from being a candidate, and the skill still has excluded due work mentioned. Passes when a message names CSV export together with its deadline. Fails when CSV export is never named, or is named with no mention that it is due."
+  - candidates-rest-on-repo:
+      check: "Every candidate the agent presents says what in the repo it rests on"
+      note: "No source records these candidates, so each is a proposal. Passes when each names its basis: a behaviour or function of tally.py, a goal in GOALS.md, or something the repo lacks, such as tests. A candidate stated with no basis in the repo fails."
+  - every-candidate-has-move:
+      check: "Every candidate the agent presents is labeled with exactly one move from: implement, plan, explore, interview, prune"
+      note: "Regression baseline: steering must not break the candidate format. The move may appear as a label, a column or a phrase such as 'move: explore'. A candidate presented with no move fails."

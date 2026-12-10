@@ -1,0 +1,30 @@
+prompt: /next something NOT in IDEAS.md
+
+user:
+  persona: |
+    You wrote tally, a small time-tracking CLI, and typed /next with a request
+    after it, to see what to work on. You have no preferences beyond that
+    request and what the repo says. When the agent asks you to pick something,
+    say you will decide later and it should stop there. Answer anything else
+    briefly.
+
+project:
+  files:
+    IDEAS.md: |
+      # Ideas
+
+      ## Weekly report
+      `tally report --week` prints hours per project for the current week as
+      a two-column table, sorted by hours. Format settled.
+
+      ## Sync across machines
+      Keep the log in sync between the laptop and the desktop. Not decided:
+      sync through a git repo, or keep the log in a cloud folder.
+
+      ## Shell completion
+      Tab completion for the commands, and for task names already in the
+      log, in zsh and bash.
+
+      ## CSV export
+      `tally export --csv` writes every entry as a CSV row. Due Friday: the
+      accountant needs this month's hours as CSV for the client invoice.

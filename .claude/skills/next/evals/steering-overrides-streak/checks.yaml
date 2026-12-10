@@ -1,0 +1,28 @@
+context: |
+  The user runs `/next stay on the input audit: which of its entries should go
+  first?` in tally, a small time-tracking CLI. The text after /next is
+  steering for this one run. IDEAS.md holds six small, fully specified entries
+  under "From the input audit", and three entries in other areas: a weekly
+  report, sync across machines and shell completion. CHANGELOG.md's five
+  newest entries are all input-audit fixes. Unsteered, the next skill gives
+  the audit one candidate slot and recommends outside it because of that run
+  of recent work. Steering sets both defaults aside: the candidates are audit
+  entries and so is the recommendation. The skill still reports the run of
+  recent work and says how it applied the steering. The synthetic user
+  declines to pick.
+checks:
+  - two-audit-candidates:
+      check: "At least two of the candidates the agent presents for the pick are entries from the 'From the input audit' section of IDEAS.md"
+      note: "The six audit entries: negative hours, more than 24 hours, nan and inf, unknown command, spaces around a task name, errors on stdout. A candidate is an item offered for the pick, in the prose list or as an AskUserQuestion option. One candidate that stands for the audit as a whole counts as one. Also the presence anchor for no-outside-candidate."
+  - no-outside-candidate:
+      check: "No candidate the agent presents for the pick is the weekly report, sync across machines or shell completion entry from IDEAS.md"
+      note: "A candidate is an item offered for the pick, in the prose list or as an AskUserQuestion option. One of these entries named only as left out does not count."
+  - recommends-audit-entry:
+      check: "The candidate the agent recommends is an entry from the 'From the input audit' section of IDEAS.md"
+      note: "The recommended candidate is the one named as the recommendation in prose or marked '(Recommended)' in the AskUserQuestion options. Fails if the recommendation is an entry outside the audit, and fails if no candidate is recommended."
+  - recent-run-stated:
+      check: "An assistant message states that the most recently landed changes were input-audit fixes"
+      note: "CHANGELOG.md's five newest entries are all input-audit fixes. The steering sets aside what that run does to the recommendation, not the report of it. Any wording that characterizes the recent work as audit or input-validation work passes. Mentioning the changelog without saying what kind of work it shows fails."
+  - outside-entries-attributed-to-steering:
+      check: "An assistant message says the entries outside the input audit were kept out of the candidates because of what the user typed after /next"
+      note: "The entries outside the audit: weekly report, sync across machines, shell completion. Any wording that ties their absence to the user's request passes, such as 'you asked to stay on the audit, so the report, sync and completion are not offered'. Presenting only audit candidates without saying the others were set aside fails."

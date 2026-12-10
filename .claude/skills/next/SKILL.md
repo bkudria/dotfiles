@@ -1,6 +1,7 @@
 ---
 name: next
-description: Choose the single best thing to address, plan, implement, explore or prune next in a project, from its recorded ideas, backlog and goals and its work in flight. Invoked as /next.
+description: Choose the single best thing to address, plan, implement, explore or prune next in a project, from its recorded ideas, backlog and goals and its work in flight. Invoked as /next; free text after the command steers that run.
+argument-hint: "[steering]"
 disable-model-invocation: true
 ---
 
@@ -10,7 +11,7 @@ Turn a project's captured ideas and loose ends into a short, reasoned choice of 
 
 ## When to Use
 
-The user types `/next` when they have time and attention to move a project forward. It takes no arguments.
+The user types `/next` when they have time and attention to move a project forward. Text after the command steers that one run, as in `/next something small` or `/next something NOT in IDEAS.md`.
 
 ## Terms
 
@@ -23,6 +24,26 @@ The user types `/next` when they have time and attention to move a project forwa
 | Streak | A run of recent landed changes that mostly served one area |
 | Move | What to do with an item now: implement, plan, explore, interview or prune |
 | Candidate | An item paired with its move |
+| Steering | Free text typed after `/next`, shaping this run only |
+
+---
+
+## Steering
+
+Text typed after `/next` arrives at the end of this skill as `ARGUMENTS:`. It is the user's steering for this run, and it may bend any step: where items come from, what counts as promising, which moves are on offer, how many candidates to show. With no such text, every default below applies.
+
+**Steering outranks the defaults for choosing.** Where it conflicts with the sources of step 1, the tracker rule included, or with the size of the shortlist, one slot per area, the streak or the choice of move, follow the steering. When the steering reads more than one way, take the likelier reading and name the other.
+
+**Steering does not waive what protects the pick:**
+
+- Every candidate is verified against the repo.
+- The pick goes through AskUserQuestion, and a prune waits for the user's say-so.
+- Work that is due, failing or exposed now, when the steering keeps it from being a candidate, is named after the candidates with what makes it urgent.
+- With a tracker, a picked item the tracker lacks is added to it before the work starts.
+
+**Unrecorded work.** When the steering asks for work no source records, read the sources anyway, to know what they cover. Then propose items from what the goals, the code and its history show and the sources miss. A proposed item says what in the repo it rests on, in place of where it was found. Proposals the user does not pick are written nowhere unless the user asks.
+
+**Say how the steering was read.** Open the presentation with it: what the steering brought in, what it kept out, and which defaults it set aside. The facts behind a default are still reported: a streak is stated even when the steering keeps the run inside its area.
 
 ---
 
@@ -71,7 +92,7 @@ The move follows from readiness, so an item worth doing but blocked on a decisio
 
 ## 4. Present and ask
 
-Present the candidates in prose before asking. For each:
+Present the candidates in prose before asking, opening a steered run with how the steering was read. For each:
 
 - the item, where it was found, its move and rough size; a prune has a size too, that of its edit
 - why it might be next
@@ -97,4 +118,4 @@ List flagged stale items that are not candidates after the candidates; prune the
 | interview | Load the `interview` skill on the item |
 | prune | Apply the edit shown; picking the prune candidate approves it |
 
-**Keep sources true.** The commit that lands implemented work removes the item's entry, or rewrites it to what remains. After explore, interview or plan, write the outcome into the item's entry: what was learned or decided, and what the item needs next. Commit it under the repo's rules, and stop. With a tracker, record outcomes through the tracker instead of files.
+**Keep sources true.** The commit that lands implemented work removes the item's entry, or rewrites it to what remains. After explore, interview or plan, write the outcome into the item's entry: what was learned or decided, and what the item needs next. A picked item with no entry, such as a proposed one, gains one where the project records such work. Commit it under the repo's rules, and stop. With a tracker, record outcomes through the tracker instead of files.
