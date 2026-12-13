@@ -59,7 +59,8 @@ zmodule sorin-ionescu/prezto -n tmux --root modules/tmux -c "zstyle ':prezto:mod
 # # Set session name
 zmodule sorin-ionescu/prezto -n tmux --root modules/tmux -c "zstyle ':prezto:module:tmux:session' name 'main'"
 
-zmodule sorin-ionescu/prezto -n tmux --root modules/tmux
+# Autostart execs tmux, so a `zsh -ic <command>` run would never reach its command.
+zmodule sorin-ionescu/prezto -n tmux --root modules/tmux --if '[[ -z ${ZSH_EXECUTION_STRING} ]]'
 
 
 zmodule belak/prezto-contrib --root alias-tips
