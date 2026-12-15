@@ -2,14 +2,12 @@
 set -euo pipefail
 
 input=$(cat)
-pct=0 session_id="" session_name="" model_id="" transcript="" project_dir="" rate_limits=""
+pct=0 session_id="" session_name="" model_id="" transcript="" project_dir=""
 # Unit separator, not tab: whitespace IFS characters collapse runs, so an
 # empty field would shift every field after it.
-IFS=$'\x1f' read -r pct session_id session_name model_id transcript project_dir rate_limits < <(
+IFS=$'\x1f' read -r pct session_id session_name model_id transcript project_dir < <(
   printf '%s' "$input" | jq -r '[((.context_window.used_percentage // 0) | floor), .session_id, .session_name, .model.id, .transcript_path,
-    (.workspace.project_dir // .cwd),
-    ([.rate_limits // {} | to_entries[] | select(.value.used_percentage != null and .value.resets_at != null)
-      | "\(.key) \(.value.used_percentage) \(.value.resets_at)"] | join(";"))] | map(. // "" | tostring) | join("\u001f")'
+    (.workspace.project_dir // .cwd)] | map(. // "" | tostring) | join("\u001f")'
 ) || true
 
 cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/claude-statusline"
@@ -153,66 +151,48 @@ report_session_name() {
 }
 report_session_name || true
 
-# The subscription's usage, from the input's rate_limits, pushed the same way
-# as claude_code_rate_limit_used_ratio{window} and
-# claude_code_rate_limit_resets_at{window}, for the dashboard's pacing. The
-# quota is the account's, so every session reports the same figures, but an
-# idle one keeps those of its last response: a window is pushed only when its
-# usage rises or a new window starts (a reset more than an hour later), never
-# when a session reports less than was last pushed. The cache, one line per
-# window, is shared by every session; a failed push restores it, so the next
-# tick tries again.
-report_rate_limits() {
-  [ -n "$rate_limits" ] || return 0
-  local cache="$cache_root/rate-limits" previous="" line window used reset
-  local -A cached_used=() cached_reset=()
-  if [ -f "$cache" ]; then
-    previous=$(<"$cache")
-    while read -r window used reset; do
-      [[ $window =~ ^[a-z0-9_]+$ && $used =~ ^[0-9]+$ && $reset =~ ^[0-9]+$ ]] || continue
-      cached_used[$window]=$used cached_reset[$window]=$reset
-    done <<<"$previous"
-  fi
-  local changed=() tenths whole fraction
-  local -a windows
-  IFS=';' read -ra windows <<<"$rate_limits"
-  for line in "${windows[@]}"; do
-    read -r window used reset <<<"$line"
-    [[ $window =~ ^[a-z0-9_]+$ && $used =~ ^[0-9]+(\.[0-9]+)?$ && $reset =~ ^[0-9]+$ ]] || continue
-    whole=${used%%.*} fraction=0
-    [[ $used == *.* ]] && fraction=${used#*.} && fraction=${fraction:0:1}
-    tenths=$((10#$whole * 10 + 10#$fraction))
-    if [ -n "${cached_reset[$window]:-}" ] && ((reset < cached_reset[$window] + 3600)) &&
-      ((tenths <= cached_used[$window])); then
-      continue
-    fi
-    cached_used[$window]=$tenths cached_reset[$window]=$reset
-    changed+=("$window $used $reset")
-  done
-  ((${#changed[@]})) || return 0
-  mkdir -p "$cache_root"
-  for window in "${!cached_used[@]}"; do
-    printf '%s %s %s\n' "$window" "${cached_used[$window]}" "${cached_reset[$window]}"
-  done >"$cache"
-  local now=${EPOCHSECONDS:-$(date +%s)}
+# The subscription's quotas, from the copy of /usage that Claude Code saves
+# to ~/.claude.json, since the input's rate_limits carry no model's own
+# quota and an idle session's are those of its last response. While any
+# session is open, /usage is refreshed every five minutes by a headless run,
+# one for all sessions, without hooks or telemetry, in the cache directory so
+# no project's settings apply.
+refresh_usage() {
+  local stamp="$cache_root/usage-refresh" now=${EPOCHSECONDS:-$(date +%s)}
+  [ -f "$stamp" ] && (( now - $(stat -f %m "$stamp") < 300 )) && return 0
+  mkdir -p "$cache_root" && touch "$stamp"
   (
-    printf '%s\n' "${changed[@]}" | jq -Rn --argjson now "$now" '
-      [inputs | split(" ") | {window: .[0], used: (.[1] | tonumber), reset: (.[2] | tonumber)}] as $windows
-      | def point($value; $window): {asDouble: $value, timeUnixNano: "\($now)000000000",
-          attributes: [{key: "window", value: {stringValue: $window}}]};
-      {resourceMetrics: [{
-        resource: {attributes: [{key: "service.name", value: {stringValue: "claude-code-statusline"}}]},
-        scopeMetrics: [{metrics: [
-          {name: "claude_code.rate_limit.used_ratio",
-           gauge: {dataPoints: [$windows[] | point(.used / 100; .window)]}},
-          {name: "claude_code.rate_limit.resets_at",
-           gauge: {dataPoints: [$windows[] | point(.reset; .window)]}}
-        ]}]
-      }]}' | push_otlp ||
-      printf '%s\n' "$previous" >"$cache"
+    cd "$cache_root" &&
+      CLAUDE_CODE_ENABLE_TELEMETRY=0 timeout 60 claude -p --no-session-persistence \
+        --settings '{"disableAllHooks":true}' /usage
   ) </dev/null >/dev/null 2>&1 &
 }
-report_rate_limits || true
+refresh_usage || true
+
+# Each fetch is pushed once, by quota-otlp.jq, as
+# claude_code_rate_limit_used_ratio{window} and
+# claude_code_rate_limit_resets_at{window} timed by when /usage fetched it,
+# so a quota that falls, as at a reset, is believed. The stamp holds the
+# last fetch pushed and is read only once ~/.claude.json changes after it; a
+# failed push removes it, so the next tick tries again.
+report_usage() {
+  local claude="$HOME/.claude.json" stamp="$cache_root/usage-pushed" pushed=0 usage fetched otlp
+  [ -f "$claude" ] || return 0
+  [ -f "$stamp" ] && { [ "$claude" -nt "$stamp" ] || return 0; pushed=$(<"$stamp"); }
+  [[ $pushed =~ ^[0-9]+$ ]] || pushed=0
+  usage=$(jq -c '.cachedUsageUtilization // empty' "$claude" 2>/dev/null) || return 0
+  otlp=$(jq -c --argjson pushed "$pushed" -f "$HOME/.config/ccstatusline/scripts/quota-otlp.jq" <<<"$usage") || return 0
+  if [ -z "$otlp" ]; then
+    touch "$stamp" 2>/dev/null
+    return 0
+  fi
+  fetched=$(jq -r '.fetchedAtMs' <<<"$usage")
+  mkdir -p "$cache_root" && printf '%s\n' "$fetched" >"$stamp"
+  (
+    printf '%s' "$otlp" | push_otlp || rm -f "$stamp"
+  ) </dev/null >/dev/null 2>&1 &
+}
+report_usage || true
 
 if [ "${pct:-0}" -ge 20 ]; then
   config="$HOME/.config/ccstatusline/settings-20.json"

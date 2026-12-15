@@ -1,0 +1,55 @@
+{
+  "fetchedAtMs": 1797310938711,
+  "accountUuid": "00000000-0000-0000-0000-000000000000",
+  "utilization": {
+    "five_hour": {
+      "utilization": 12,
+      "utilization_precise": 11.5,
+      "resets_at": "2026-12-15T09:00:00.120001+00:00"
+    },
+    "seven_day": {
+      "utilization": 38,
+      "utilization_precise": 38,
+      "resets_at": "2026-12-16T11:00:00.224733+00:00",
+      "limit_dollars": null,
+      "used_dollars": null,
+      "remaining_dollars": null,
+      "locked_reason": null
+    },
+    "limits": [
+      {
+        "kind": "weekly_all",
+        "group": "weekly",
+        "percent": 38,
+        "severity": "normal",
+        "resets_at": "2026-12-16T11:00:00.224733+00:00",
+        "scope": null,
+        "is_active": false,
+        "percent_precise": 38
+      },
+      {
+        "kind": "weekly_scoped",
+        "group": "weekly",
+        "percent": 43,
+        "severity": "normal",
+        "resets_at": "2026-12-16T11:00:00.224900+00:00",
+        "scope": {
+          "model": {
+            "id": null,
+            "display_name": "Fable"
+          },
+          "surface": null
+        },
+        "is_active": true,
+        "percent_precise": 42.2
+      }
+    ],
+    "weekly_scoped_shares": [
+      {
+        "limit_index": 1,
+        "used_percent_of_weekly": 22,
+        "allowance_percent_of_weekly": 50
+      }
+    ]
+  }
+}
