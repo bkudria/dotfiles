@@ -6,6 +6,7 @@ export DIRENV_LOG_FORMAT=""
 # External integrations
 test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell_integration.zsh"
 [[ -f ~/.vterm.zsh ]] && source ~/.vterm.zsh
+[[ -f ~/.config/op/plugins.sh ]] && source ~/.config/op/plugins.sh
 
 # Environment variables
 export EDITOR='emacs-client-frame'
