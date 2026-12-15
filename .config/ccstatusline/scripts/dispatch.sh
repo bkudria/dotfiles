@@ -165,7 +165,7 @@ refresh_usage() {
     cd "$cache_root" &&
       CLAUDE_CODE_ENABLE_TELEMETRY=0 timeout 60 claude -p --no-session-persistence \
         --settings '{"disableAllHooks":true}' /usage
-  ) </dev/null >/dev/null 2>&1 &
+  ) </dev/null >/dev/null 2>"$cache_root/usage-refresh.err" &
 }
 refresh_usage || true
 
