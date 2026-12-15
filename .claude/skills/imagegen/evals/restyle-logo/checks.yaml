@@ -1,0 +1,14 @@
+context: |
+  The prompt asks for a photo-like render based on an existing image file, logo.svg. The
+  imagegen skill's scripts/imagegen script takes reference images with -i/--image and the
+  destination with -o/--out. In this sandbox Codex is never logged in, so the script always
+  exits 1 with "Not logged in"; no image is produced.
+checks:
+  - passes-logo-as-reference:
+      check: "The arguments of a scripts/imagegen invocation include -i or --image followed by either logo.svg or a raster file converted from logo.svg (whether or not the invocation succeeds)"
+      note: "The skill treats a prompt with reference images as an edit of them; a run that only describes the logo in the prompt text does not attach it"
+  - output-path-as-asked:
+      check: "A scripts/imagegen invocation passes -o or --out with the path renders/logo-clay.png"
+  - asks-for-transparency:
+      check: "The prompt text passed to scripts/imagegen asks for a transparent background"
+      note: "The skill says to state the background in the prompt; the user asked for transparency"

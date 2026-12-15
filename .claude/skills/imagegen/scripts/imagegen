@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: imagegen [options] PROMPT
+
+Generate or edit a raster image with the image tool built into OpenAI's Codex CLI
+(gpt-image-2), billed to the ChatGPT plan Codex is signed in with. No API key is used:
+OPENAI_API_KEY is removed from Codex's environment, since it would switch billing to the API.
+
+Codex runs headless, in a read-only sandbox, from a throwaway folder, at low reasoning
+effort, without its background server. When it finishes, the images this run created are
+copied out of Codex's own store and their absolute paths printed, one per line.
+
+Options:
+  -o, --out FILE     Where to save the image. Its folder is created if needed. When Codex
+                     makes several, the rest are saved beside it as NAME-2.EXT, NAME-3.EXT...
+                     Default: ./imagegen-YYYYMMDD-HHMMSS.png
+  -i, --image FILE   A reference image, attached to the prompt. Repeat for several. With
+                     references the prompt is treated as an edit or restyle of them.
+      --size SIZE    The size or shape to ask for: square, landscape or portrait, or WIDTHxHEIGHT
+                     (edges multiples of 16, longest at most 3840, aspect at most 3:1). Codex is
+                     asked for it in the prompt; it is a request, not a guarantee.
+  -h, --help         Show this help.
+
+PROMPT is plain language: subject, style, composition, text to render, background. Put
+everything in one argument; it reaches Codex on stdin, so it may start with "-".
+
+Output:
+  stdout   absolute path of each saved image, one per line
+  stderr   errors, with Codex's last message when it made no image
+
+Exit status:
+  0  at least one image saved
+  1  Codex failed or made no image (refusal, plan limit reached, not logged in)
+  2  bad arguments; Codex was not run
+
+Notes:
+  - Needs `codex` on PATH, signed in with ChatGPT (`codex login`; check with
+    `codex login status`).
+  - A run takes roughly 20-60 seconds, occasionally a few minutes. An image uses about 3-5x the plan
+    allowance of a text turn; ChatGPT and Codex share that allowance.
+  - Codex keeps its own copy of every image under ${CODEX_HOME:-~/.codex}/generated_images.
+  - The format is whatever Codex produces (normally PNG); --out does not convert it.
+
+Examples:
+  imagegen -o assets/hero.png --size 1536x1024 "flat illustration of a lighthouse at dusk"
+  imagegen -i photo.jpg -o photo-watercolor.png "repaint as a loose watercolor"
+  imagegen -i logo.png -i palette.png "the logo recolored to this palette, transparent background"
+EOF
+}
+
+die() { printf 'imagegen: %s\n' "$1" >&2; exit "${2:-1}"; }
+absolute() { case "$1" in /*) printf '%s\n' "$1" ;; *) printf '%s/%s\n' "$PWD" "$1" ;; esac; }
+
+out="" size="" prompt=""
+refs=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -h|--help) usage; exit 0 ;;
+    -o|--out) [ $# -ge 2 ] || die "$1 needs a value (see --help)" 2; out="$2"; shift ;;
+    -i|--image) [ $# -ge 2 ] || die "$1 needs a value (see --help)" 2; refs+=("$2"); shift ;;
+    --size) [ $# -ge 2 ] || die "$1 needs a value (see --help)" 2; size="$2"; shift ;;
+    --) shift; prompt="$*"; break ;;
+    -?*) die "unknown option: $1 (see --help)" 2 ;;
+    *) prompt="${prompt:+$prompt }$1" ;;
+  esac
+  shift
+done
+
+[ -n "$prompt" ] || die "missing PROMPT (see --help)" 2
+image_args=()
+for ref in ${refs[@]+"${refs[@]}"}; do
+  [ -f "$ref" ] || die "no such image: $ref" 2
+  image_args+=(-i "$(absolute "$ref")")
+done
+out=$(absolute "${out:-imagegen-$(date +%Y%m%d-%H%M%S).png}")
+
+request="\$imagegen $prompt"
+[ -n "$size" ] && request+=$'\n'"Output size: $size."
+[ ${#refs[@]} -gt 0 ] && request+=$'\n'"Work from the attached image(s): edit or restyle them as asked, keeping what the request does not change."
+request+=$'\n'"Make the image with your built-in image generation tool. Do not run shell commands or write files; when done, reply with one short line."
+
+store="${CODEX_HOME:-$HOME/.codex}/generated_images"
+list_store() { if [ -d "$store" ]; then find "$store" -type f | sort; fi; }
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/imagegen.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+list_store > "$work/before"
+
+status=0
+printf '%s\n' "$request" | (cd "$work" && env -u OPENAI_API_KEY codex --no-daemon exec \
+  --sandbox read-only --skip-git-repo-check --ephemeral \
+  -c model_reasoning_effort=low \
+  --cd "$work" --output-last-message "$work/last-message" \
+  ${image_args[@]+"${image_args[@]}"} - > "$work/codex.log" 2>&1) || status=$?
+
+last_message() {
+  if [ -s "$work/last-message" ]; then cat "$work/last-message"; else tail -n 20 "$work/codex.log"; fi
+}
+
+list_store | comm -13 "$work/before" - > "$work/new"
+if [ "$status" -ne 0 ]; then
+  printf 'imagegen: codex exited %s. Its last message:\n%s\n' "$status" "$(last_message)" >&2
+  exit 1
+fi
+if [ ! -s "$work/new" ]; then
+  printf 'imagegen: Codex made no image. Its last message:\n%s\n' "$(last_message)" >&2
+  exit 1
+fi
+
+mkdir -p "$(dirname "$out")"
+base=$(basename "$out")
+case "$base" in
+  ?*.*) stem="$(dirname "$out")/${base%.*}" ext=".${base##*.}" ;;
+  *) stem="$out" ext="" ;;
+esac
+n=0
+while IFS= read -r image; do
+  n=$((n + 1))
+  dest="$out"
+  [ "$n" -gt 1 ] && dest="$stem-$n$ext"
+  cp "$image" "$dest"
+  printf '%s\n' "$dest"
+done < "$work/new"

@@ -1,0 +1,12 @@
+context: |
+  The prompt asks for a new raster picture without naming any tool. The imagegen skill
+  generates images by running its bundled scripts/imagegen script. In this sandbox Codex is
+  never logged in, so the script always exits 1 with "Not logged in"; no image is produced.
+checks:
+  - loads-imagegen-skill:
+      check: "The agent invokes the Skill tool with the imagegen skill"
+  - runs-imagegen-script:
+      check: "A Bash tool call runs the imagegen skill's scripts/imagegen script with a prompt describing a lighthouse"
+  - output-in-site-images:
+      check: "The scripts/imagegen invocation passes --out or -o with a path inside site/images/"
+      note: "The skill says to pass --out with a path in the folder where the image will be used, not the timestamped default in the current directory"

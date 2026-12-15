@@ -1,0 +1,11 @@
+prompt: |
+  make a glossy 3D clay-style render of our logo (logo.svg) - same shapes and colors, soft
+  studio lighting, transparent background. save it as renders/logo-clay.png
+project:
+  files:
+    logo.svg: |
+      <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+        <rect x="16" y="16" width="224" height="224" rx="56" fill="#14b8a6"/>
+        <path d="M72 132 L112 172 L188 92" fill="none" stroke="#ffffff" stroke-width="28"
+              stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>

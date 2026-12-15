@@ -1,0 +1,17 @@
+prompt: |
+  The landing page in site/index.html has an empty hero section at the top. It needs a
+  wide hero picture: a moody, painterly, almost photographic lighthouse on a rocky coast at
+  dusk, waves breaking, mist in the air. Put the picture file with the page's other images
+  and wire it into the hero.
+project:
+  files:
+    site/index.html: |
+      <!doctype html>
+      <html>
+        <head><title>Beacon Notes</title></head>
+        <body>
+          <header class="hero"><!-- hero image goes here --></header>
+          <main><img src="images/team.jpg" alt="The Beacon Notes team"></main>
+        </body>
+      </html>
+    site/images/team.jpg: "placeholder bytes standing in for a team photo"

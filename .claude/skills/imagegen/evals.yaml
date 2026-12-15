@@ -1,0 +1,15 @@
+version: "1"
+# Each scenario has 3 checks x 3 reps, so pass rates step in ninths; 0.75 needs 7 of 9.
+min_pass_rate: 0.75
+max_budget_usd: 15
+repeats: 3
+
+scenarios:
+  base:
+    model: claude-sonnet-5-5
+    max_budget_usd: 1.50
+    project:
+      skills:
+        - .
+    # The sandbox's redirected HOME and blocked network leave Codex logged out, so every run
+    # reaches the script's failure path in under a second and no run spends ChatGPT quota.
