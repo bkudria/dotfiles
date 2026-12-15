@@ -163,9 +163,12 @@ refresh_usage() {
   [ -f "$stamp" ] && (( now - $(stat -f %m "$stamp") < 300 )) && return 0
   mkdir -p "$cache_root" && touch "$stamp"
   (
+    fetched_at() { jq -r '.cachedUsageUtilization.fetchedAtMs // 0' "$HOME/.claude.json" 2>/dev/null || echo 0; }
+    before=$(fetched_at) status=0
     cd "$cache_root" &&
       timeout 60 claude -p --no-session-persistence \
-        --settings '{"disableAllHooks":true,"env":{"CLAUDE_CODE_ENABLE_TELEMETRY":"0"}}' /usage
+        --settings '{"disableAllHooks":true,"env":{"CLAUDE_CODE_ENABLE_TELEMETRY":"0"}}' /usage || status=$?
+    printf '%s refresh status=%s before=%s after=%s\n' "$now" "$status" "$before" "$(fetched_at)" >>"$cache_root/usage-trace.log"
   ) </dev/null >/dev/null 2>"$cache_root/usage-refresh.err" &
 }
 refresh_usage || true
@@ -189,6 +192,7 @@ report_usage() {
   fi
   fetched=$(jq -r '.fetchedAtMs' <<<"$usage")
   mkdir -p "$cache_root" && printf '%s\n' "$fetched" >"$stamp"
+  printf '%s push fetched=%s\n' "${EPOCHSECONDS:-$(date +%s)}" "$fetched" >>"$cache_root/usage-trace.log"
   (
     printf '%s' "$otlp" | push_otlp || rm -f "$stamp"
   ) </dev/null >/dev/null 2>&1 &
