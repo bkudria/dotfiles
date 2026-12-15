@@ -156,15 +156,16 @@ report_session_name || true
 # quota and an idle session's are those of its last response. While any
 # session is open, /usage is refreshed every five minutes by a headless run,
 # one for all sessions, without hooks or telemetry, in the cache directory so
-# no project's settings apply.
+# no project's settings apply. Telemetry is turned off in the run's own
+# settings, since the env block of ~/.claude/settings.json outranks the shell.
 refresh_usage() {
   local stamp="$cache_root/usage-refresh" now=${EPOCHSECONDS:-$(date +%s)}
   [ -f "$stamp" ] && (( now - $(stat -f %m "$stamp") < 300 )) && return 0
   mkdir -p "$cache_root" && touch "$stamp"
   (
     cd "$cache_root" &&
-      CLAUDE_CODE_ENABLE_TELEMETRY=0 timeout 60 claude -p --no-session-persistence \
-        --settings '{"disableAllHooks":true}' /usage
+      timeout 60 claude -p --no-session-persistence \
+        --settings '{"disableAllHooks":true,"env":{"CLAUDE_CODE_ENABLE_TELEMETRY":"0"}}' /usage
   ) </dev/null >/dev/null 2>"$cache_root/usage-refresh.err" &
 }
 refresh_usage || true
