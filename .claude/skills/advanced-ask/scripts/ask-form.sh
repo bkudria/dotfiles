@@ -33,6 +33,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/help.sh"
 INTERACTION_SCRIPTS="$HOME/.claude/skills/interactive-tmux/scripts"
 RUN_INTERACTIVE="$INTERACTION_SCRIPTS/run-interactive.sh"
 

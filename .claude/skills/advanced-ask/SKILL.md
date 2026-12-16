@@ -39,7 +39,7 @@ Before calling `AskUserQuestion`, check for these anti-patterns. If any apply, *
 
 ## Quick Reference
 
-All scripts are in `${CLAUDE_SKILL_DIR}/scripts/`.
+All scripts are in `${CLAUDE_SKILL_DIR}/scripts/`. Each prints its usage and flags with `--help`.
 
 ### Piping Options via Stdin
 
@@ -172,6 +172,8 @@ ${CLAUDE_SKILL_DIR}/scripts/ask-form.sh --inline '{
 }'
 # Returns JSON: {"name": "...", "lang": "...", "features": [...], "desc": "..."}
 ```
+
+A form with more than one question ends with a review step, where the user can change answers; `--no-review` skips it.
 
 For multi-step wizards, conditional follow-ups, and progressive disclosure forms, see [references/patterns.md](references/patterns.md).
 

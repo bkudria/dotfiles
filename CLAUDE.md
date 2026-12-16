@@ -12,4 +12,4 @@ Stage by explicit path, never `git add -A` or `git add .`: the tree usually carr
 
 ## Tests
 
-A skill's `tests/setup.md` says how to run its suite (advanced-ask: `tests/stdin-test.sh`). Hammerspoon: `.hammerspoon/run_tests.sh`. SurfingKeys: `npm test` in `.surfingkeys.d`. The statusline: `scrut test .config/ccstatusline/tests`.
+A skill's `tests/setup.md` says how to run its suite (advanced-ask: each `tests/*-test.sh`). Hammerspoon: `.hammerspoon/run_tests.sh`. SurfingKeys: `npm test` in `.surfingkeys.d`. The statusline: `scrut test .config/ccstatusline/tests`.
