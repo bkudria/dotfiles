@@ -274,8 +274,8 @@ fi
 # try for error-prone operations
 try (.value | tonumber) catch 0
 
-# ?// for both errors and empty
-.items[0] ?// {name: "default"}
+# ? before // to cover errors too
+.items[0]? // {name: "default"}
 ```
 
 ### How to compare two JSON structures?

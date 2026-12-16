@@ -204,7 +204,7 @@ isempty(.[] | select(. > 100))          # true if no elements > 100
 
 ```jq
 # Suppress errors
-try .foo                                 # null if . is not an object (no error)
+try .foo                                 # no output if . is not an object (no error)
 
 # try with catch
 try (.value | tonumber) catch "not a number"
@@ -217,22 +217,27 @@ try error("bad input") catch "Error: \(.)"   # "Error: bad input"
 .[]?                                     # iterate without error if not iterable
 ```
 
-### Alternative operator (`?//`)
+### Fallbacks (`? //`)
 
-Different from `try-catch`: triggers on both errors AND empty output.
+`//` covers `null`, `false` and empty output, but not errors. Adding `?` turns an error into empty output, so `//` covers it too.
 
 ```jq
-# ?// tries left side; if it errors or produces empty, uses right side
-.foo ?// "default"                       # "default" if .foo errors or is empty
+.foo // "default"                        # fails if . is not an object
+.foo? // "default"                       # "default" there too
 
-# vs try-catch which only catches errors
-try .foo catch "default"                 # catches errors but NOT empty
+# try-catch covers only errors, not null, false or empty output
+try .foo catch "default"
 
-# vs // which handles null/false but not errors
-.foo // "default"                        # "default" if .foo is null or false
+# Keep a real null or false; cover only errors and empty output
+first(.foo?, "default")
+```
 
-# Practical: safe array access with fallback
-.[0] ?// "no elements"
+### Destructuring alternative operator (`?//`)
+
+Separates patterns in an `as` binding and tries each in turn. It is a syntax error anywhere else, so it is not a fallback operator.
+
+```jq
+. as [$a] ?// {$a} | $a                  # 3 for both [3] and {"a": 3}
 ```
 
 ### Explicit errors

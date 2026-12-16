@@ -22,7 +22,7 @@ Command-line JSON processor reference. Covers the jq filter language, all builti
 |------|-------------|
 | Basic filters | `.`, `.field`, `.[]`, `.[N]`, `.[N:M]`, `|`, `,` |
 | Types | `null`, `boolean`, `number`, `string`, `array`, `object` |
-| Operators | `+`, `-`, `*`, `/`, `%`, `//` (alternative), `?//` (try-alternative) |
+| Operators | `+`, `-`, `*`, `/`, `%`, `//` (alternative), `?//` (destructuring alternative) |
 | Comparison | `==`, `!=`, `<`, `<=`, `>`, `>=` |
 | Logic | `and`, `or`, `not`, `if-then-elif-else-end` |
 | String | `length`, `split`, `join`, `test`, `match`, `capture`, `gsub`, `sub`, `ltrimstr`, `rtrimstr`, `ascii_downcase`, `ascii_upcase`, `startswith`, `endswith` |
@@ -31,7 +31,7 @@ Command-line JSON processor reference. Covers the jq filter language, all builti
 | Reduce/Iterate | `reduce EXP as $var (INIT; UPDATE)`, `foreach EXP as $var (INIT; UPDATE; EXTRACT)` |
 | I/O | `input`, `inputs`, `debug`, `stderr`, `input_filename`, `input_line_number` |
 | Format strings | `@base64`, `@base64d`, `@html`, `@uri`, `@csv`, `@tsv`, `@json`, `@text`, `@sh` |
-| Error handling | `try-catch`, `?`, `?//` (alternative operator) |
+| Error handling | `try-catch`, `?`, `.foo? // "default"` (fallback) |
 | Advanced | `label $name \| ... break $name`, `$__loc__`, streaming (`--stream`, `tostream`, `fromstream`, `truncate_stream`) |
 | Modules | `import`, `include`, `modulemeta`, `$ENV`, `env`, `builtins` |
 | Assignment | `=`, `\|=`, `+=`, `-=`, `*=`, `/=`, `%=`, `//=` |
@@ -85,7 +85,7 @@ jq -n '[inputs | select(.level == "error")]' app.log.json
 1. **Functions are filters, not values.** Arguments to `def` are passed as filters (callbacks), not values. Use `def f($x):` shorthand to bind a value argument.
 2. **Generators produce multiple outputs.** `.[]`, `range`, `,`, and `recurse` are generators. Wrap in `[...]` to collect into an array.
 3. **`//` is the alternative operator**, not logical OR. `null // "default"` returns `"default"`. `false // "default"` also returns `"default"` (both `null` and `false` are considered "falsey").
-4. **`?//` is the try-alternative operator.** `expr ?// fallback` — try `expr`; if it errors or produces no output, use `fallback`. Different from `try expr catch fallback` which only catches errors, not empty output.
+4. **For a fallback that also covers errors, write `.foo? // "default"`.** `//` alone covers `null`, `false` and empty output, but not errors. `?//` is a different operator: it separates alternative patterns in an `as` binding, as in `. as [$a] ?// {$a} | $a`, and is a syntax error elsewhere.
 5. **Use `-n` with `inputs`** to process all inputs uniformly. Without `-n`, the first input is consumed by `.` and `inputs` gets the rest.
 6. **Assignment is immutable.** `|=` runs the RHS with the current value as input. `=` runs the RHS with the original `.` as input. Prefer `|=` for updates, `=` for replacement.
 7. **`try` suppresses errors.** `try .foo` is equivalent to `.foo?`. `try expr catch msg` captures the error message.
