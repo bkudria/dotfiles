@@ -31,19 +31,11 @@ Steps 1-2 must complete before step 3 begins. There is no "write the code, then 
 
 ## Red Flags
 
-These phrases and patterns indicate TDD has been abandoned. If any appear during implementation, stop and restart the current change from step 1.
-
-**Phrases that reveal code-first ordering:**
-- "Now add tests for..."
-- "Let me also add tests"
-- "Now add round-trip tests to..."
-- "Now add the compiler tests"
-- "Tests for this change..."  (as a follow-up to code edits)
+These patterns indicate TDD has been abandoned. If any appears during implementation, stop and restart the current change from step 1.
 
 **Patterns that indicate a missing RED phase:**
 - All tests pass on the first run after writing both code and tests together — no prior failure was observed
-- Tests for new behavior are added in a separate step, commit, or task from the code they cover
-- Test file is edited after the production file in the same task
+- A test for new behavior is written after the code it covers, whether in a later step, commit or task
 
 **Patterns that indicate over-implementation:**
 - Multiple production files edited before any test is run (one rename applied across files is fine)
