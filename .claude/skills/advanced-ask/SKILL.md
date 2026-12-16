@@ -54,7 +54,7 @@ Svelte|Compiler-based reactive framework
 EOF
 ```
 
-Format: one option per line, plain UTF-8. Empty lines are skipped. For `--descriptions` mode, use `label|description` format (same as positional args). Stdin options are appended to any positional args.
+Format: one option per line, plain UTF-8. Empty lines are skipped. For `--descriptions` mode, use `label|description` format (same as positional args). Stdin is read only when no options are given as arguments or with `--options-file`.
 
 **Why heredoc over `printf`?** Multi-line `printf` with backslash continuations triggers the Bash safety checker ("Command contains newlines that could separate multiple commands"). Heredocs are recognized as a single command and pass cleanly. They are also easier to read with many options.
 
