@@ -17,12 +17,6 @@ Reports what the model was given in a session: instruction files loaded, tools a
 - Held until a second question needs it: one question in five so far.
 - Risk: it reads `api-request-shape`, `api-request-blob` and the listing attachments, the record types that change most between Claude Code releases.
 
-## The fork's model
-
-The fork inherits the caller's model; the evals run on Sonnet. Pinning `model: sonnet` in the frontmatter would make runs cheaper and would match what the evals validate.
-
-- Decide once an eval scenario covers a question about records outside the conversation, the hardest class seen so far: pin if Sonnet passes it.
-
 ## A leaner agent for the fork
 
 Each fork starts with 39k to 47k tokens of context before its first command, and cache reads are 82% to 91% of a run's tokens, so that baseline is paid on every API message. An agent type with only Bash, named in the frontmatter's `agent` field, may start smaller.
