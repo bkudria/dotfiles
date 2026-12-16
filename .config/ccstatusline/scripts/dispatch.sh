@@ -158,6 +158,8 @@ report_session_name || true
 # one for all sessions, without hooks or telemetry, in the cache directory so
 # no project's settings apply. Telemetry is turned off in the run's own
 # settings, since the env block of ~/.claude/settings.json outranks the shell.
+# The session's own credentials are dropped: any of them outranks the claude.ai
+# login in a headless run, which then exits 0 without fetching the quotas.
 refresh_usage() {
   local stamp="$cache_root/usage-refresh" now=${EPOCHSECONDS:-$(date +%s)}
   [ -f "$stamp" ] && (( now - $(stat -f %m "$stamp") < 300 )) && return 0
@@ -166,7 +168,8 @@ refresh_usage() {
     fetched_at() { jq -r '.cachedUsageUtilization.fetchedAtMs // 0' "$HOME/.claude.json" 2>/dev/null || echo 0; }
     before=$(fetched_at) status=0
     cd "$cache_root" &&
-      timeout 60 claude -p --no-session-persistence \
+      env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u CLAUDE_CODE_OAUTH_TOKEN \
+        timeout 60 claude -p --no-session-persistence \
         --settings '{"disableAllHooks":true,"env":{"CLAUDE_CODE_ENABLE_TELEMETRY":"0"}}' /usage || status=$?
     printf '%s refresh status=%s before=%s after=%s\n' "$now" "$status" "$before" "$(fetched_at)" >>"$cache_root/usage-trace.log"
   ) </dev/null >/dev/null 2>"$cache_root/usage-refresh.err" &
