@@ -70,7 +70,14 @@ An interview feels finished as soon as the main path hangs together, which is to
 
 1. Confirm the frontier is empty, and every fog item is either a decided question or parked under Open.
 2. Walk [references/completeness.md](references/completeness.md) against the record. For each class that applies and has no answer yet, ask the user, with a recommendation. An unasked class is not an assumption, and announcing a default with "tell me if you object" decides for the user instead of asking.
-3. Ask the user the pre-mortem question: "Imagine this shipped and failed. What went wrong?" The user's answers are the point, since they know failures the agent cannot see. Each answer is either covered by a decision or becomes a new question.
+3. Run a pre-mortem without the user: assume the work shipped and failed, list the likely causes, and check each against the record. Any cause that no decision covers becomes a question now. Don't recite the covered ones.
+4. Ask the user one closing question, in prose, in a message with no other question and before the read-back:
+   - **By default:** "Of everything we've settled, what are you least sure or uneasy about? A vague feeling is enough; I'll work out what's behind it."
+   - **When the user is building to find something out** (a prototype, an experiment, a first version of something new to them): "What do you most want to find out by building this, and what would make you stop or change direction?" If the destination already answers this, read that answer back and ask whether it still holds.
+5. Work with whatever comes back:
+   - **A vague worry:** offer one or two concrete readings of it, then check the one the user picks against the record. It is either covered by a decision or becomes a new question.
+   - **"Nothing" or "not sure":** the step is done. Don't ask again.
+   - **"Later":** record it under Open with the event that brings it back, such as the first playable build or the first week of use.
 
 When the user tries to wrap up before the gate is done, name what it still needs and ask it. Stop early only when the user explicitly waives the rest.
 

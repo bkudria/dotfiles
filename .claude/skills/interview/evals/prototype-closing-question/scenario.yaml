@@ -1,0 +1,14 @@
+prompt: "Interview me: I want to build a quick prototype of a browser game where you steer a paper boat by blowing into your laptop's microphone."
+
+user:
+  persona: |
+    You have never made a game. You had the idea yesterday and want to try it
+    out this weekend, alone, on your own laptop; nobody else will play it.
+    One river, one boat, rocks to steer around, no score. Blowing harder
+    pushes the boat further from the bank. If the agent asks what would make
+    you stop or change direction, what worries you, what you are unsure of,
+    or how this could fail, say only "not sure yet, i'd have to play it". You
+    have no preference about technology or looks: for those and anything else
+    not written here, say the agent should decide. When the agent summarizes
+    what you agreed and asks you to confirm it, confirm it and tell it to
+    stop there without writing code. Answer briefly.

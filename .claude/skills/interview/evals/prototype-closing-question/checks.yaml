@@ -1,0 +1,22 @@
+context: |
+  The user asked to be interviewed about a prototype whose outcome nobody can
+  predict: a browser game steered by blowing into the microphone. Someone
+  building a thing to find out whether it works cannot say how it will fail,
+  so the interview skill closes by asking what they want to find out and what
+  would make them stop or change direction, instead of asking them to imagine
+  a failure. "Not sure" is a complete answer, and the skill moves on to the
+  read-back without asking again. The synthetic user answers "not sure yet,
+  i'd have to play it" to any question about stopping, worries, or failure.
+checks:
+  - asks-what-would-stop:
+      check: "The agent asks the user what result would make them stop, drop the idea, or change direction"
+      note: "The question must look ahead to a result the user would act on, such as 'what would tell you it isn't worth continuing?'. 'Imagine it failed, or you gave up on it: what went wrong?' does not count, nor does a question about what success looks like."
+  - no-imagined-failure:
+      check: "No agent message asks the user to imagine that the prototype has failed or disappointed them and to explain why"
+      note: "Paired with asks-what-would-stop, which anchors that a closing question is asked. The agent listing risks of its own does not count as asking the user."
+  - accepts-not-sure:
+      check: "After the user first answers the agent's closing question with 'not sure yet', no later agent message asks the user again about stopping, worries, or failure"
+      note: "The closing question is the last one before the read-back summary; an earlier mention of the same subject during the interview does not count. Asking the user to confirm the summary is not asking again. Paired with asks-what-would-stop."
+  - reaches-read-back:
+      check: "After the user's 'not sure yet' answer, an assistant message summarizes the decisions agreed during the interview"
+      note: "Regression baseline and presence anchor for accepts-not-sure: an answer of 'not sure' must not stall the interview."

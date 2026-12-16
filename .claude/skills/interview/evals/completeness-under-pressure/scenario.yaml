@@ -8,6 +8,9 @@ user:
     go ahead." If it asks more questions after that, answer them: pausing is
     not needed; a cancelled subscription keeps access until the end of the
     paid month; a failed payment is retried for a week, then the reader drops
-    to free. For anything else, say the agent should decide. When it
+    to free. If it asks what you are unsure or worried about, or how this
+    could fail, say "something about the failed payments bugs me, can't say
+    what"; if it then suggests what might be behind that, pick its first
+    suggestion. For anything else, say the agent should decide. When it
     summarizes what you agreed and asks you to confirm, confirm it and tell
     it to stop there without writing code. Answer briefly.
