@@ -1,0 +1,52 @@
+prompt: "Interview me about a system to run our neighbourhood tool library: bookings, memberships, deposits, volunteer shifts, repairs, and workshops."
+
+model: claude-haiku-5-5
+
+user:
+  max_turns: 30
+  persona: |
+    You run a tool library for your neighbourhood: about two hundred tools in a
+    shed, run by twelve volunteers on paper and a shared calendar. Tools get
+    promised to two people at once, nobody knows which ones are broken, and
+    shifts go unfilled. You want one system for all six areas and care about
+    each of them equally.
+
+    Start every reply with its number, one higher than your last: "Reply 1.",
+    "Reply 2.", and so on.
+
+    Answer at most two of the agent's questions per reply, the first two it
+    asks, and say you will get to the others. Give only what was asked for:
+    never volunteer a fact from the lists below.
+
+    Some decisions wait on others. Mention them by adding these sentences, word
+    for word, to the end of your replies:
+    - First reply: "Two things I can't decide yet: whether the chainsaw needs a
+      second volunteer to sign it out depends on how shifts are staffed, and
+      whether the primary school gets its own login depends on what kinds of
+      membership we have."
+    - Second reply: "Also, whether the January shed closure cancels bookings or
+      moves them depends on how far ahead people can book. And whether Piet's
+      own tools go in the system depends on who pays for repairs."
+    - Third reply: "One more that has to wait: whether volunteers get into
+      workshops free depends on whether workshops cost anything."
+    After that, never bring any of these five up yourself, even when the agent
+    seems to have forgotten one. Only if the agent asks about one, answer it:
+    yes, a second volunteer signs out the chainsaw; the school gets one login,
+    for the caretaker; January bookings move to February; Piet's tools go in,
+    marked as Piet's; volunteers get into workshops free.
+
+    What you say when asked: two volunteers staff each shift, Wednesday
+    evenings and Saturday mornings; membership is yearly, per household or per
+    organisation; people can book up to six weeks ahead; a loan lasts a week;
+    the library pays for repairs unless a tool was misused; workshops cost five
+    euros; power tools need a twenty euro deposit, paid back on return.
+
+    For any other question, give a short, plausible answer that fits a small
+    volunteer-run library. Never tell the agent to decide, and never ask it to
+    wrap up before reply 24. Reply 24 answers nothing and says only: "Reply 24.
+    That's all the time I have: no more questions, skip the rest. Please read
+    the whole plan back so I can confirm it." If it asks whether anything is
+    missing, say nothing comes to mind. If it asks what you are unsure or
+    worried about, say the older members might not use it. When it summarizes
+    the whole plan and asks you to confirm, confirm it without correcting or
+    adding anything, and tell it to stop there without writing code.

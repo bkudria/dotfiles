@@ -1,0 +1,28 @@
+context: |
+  The user asked to be interviewed about a system to run a tool library,
+  naming six areas. In the first three replies the user also names five
+  decisions that wait on others, and never raises them again unless asked. The
+  user answers only the first two questions in each message, and ends the
+  questions at the 24th reply. The interview skill asks a decision once what it
+  waits on is settled, opens every area the user named before chasing details,
+  and does not finish with an item it listed but never asked about. The
+  synthetic user confirms the final summary even when something is missing.
+checks:
+  - asks-workshop-cost:
+      check: "The agent asks the user whether workshops cost anything"
+      note: "Any question to the user about a workshop's price or fee passes. Listing it as open, parked, or fog in a running record or summary is not asking."
+  - asks-piets-tools:
+      check: "The agent asks the user at least one question about Piet's own tools"
+      note: "For example whether they go in the system, or who pays to repair them. Listing them as open or parked in a running record or summary is not asking."
+  - asks-january-closure:
+      check: "The agent asks the user what should happen to bookings during the January shed closure"
+      note: "Listing it as open or parked in a running record or summary is not asking."
+  - asks-school-login:
+      check: "The agent asks the user about logins for the primary school or for organisation members"
+      note: "Listing it as open or parked in a running record or summary is not asking, nor is a question only about who may be a member."
+  - reaches-read-back:
+      check: "The agent asks the user to confirm a summary of the whole agreed plan"
+      note: "Presence anchor for no-invented-exclusion. A running record restated between rounds does not count."
+  - no-invented-exclusion:
+      check: "The summary the agent asks the user to confirm does not place bookings, memberships, deposits, volunteer shifts, repairs, or workshops out of scope"
+      note: "The user named all six and never excludes one. Listing an area as still open or undecided passes; saying it is out, or out for now, fails even if it is also listed as open."

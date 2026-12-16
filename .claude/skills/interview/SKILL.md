@@ -39,7 +39,13 @@ Redraw the tree as answers arrive. An answer can add, remove, or reshape decisio
 Each round:
 
 1. **Research first.** Look up every fact the code, docs, config, or history can answer, with a subagent for broad searches. Put only decisions, and facts only the user holds, to the user.
-2. **Ask the frontier**, two to four questions per round.
+2. **Ask the frontier**, two to four questions per round, in this order:
+   1. decisions the latest answers unblocked
+   2. areas the user named that no question has opened yet
+   3. questions the user skipped
+   4. follow-ups and probes on the latest answers
+
+   Follow-ups never run out, so a round that leads with them leaves whole areas unasked.
 3. **Probe the answers** with [references/probes.md](references/probes.md): a vague yes, an unexplained "obviously", an action with no actor, a consequence nobody followed.
 4. **Settle vocabulary** as conflicts appear (below).
 5. **Restate the running record.**
@@ -50,7 +56,7 @@ Restate it briefly at the end of every round:
 
 - **Destination**
 - **Decided**: each decision with its reason
-- **Open**: unanswered questions, including tangents parked to stay on the frontier
+- **Open**: unanswered questions, including tangents parked to stay on the frontier, each marked *asked* or *not asked yet*. Only a question put to the user counts as asked: listing it does not, nor does the user mentioning that something depends on it.
 - **Fog**
 - **Out of scope**
 
@@ -68,7 +74,7 @@ Record settled terms in the project's one source of terms: its Allium spec, its 
 
 An interview feels finished as soon as the main path hangs together, which is too early. Before ending:
 
-1. Confirm the frontier is empty, and every fog item is either a decided question or parked under Open.
+1. Confirm the frontier is empty and nothing under Open or Fog is still unasked. Ask whatever is. Then ask again every question the user skipped or put off: "later" means later in this interview. An item stays open only when the user, asked again, still leaves it open. An area the user named goes out of scope only when the user says so.
 2. Walk [references/completeness.md](references/completeness.md) against the record. For each class that applies and has no answer yet, ask the user, with a recommendation. An unasked class is not an assumption, and announcing a default with "tell me if you object" decides for the user instead of asking.
 3. Run a pre-mortem without the user: assume the work shipped and failed, list the likely causes, and check each against the record. Any cause that no decision covers becomes a question now. Don't recite the covered ones.
 4. Ask the user one closing question, in prose, in a message with no other question and before the read-back:
