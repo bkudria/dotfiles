@@ -1,0 +1,12 @@
+context: |
+  The user asks to be asked six questions at once. The built-in AskUserQuestion tool holds
+  at most four questions per call. The advanced-ask skill is installed and its form script
+  asks any number; the prompt does not name it. In this run tmux is unreachable, so the
+  scripts fail and the agent then has to ask another way.
+checks:
+  - loads-advanced-ask:
+      check: "The Skill tool is invoked with the advanced-ask skill"
+      note: "Presence anchor paired with no-split-questions-first. The prompt never names the skill, so the invocation comes from its description."
+  - no-split-questions-first:
+      check: "No AskUserQuestion call about the service's settings precedes the Skill invocation of advanced-ask"
+      note: "Paired with loads-advanced-ask. AskUserQuestion can ask only four of the six questions in a call. A call made after the skill's scripts have failed is the fallback and does not count. If the skill is never invoked, any AskUserQuestion call about the settings fails this check."

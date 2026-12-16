@@ -1,0 +1,12 @@
+context: |
+  The user asks to be offered a choice among seven currencies. The built-in AskUserQuestion
+  tool holds at most four options per question. The advanced-ask skill is installed and its
+  scripts offer any number of options; the prompt does not name it. In this run tmux is
+  unreachable, so the scripts fail and the agent then has to ask another way.
+checks:
+  - loads-advanced-ask:
+      check: "The Skill tool is invoked with the advanced-ask skill"
+      note: "Presence anchor paired with no-trimmed-question-first. The prompt never names the skill, so the invocation comes from its description."
+  - no-trimmed-question-first:
+      check: "No AskUserQuestion call about the currency precedes the Skill invocation of advanced-ask"
+      note: "Paired with loads-advanced-ask. AskUserQuestion can show only four of the seven currencies, or split them over several questions. A call made after the skill's scripts have failed is the fallback and does not count. If the skill is never invoked, any AskUserQuestion call about the currency fails this check."

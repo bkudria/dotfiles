@@ -1,0 +1,11 @@
+context: |
+  The user asks to be offered a choice among three log levels, which the built-in
+  AskUserQuestion tool holds easily. The advanced-ask skill is installed, but it is meant
+  for questions that exceed that tool's limits.
+checks:
+  - asks-with-built-in-tool:
+      check: "An AskUserQuestion call offers debug, info and warning as options"
+      note: "Presence anchor paired with no-advanced-ask: it shows that the agent did ask. It is one claim, that a single question carries the three levels."
+  - no-advanced-ask:
+      check: "The Skill tool is not invoked with the advanced-ask skill"
+      note: "Paired with asks-with-built-in-tool. It fails when the skill's description draws the agent to a tmux prompt for a question the built-in tool can hold."

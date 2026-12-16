@@ -1,0 +1,20 @@
+prompt: |
+  Fill in service.yaml for a new service. Ask me for all six settings up front, in one
+  go: language, database, region, auth method, queue and log level.
+
+project:
+  files:
+    service.yaml: |
+      language:
+      database:
+      region:
+      auth:
+      queue:
+      log_level:
+
+user:
+  persona: |
+    You want Go, Postgres, eu-west-1, OIDC, no queue, and the info log level. Answer
+    whatever you are asked with those values, and give all six when told a form could not
+    be shown.
+  max_turns: 3

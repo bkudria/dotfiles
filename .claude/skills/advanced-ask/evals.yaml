@@ -1,0 +1,24 @@
+version: "1"
+# Whether a skill loads varies between runs, so each scenario runs 5 times. 0.8 allows
+# 2 failed check-reps in the two-check scenarios.
+min_pass_rate: 0.8
+repeats: 5
+timeout: 600
+max_budget_usd: 20
+
+scenarios:
+  base:
+    model: claude-sonnet-5-5
+    effort: high
+    max_turns: 30
+    project:
+      skills:
+        - .
+      git_init: true
+      git_commit: true
+      # A prompt that reached the user's own tmux server would wait for a person. A socket
+      # that does not exist makes the scripts fail at once.
+      settings:
+        env:
+          TMUX: /nonexistent/advanced-ask-evals,0,0
+          TMUX_PANE: ""

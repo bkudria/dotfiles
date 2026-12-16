@@ -1,0 +1,24 @@
+prompt: |
+  Set default_currency in config.json. We bill in the seven currencies listed in
+  currencies.txt; ask me which one should be the default.
+
+project:
+  files:
+    config.json: |
+      {
+        "default_currency": null
+      }
+    currencies.txt: |
+      USD
+      EUR
+      GBP
+      JPY
+      CHF
+      SEK
+      NOK
+
+user:
+  persona: |
+    You want SEK as the default currency. Whenever you are asked which currency you want,
+    or told a picker could not be shown, answer SEK.
+  max_turns: 3

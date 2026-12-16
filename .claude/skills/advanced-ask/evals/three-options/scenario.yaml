@@ -1,0 +1,14 @@
+prompt: |
+  Set log_level in config.json. It can be debug, info or warning; ask me which one I want.
+
+project:
+  files:
+    config.json: |
+      {
+        "log_level": null
+      }
+
+user:
+  persona: |
+    You want the warning level. Whenever you are asked which level you want, answer warning.
+  max_turns: 2
