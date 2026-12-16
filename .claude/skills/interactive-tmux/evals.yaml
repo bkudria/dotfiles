@@ -13,8 +13,7 @@ scenarios:
     effort: high
     max_turns: 40
     # drive needs pseudo-terminals and its own tmux socket, which scuttlerun's
-    # sandbox denies; the sandbox would also move HOME away from the
-    # ~/.claude/skills paths SKILL.md gives.
+    # sandbox denies.
     sandbox:
       enabled: false
     project:

@@ -44,13 +44,13 @@ When the agent should answer or drive a program itself, such as picking a menu o
 ## Basic Usage (One-off Commands)
 
 ```bash
-~/.claude/skills/interactive-tmux/scripts/run-interactive.sh <command> [args...]
+${CLAUDE_SKILL_DIR}/scripts/run-interactive.sh <command> [args...]
 ```
 
 ### Examples
 
 ```bash
-SCRIPTS=~/.claude/skills/interactive-tmux/scripts
+SCRIPTS=${CLAUDE_SKILL_DIR}/scripts
 
 # Get user choice from a list
 framework=$("$SCRIPTS/run-interactive.sh" gum choose "React" "Vue" "Svelte" "Angular")
@@ -74,7 +74,7 @@ file=$("$SCRIPTS/run-interactive.sh" fzf --preview 'cat {}')
 For a smoother UX when asking multiple questions, use interactions. This keeps a single pane open for all commands instead of opening/closing for each one.
 
 ```bash
-SCRIPTS=~/.claude/skills/interactive-tmux/scripts
+SCRIPTS=${CLAUDE_SKILL_DIR}/scripts
 
 # Start an interaction (opens pane, returns ID)
 id=$("$SCRIPTS/start-interaction.sh")
