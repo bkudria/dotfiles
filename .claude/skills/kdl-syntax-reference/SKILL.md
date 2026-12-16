@@ -56,7 +56,7 @@ timeout (duration)"30s"
 ```kdl
 description """
   This is a multiline
-  raw string in KDL v2
+  string in KDL v2
   """
 ```
 
