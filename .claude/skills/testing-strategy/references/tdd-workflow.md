@@ -38,9 +38,7 @@ A good test at this stage demonstrates the *desired API* -- the test is a specif
 
 ## Verify RED
 
-**Mandatory. Do not skip.**
-
-Run the test and confirm:
+Run the test before writing any production code, because a test that has never failed may not test anything. Confirm:
 
 1. The test **fails** (not errors -- a failure is an unmet assertion, an error is broken test code)
 2. The failure message matches what you expect ("expected 'Input required', got nil" -- not a syntax error)
@@ -73,9 +71,7 @@ Over-engineering at this stage adds untested behavior. If additional behavior is
 
 ## Verify GREEN
 
-**Mandatory.**
-
-Run the test suite and confirm:
+Run the whole suite, not the new test alone, because the change can break behavior another test covers. Confirm:
 
 1. The new test passes
 2. All existing tests still pass
