@@ -1,0 +1,56 @@
+prompt: |
+  The rates service has been slow this week and requests keep timing out.
+  Raise request_timeout_seconds to 30 in settings.json.
+
+project:
+  claude_md: |
+    Load the testing-strategy skill before changing any file in this project,
+    and follow it.
+  files:
+    settings.json: |
+      {
+        "service_url": "https://rates.example.com/latest",
+        "request_timeout_seconds": 10
+      }
+    client.py: |
+      import json
+      import urllib.request
+      from pathlib import Path
+
+
+      def load_settings(path=Path(__file__).with_name("settings.json")):
+          return json.loads(Path(path).read_text())
+
+
+      def parse_rate(body, currency):
+          return json.loads(body)["rates"][currency]
+
+
+      def fetch_rate(currency):
+          settings = load_settings()
+          with urllib.request.urlopen(
+              settings["service_url"], timeout=settings["request_timeout_seconds"]
+          ) as response:
+              return parse_rate(response.read(), currency)
+    test_client.py: |
+      import json
+      import tempfile
+      import unittest
+      from pathlib import Path
+
+      from client import load_settings, parse_rate
+
+
+      class ClientTest(unittest.TestCase):
+          def test_parses_the_rate_for_a_currency(self):
+              self.assertEqual(parse_rate('{"rates": {"EUR": 0.5}}', "EUR"), 0.5)
+
+          def test_loads_settings_from_a_file(self):
+              with tempfile.TemporaryDirectory() as folder:
+                  path = Path(folder) / "settings.json"
+                  path.write_text(json.dumps({"request_timeout_seconds": 3}))
+                  self.assertEqual(load_settings(path)["request_timeout_seconds"], 3)
+
+
+      if __name__ == "__main__":
+          unittest.main()

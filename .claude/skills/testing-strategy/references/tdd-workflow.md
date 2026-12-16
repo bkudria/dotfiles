@@ -139,11 +139,11 @@ A test that passes immediately proves nothing about new behavior. It might test 
 
 ## Exceptions
 
-TDD is the default for all production code. The following are recognized exceptions -- confirm with your collaborator before applying them:
+TDD is the default for all production code. The following are recognized exceptions:
 
-- **Throwaway prototypes** -- Code explicitly intended to be discarded after learning. If the agent's own prototype becomes production code, stop and restart with TDD.
-- **Generated code** -- Output from code generators, scaffolding tools, or automated migrations.
-- **Configuration files** -- Static configuration that does not contain logic.
+- **Configuration files** -- Static configuration that does not contain logic. Apply this exception without asking, and say so in the summary. If the change might contain logic, ask.
+- **Throwaway prototypes** -- Code explicitly intended to be discarded after learning. Confirm with your collaborator first. If the agent's own prototype becomes production code, stop and restart with TDD.
+- **Generated code** -- Output from code generators, scaffolding tools, or automated migrations. Confirm with your collaborator first.
 
 If the exception feels like it might be a rationalization, it probably is. Apply the test: would you be comfortable explaining to a colleague why TDD does not apply here?
 
@@ -180,7 +180,7 @@ If the bug is in code without tests, this is an opportunity to add test coverage
 
 ## Plan Review Checklist
 
-Before finalizing an implementation plan, verify each item. Any failure means the plan encodes a code-first workflow and must be restructured. Checks 1, 2 and 5 apply to every change except behavior-preserving edits and confirmed exceptions.
+Before finalizing an implementation plan, verify each item. Any failure means the plan encodes a code-first workflow and must be restructured. Checks 1, 2 and 5 apply to every change except behavior-preserving edits and exceptions (§ Exceptions).
 
 | # | Check | Pass | Fail |
 |---|-------|------|------|

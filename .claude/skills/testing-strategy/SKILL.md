@@ -9,8 +9,6 @@ A framework for making good testing decisions: what to test, at what level, how 
 
 ## When to Use
 
-This skill is MANDATORY in any project with tests. Load it before writing an implementation plan or production code.
-
 **Always load when:**
 - The project has a test directory (spec/, test/, tests/, __tests__/) or co-located test files
 - You are about to plan or write production code changes (not read-only analysis)
@@ -48,10 +46,9 @@ REFACTOR → clean up duplication, improve names, extract helpers
 
 Instructions in this skill to delete, discard, undo, or restart cover only code the agent or its sub-agents wrote in the current task. Code that was already there stays, including a collaborator's uncommitted or untested work: remove only the agent's own edits, and never with a whole-file `git checkout`, `git restore`, `git stash` or `git reset` when the file has other uncommitted changes. When it is unclear who wrote a line, ask.
 
-**Exceptions** (confirm with your collaborator before applying):
-- Throwaway prototypes explicitly intended to be discarded
-- Generated code (code generators, scaffolding, automated migrations)
-- Static configuration files without logic
+**Exceptions** need no failing test first:
+- Static configuration files without logic. Apply this one without asking, and say so in the summary. If the change might contain logic, ask.
+- Throwaway prototypes explicitly intended to be discarded, and generated code (code generators, scaffolding, automated migrations). Confirm with your collaborator first.
 
 See `references/tdd-workflow.md` for the complete workflow with examples, verification steps, and guidance on why test-first order matters.
 

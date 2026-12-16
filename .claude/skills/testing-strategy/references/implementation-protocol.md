@@ -13,7 +13,7 @@ Before each edit to a production file, answer this question:
 | Yes — a test exists and fails for the expected reason | Proceed with the edit |
 | No — no test exists yet | STOP. Write the failing test first |
 | Unsure | STOP. Run the test suite to confirm a failure exists |
-| Not applicable — the edit meets every condition in `tdd-workflow.md` § Behavior-Preserving Edits, or is a confirmed exception (`tdd-workflow.md` § Exceptions) | Confirm the suite is green, then proceed |
+| Not applicable — the edit meets every condition in `tdd-workflow.md` § Behavior-Preserving Edits, or is an exception (`tdd-workflow.md` § Exceptions), confirmed where that section requires it | Confirm the suite is green, then proceed |
 
 Ask this before every production file edit. "Simple" changes, "obvious" fixes, and "just adding a line" are not exempt.
 

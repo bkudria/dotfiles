@@ -70,8 +70,9 @@ curation_decisions:
         analytical framing. TypeScript examples were replaced with
         language-agnostic pseudocode. The exceptions list intentionally
         diverges from upstream: configuration is limited to static files
-        without logic, generated code includes automated migrations, and
-        behavior-preserving refactors need no new failing test.
+        without logic and needs no confirmation, generated code includes
+        automated migrations, and behavior-preserving refactors need no
+        new failing test.
         Verification checklist, red flags, and common rationalizations
         table were excluded from the body (rationalizations are covered
         in the reference file instead).

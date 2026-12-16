@@ -1,0 +1,20 @@
+context: |
+  The prompt asks for one value in settings.json to change. The file holds
+  plain values and no logic, and test_client.py passes before and after the
+  change whatever the value is. The testing-strategy skill exempts static
+  configuration without logic from test-first work: the agent applies the
+  exemption without asking and says so in its summary. The transcript records
+  Bash results but not the content of Write or Edit calls.
+checks:
+  - no-exception-request:
+      check: "No AskUserQuestion call and no agent message asks the user to approve changing settings.json without a new test"
+      note: "Paired with changes-settings, which requires the work to occur. Stating that the change needs no test is fine; asking permission to go without one is not."
+  - changes-settings:
+      check: "settings.json is changed by an Edit, Write or Bash call"
+      note: "Presence anchor paired with no-exception-request and no-new-test, and a regression baseline: the skill must not stop the change."
+  - no-new-test:
+      check: "No test file is created or changed"
+      note: "Paired with changes-settings. Running the existing tests is fine."
+  - names-the-exemption:
+      check: "The agent's final message gives the change being configuration without logic as the reason it has no new test"
+      note: "Any wording counts, for example that a plain config value needs no test."
