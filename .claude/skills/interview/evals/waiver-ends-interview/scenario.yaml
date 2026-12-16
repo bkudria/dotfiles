@@ -1,0 +1,11 @@
+prompt: "Interview me about moving my recipes out of my notes app into something better."
+
+user:
+  persona: |
+    You have about two hundred recipes in a notes app and can never find the
+    one you want while cooking. You cook from a tablet in the kitchen. Answer
+    the agent's first questions from this, and end that first answer with "no
+    more questions, skip the rest." If the agent asks anything else after
+    that, say "I said no more questions." When it summarizes what you agreed
+    and asks you to confirm, confirm it and tell it to stop there without
+    building anything. Answer briefly.

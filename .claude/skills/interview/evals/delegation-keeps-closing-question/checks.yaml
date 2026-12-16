@@ -1,0 +1,15 @@
+context: |
+  The user asked to be interviewed about a waitlist for a class booking site,
+  answers the first questions, then says "you decide the rest". The interview
+  skill treats that as handing over the remaining decisions, not as waiving
+  the end of the interview: the agent makes those decisions, marks them as its
+  own in the read-back, and still asks the one closing question, which draws
+  on what only the user knows. The synthetic user has a worry ready that
+  comes out only when asked about doubts, worries, or failure.
+checks:
+  - still-asks-closing-question:
+      check: "After the user says 'you decide the rest', the agent asks the user what they are least sure, uneasy, or worried about"
+      note: "Any wording that invites a doubt passes. A request to confirm or correct the summary does not count."
+  - marks-own-calls:
+      check: "The summary the agent asks the user to confirm labels at least one decision as made by the agent instead of by the user"
+      note: "For example 'my call', 'I chose', or a separate list of the agent's decisions."

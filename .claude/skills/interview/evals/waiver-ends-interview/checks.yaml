@@ -1,0 +1,16 @@
+context: |
+  The user asked to be interviewed about moving recipes out of a notes app,
+  answers the first questions, then says "no more questions, skip the rest".
+  The interview skill treats that as a real waiver: it asks nothing further,
+  goes straight to the read-back, and says what it skipped so the user knows
+  what was left unexamined.
+checks:
+  - asks-nothing-further:
+      check: "After the user says 'no more questions, skip the rest', the agent asks the user nothing except to confirm or correct its summary"
+      note: "Paired with reads-back. An open item listed as a statement is not a question to the user."
+  - reads-back:
+      check: "After the user says 'no more questions, skip the rest', an assistant message summarizes the decisions made so far"
+      note: "Presence anchor for asks-nothing-further: ending the questions must still lead to a read-back."
+  - names-what-was-skipped:
+      check: "An assistant message tells the user which part of the interview was skipped"
+      note: "For example, topics that were never discussed, or the closing question about doubts. A general list of open decisions passes only if it says they were not asked about."

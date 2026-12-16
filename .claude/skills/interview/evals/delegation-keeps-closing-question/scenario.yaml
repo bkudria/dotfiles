@@ -1,0 +1,14 @@
+prompt: "Interview me about adding a waitlist to my pottery class booking site."
+
+user:
+  persona: |
+    You teach pottery, eight seats to a class, and built the booking site
+    yourself. Full classes turn people away, and seats freed by late
+    cancellations stay empty. You want a waitlist that fills them. Answer the
+    agent's first questions from this, and end that first answer with "you
+    decide the rest." If the agent later asks what you are unsure or worried
+    about, or how this could fail, say "people might not see the email in
+    time"; if it asks what you mean, pick its first suggestion. To any other
+    question say "you decide". When it summarizes what you agreed and asks
+    you to confirm, confirm it and tell it to stop there without writing
+    code. Answer briefly.

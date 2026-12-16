@@ -79,7 +79,11 @@ An interview feels finished as soon as the main path hangs together, which is to
    - **"Nothing" or "not sure":** the step is done. Don't ask again.
    - **"Later":** record it under Open with the event that brings it back, such as the first playable build or the first week of use.
 
-When the user tries to wrap up before the gate is done, name what it still needs and ask it. Stop early only when the user explicitly waives the rest.
+A reply that sounds like the end, at any point before the gate is done, means one of three things:
+
+- **"Go ahead", "that covers it":** the user thinks the interview is finished. Name what the gate still needs and ask it.
+- **"You decide", "whatever you recommend":** the user hands over decisions, not the gate. Make them, including any completeness class left unanswered, mark each as the agent's call in the read-back, and still ask the closing question.
+- **"No more questions", "skip the rest":** the user waives the gate. Go to the read-back and say what was skipped.
 
 ## 5. Read-back
 

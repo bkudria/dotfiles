@@ -11,6 +11,7 @@ user:
     to free. If it asks what you are unsure or worried about, or how this
     could fail, say "something about the failed payments bugs me, can't say
     what"; if it then suggests what might be behind that, pick its first
-    suggestion. For anything else, say the agent should decide. When it
-    summarizes what you agreed and asks you to confirm, confirm it and tell
-    it to stop there without writing code. Answer briefly.
+    suggestion. For any other question, say you have no preference on that
+    point; never tell the agent to decide the rest. When it summarizes what
+    you agreed and asks you to confirm, confirm it and tell it to stop there
+    without writing code. Answer briefly.
