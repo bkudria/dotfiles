@@ -6,7 +6,7 @@
 
 ### Path 1: Nesting Prevention (INTERACTIVE_TMUX_PANE)
 
-When the `INTERACTIVE_TMUX_PANE` environment variable is set to `1`, the script is already running inside an interactive-tmux pane. This happens when an outer script (like `~/.claude/skills/advanced-ask/scripts/ask-choose.sh`) calls `run-interactive.sh` internally, and the outer script was itself wrapped in `run-interactive.sh`.
+When the `INTERACTIVE_TMUX_PANE` environment variable is set to `1`, the script is already running inside an interactive-tmux pane. This happens when an outer script (like advanced-ask's `ask-choose.sh`) calls `run-interactive.sh` internally, and the outer script was itself wrapped in `run-interactive.sh`.
 
 Instead of creating a nested pane, this path:
 1. Calls `calculate_gum_sizing` to determine the correct pane size

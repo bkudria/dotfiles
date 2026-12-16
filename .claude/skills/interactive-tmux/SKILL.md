@@ -90,11 +90,11 @@ db_name=$("$SCRIPTS/run-interactive.sh" gum input --placeholder "Database name")
 
 ### Auto-Detection
 
-When an interaction is active, `run-interactive.sh` **automatically detects and reuses it**. This means scripts that use `run-interactive.sh` (like the `~/.claude/skills/advanced-ask/scripts/ask-*.sh` scripts) work seamlessly with interactions -- no code changes needed.
+When an interaction is active, `run-interactive.sh` **automatically detects and reuses it**. This means scripts that use `run-interactive.sh` (like the advanced-ask skill's `ask-*.sh` scripts) work seamlessly with interactions -- no code changes needed.
 
 ```bash
 # These ask-* scripts automatically use the interaction!
-ASK=~/.claude/skills/advanced-ask/scripts
+# ASK is the scripts directory that the advanced-ask skill names.
 id=$("$SCRIPTS/start-interaction.sh")
 color=$("$ASK/ask-choose.sh" --header "Color" "Red" "Green" "Blue")
 name=$("$ASK/ask-input.sh" --header "Name")
@@ -105,7 +105,7 @@ name=$("$ASK/ask-input.sh" --header "Name")
 
 - **Dynamic pane sizing**: For `gum choose`/`gum filter`, automatically sizes the pane height and gum `--height` to match the number of options (capped at 80% of window height). Works for both one-off panes and interactions (pane resizes between questions).
 - **Opens beside the agent's pane**: Splits the pane the agent runs in, wherever the user has moved focus: side by side when that pane is landscape, stacked when it is portrait. When the user is viewing another window, the prompt rings the terminal bell, so tmux flags the agent's window in the status line
-- **Nesting prevention**: Scripts that call `run-interactive.sh` internally (like `~/.claude/skills/advanced-ask/scripts/ask-*.sh`) can themselves be wrapped in `run-interactive.sh` without creating double panes
+- **Nesting prevention**: Scripts that call `run-interactive.sh` internally (like advanced-ask's `ask-*.sh`) can themselves be wrapped in `run-interactive.sh` without creating double panes
 - **Clean UX**: The user only sees the TUI, not any setup commands
 - **Auto-closes**: One-off panes close automatically; interactions close when ended
 - **Captures output**: Returns stdout from the command. Its stderr shows in the pane and never reaches the caller (gum draws its interface there), so to debug a wrapped script, write its debug output to a file
