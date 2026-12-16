@@ -5,12 +5,14 @@
 
 set -uo pipefail
 
-SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)"
+SKILL="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-fake_home=$(mktemp -d)
-trap 'rm -rf "$fake_home"' EXIT
-stub_dir="$fake_home/.claude/skills/interactive-tmux/scripts"
-mkdir -p "$stub_dir"
+root=$(mktemp -d)
+trap 'rm -rf "$root"' EXIT
+SCRIPTS="$root/skills/advanced-ask/scripts"
+stub_dir="$root/skills/interactive-tmux/scripts"
+mkdir -p "${SCRIPTS%/*}" "$stub_dir"
+cp -R "$SKILL/scripts" "${SCRIPTS%/*}/"
 cat > "$stub_dir/run-interactive.sh" <<'STUB'
 #!/bin/bash
 # Stand-in for the tmux runner: say that a prompt opened, with its arguments.
@@ -32,7 +34,7 @@ report() {
 for script in "$SCRIPTS"/ask-*.sh; do
     name=$(basename "$script")
     for flag in --help -h; do
-        output=$(HOME="$fake_home" "$script" "$flag" < /dev/null 2>/dev/null)
+        output=$("$script" "$flag" < /dev/null 2>/dev/null)
         status=$?
         problem=""
         if [[ "$output" == *"PROMPT OPENED"* ]]; then
@@ -48,7 +50,7 @@ for script in "$SCRIPTS"/ask-*.sh; do
     done
 done
 
-offered=$(HOME="$fake_home" "$SCRIPTS/ask-choose.sh" --header "Which flag?" --version --help < /dev/null 2>&1)
+offered=$("$SCRIPTS/ask-choose.sh" --header "Which flag?" --version --help < /dev/null 2>&1)
 problem=""
 [[ "$offered" == *"PROMPT OPENED"*"--version"*"--help"* ]] || problem="got '$offered'"
 report "ask-choose.sh still offers an option named --help after other arguments" "$problem"

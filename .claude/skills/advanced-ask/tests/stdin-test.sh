@@ -7,12 +7,14 @@
 
 set -uo pipefail
 
-SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)"
+SKILL="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-fake_home=$(mktemp -d)
-trap 'rm -rf "$fake_home"' EXIT
-stub_dir="$fake_home/.claude/skills/interactive-tmux/scripts"
-mkdir -p "$stub_dir"
+root=$(mktemp -d)
+trap 'rm -rf "$root"' EXIT
+SCRIPTS="$root/skills/advanced-ask/scripts"
+stub_dir="$root/skills/interactive-tmux/scripts"
+mkdir -p "${SCRIPTS%/*}" "$stub_dir"
+cp -R "$SKILL/scripts" "${SCRIPTS%/*}/"
 cat > "$stub_dir/run-interactive.sh" <<'STUB'
 #!/bin/bash
 # Stand-in for the tmux runner: answer with the first option after "--".
@@ -27,9 +29,9 @@ failures=0
 expect_answer() {
     local name="$1" expected="$2"
     shift 2
-    local out="$fake_home/out"
+    local out="$root/out"
     : > "$out"
-    (sleep 30 | HOME="$fake_home" "$@" > "$out" 2>&1) 2>/dev/null &
+    (sleep 30 | "$@" > "$out" 2>&1) 2>/dev/null &
     local pid=$!
     for _ in $(seq 30); do
         [[ -s "$out" ]] && break
@@ -54,7 +56,7 @@ expect_answer "ask-choose with args ignores open stdin" "Red" \
 expect_answer "ask-multi with args ignores open stdin" "Red" \
     "$SCRIPTS/ask-multi.sh" --header "Pick" Red Green
 
-piped=$(printf '%s\n' Blue Green | HOME="$fake_home" "$SCRIPTS/ask-choose.sh" --header "Pick")
+piped=$(printf '%s\n' Blue Green | "$SCRIPTS/ask-choose.sh" --header "Pick")
 if [[ "$piped" == "Blue" ]]; then
     echo "ok   ask-choose still reads piped options when given no args"
 else

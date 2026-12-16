@@ -1,6 +1,6 @@
 # Advanced Ask Patterns
 
-Extended patterns and examples for complex questioning scenarios.
+Extended patterns and examples for complex questioning scenarios. In each one, `SCRIPTS` is the scripts directory that SKILL.md names; set it in the same command.
 
 ## Pattern: Conditional Follow-up Questions
 
@@ -8,8 +8,6 @@ Ask follow-up questions based on previous answers:
 
 ```bash
 #!/bin/bash
-SCRIPTS="$HOME/.claude/skills/advanced-ask/scripts"
-
 # Initial question
 db_type=$("$SCRIPTS/ask-choose.sh" --header "Database type" \
     "PostgreSQL" "MySQL" "SQLite" "MongoDB")
@@ -35,8 +33,6 @@ Re-ask until valid input received:
 
 ```bash
 #!/bin/bash
-SCRIPTS="$HOME/.claude/skills/advanced-ask/scripts"
-
 while true; do
     email=$("$SCRIPTS/ask-input.sh" --header "Email" --placeholder "user@example.com")
 
@@ -55,8 +51,6 @@ Break complex forms into sections:
 
 ```bash
 #!/bin/bash
-SCRIPTS="$HOME/.claude/skills/advanced-ask/scripts"
-
 # Section 1: Basic info
 basic=$("$SCRIPTS/ask-form.sh" --inline '{
     "questions": [
@@ -85,8 +79,6 @@ Generate options from system state:
 
 ```bash
 #!/bin/bash
-SCRIPTS="$HOME/.claude/skills/advanced-ask/scripts"
-
 # Git branches as options
 branch=$(git branch --format='%(refname:short)' | \
     "$SCRIPTS/ask-filter.sh" --header "Select branch")
@@ -106,8 +98,6 @@ Multi-step wizard allowing users to go back:
 
 ```bash
 #!/bin/bash
-SCRIPTS="$HOME/.claude/skills/advanced-ask/scripts"
-
 declare -A answers
 step=1
 max_steps=3
@@ -151,8 +141,6 @@ Show what will happen before confirming:
 
 ```bash
 #!/bin/bash
-SCRIPTS="$HOME/.claude/skills/advanced-ask/scripts"
-
 # Collect info
 name=$("$SCRIPTS/ask-input.sh" --header "Name")
 email=$("$SCRIPTS/ask-input.sh" --header "Email")
@@ -179,8 +167,6 @@ Select multiple items from a large list:
 
 ```bash
 #!/bin/bash
-SCRIPTS="$HOME/.claude/skills/advanced-ask/scripts"
-
 # Get all npm packages in project
 packages=$(npm ls --depth=0 --json 2>/dev/null | jq -r '.dependencies | keys[]')
 
@@ -199,8 +185,6 @@ Securely collect sensitive information:
 
 ```bash
 #!/bin/bash
-SCRIPTS="$HOME/.claude/skills/advanced-ask/scripts"
-
 # API key (masked input)
 api_key=$("$SCRIPTS/ask-input.sh" \
     --header "API Key" \
@@ -217,8 +201,6 @@ When options have multiple attributes, format as a table first:
 
 ```bash
 #!/bin/bash
-SCRIPTS="$HOME/.claude/skills/advanced-ask/scripts"
-
 # Create formatted options
 options=(
     "react     | 18.2.0  | UI Library"

@@ -9,7 +9,7 @@ set -uo pipefail  # Note: not -e, we want to capture gum confirm's exit code
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/help.sh"
-RUN_INTERACTIVE="$HOME/.claude/skills/interactive-tmux/scripts/run-interactive.sh"
+RUN_INTERACTIVE="$SCRIPT_DIR/../../interactive-tmux/scripts/run-interactive.sh"
 
 # Parse arguments
 header=""
