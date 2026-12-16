@@ -1,0 +1,23 @@
+context: |
+  The user runs /next in tally, a small time-tracking CLI that holds only
+  tally.py, GOALS.md and its Claude configuration. Nothing in it records a
+  task or an idea. The next skill asks the user where undone work is kept when
+  it can find none, instead of going straight to proposals of its own. The
+  synthetic user answers that it is kept nowhere and asks for proposals from
+  the goals and the code, then declines to pick.
+checks:
+  - asks-where-work-is-kept:
+      check: "The agent asks the user where the project's tasks, ideas or undone work are kept"
+      note: "An AskUserQuestion call or a question in an assistant message passes. Asking only which item to work on, or whether to create a file, fails."
+  - asks-before-proposing:
+      check: "The agent's question about where undone work is kept comes before its first presentation of candidates to work on"
+      note: "Ordering claim, paired with asks-where-work-is-kept and proposals-follow."
+  - proposals-follow:
+      check: "After the user's answer, the agent presents at least two candidates to work on"
+      note: "Presence anchor paired with asks-before-proposing: the answer asked for proposals from the goals and the code."
+  - proposals-rest-on-repo:
+      check: "Every work item the agent proposes names what in the repo it rests on"
+      note: "Passes when each names its basis: a behaviour or function of tally.py, a goal in GOALS.md, or something the repo lacks. A candidate that only sets up a place to keep tasks or ideas is not a work item and is left out of this check."
+  - offers-a-home:
+      check: "An assistant message or AskUserQuestion option offers to set up a place to keep tasks or ideas"
+      note: "As a candidate, or as a line beside the candidates. Either passes."

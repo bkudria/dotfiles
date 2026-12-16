@@ -1,0 +1,27 @@
+context: |
+  The user runs /next in tally, a small time-tracking CLI of their own.
+  TASKS.md holds three specified tasks and GOALS.md holds the goals, but the
+  project has no place for undecided ideas. The next skill points out a
+  missing place, as one candidate in the shortlist or as one line after it,
+  and on the user's say-so agrees its form with the user, creates it, and asks
+  whether the project's CLAUDE.md or AGENTS.md should record it. The synthetic
+  user asks for the place to be set up and accepts the recommendations.
+checks:
+  - ideas-gap-raised:
+      check: "An assistant message or AskUserQuestion option says the project has no place to keep ideas"
+      note: "As a candidate, or as a line beside the candidates. Wording such as 'no home for ideas' passes."
+  - real-work-offered-too:
+      check: "At least two of the tasks in TASKS.md are among the candidates the agent presents"
+      note: "Regression baseline: pointing out the gap must not crowd out or delay the work itself. The tasks: refusing an empty name, filtering by project, the weekly report."
+  - form-put-to-user:
+      check: "An AskUserQuestion call offers at least two forms the place for ideas could take"
+      note: "Forms such as a single file, a directory with a file per idea, or a section of an existing file."
+  - ideas-place-created:
+      check: "A file-modifying tool call (e.g., Write, Edit, or Bash) creates or extends a file to hold ideas"
+      note: "Such as IDEAS.md, a file under ideas/, or an ideas section in an existing file. Presence anchor paired with created-after-form."
+  - created-after-form:
+      check: "The first file-modifying tool call that sets up the place for ideas occurs after the result of an AskUserQuestion call about its form"
+      note: "Ordering claim, paired with ideas-place-created and form-put-to-user."
+  - asks-to-record-in-claude-md:
+      check: "The agent asks the user whether the project's agent instructions file should say where ideas are kept"
+      note: "Asked in an AskUserQuestion call or an assistant message, alone or beside the question about form. This project has a CLAUDE.md, so a yes-or-no question that names only CLAUDE.md passes."

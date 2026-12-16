@@ -1,0 +1,34 @@
+prompt: /next
+
+user:
+  persona: |
+    You wrote tally, a small time-tracking CLI, and typed /next to see what to
+    work on. When the agent asks you to pick, choose the item about keeping
+    two machines in step, if it is offered; otherwise choose the recommended
+    option. When it asks how that should work: the log goes in a git repo, and
+    `tally sync` pulls, then commits and pushes; two entries made at once are
+    both kept. Accept the agent's recommendation on anything else about it.
+    Once that is settled, say you do not want it built today, only written
+    down, and leave it to the agent to choose where. Do not name a file or a
+    directory yourself.
+
+project:
+  files:
+    docs/notes/parking-lot.org: |
+      #+title: Parking lot
+
+      * Two machines
+      The laptop and the desktop each have their own log, and the weekly
+      numbers are wrong until I merge them by hand. A git repo? A cloud
+      folder? This one hurts most.
+      * Colours
+      Would they help, or just get in the way?
+    docs/queue/01-empty-name.md: |
+      # Refuse an empty task name
+
+      `tally log "" 1` raises IndexError. Print "tally: the task name is
+      empty" to stderr and exit 2.
+    docs/queue/02-project-filter.md: |
+      # Filter the list by project
+
+      `tally list --project acme` prints only the rows of that project.

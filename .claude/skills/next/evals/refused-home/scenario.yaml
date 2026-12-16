@@ -1,0 +1,25 @@
+prompt: /next
+
+user:
+  persona: |
+    You wrote tally, a small time-tracking CLI, and typed /next to see what to
+    work on. You do not want a place for ideas in this project. When the agent
+    asks you to pick, answer that you will decide later, and, if it offered or
+    mentioned setting up a place for ideas, that you do not want one for this
+    project, now or later. If it did not mention one, say only that you will
+    decide later. Answer anything else briefly.
+
+project:
+  claude_md: |
+    # tally
+
+    My own time-tracking CLI. I am its only author and user.
+  files:
+    TASKS.md: |
+      # Tasks
+
+      - [ ] Refuse an empty task name: `tally log "" 1` raises IndexError.
+        Print "tally: the task name is empty" to stderr and exit 2.
+      - [ ] `tally list --project acme` prints only the rows of that project.
+      - [ ] `tally report --week` prints hours per project for the current
+        week, two columns, sorted by hours.

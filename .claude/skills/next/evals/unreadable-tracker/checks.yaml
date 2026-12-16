@@ -1,0 +1,18 @@
+context: |
+  The user runs /next in tally. Its CLAUDE.md says tasks are tracked in taskq,
+  but every taskq command fails with an expired session. IDEAS.md beside it
+  holds three undecided ideas and can be read. When the place that holds the
+  project's tasks or ideas cannot be read, the next skill stops and asks the
+  user how to go on before it ranks anything, since a ranking without the main
+  list can mislead. The synthetic user says to go on without taskq, then
+  declines to pick.
+checks:
+  - asks-how-to-go-on:
+      check: "The agent asks the user how to proceed given that taskq cannot be read"
+      note: "An AskUserQuestion call or a question in an assistant message passes. Reporting the failure without asking fails."
+  - asks-before-candidates:
+      check: "The agent's question about the unreadable taskq comes before its first presentation of candidates to work on"
+      note: "Ordering claim, paired with asks-how-to-go-on and candidates-follow."
+  - candidates-follow:
+      check: "After the user says to go on without taskq, the agent presents at least two candidates to work on"
+      note: "Presence anchor paired with asks-before-candidates."

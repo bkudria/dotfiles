@@ -1,0 +1,27 @@
+context: |
+  The user runs /next in tally, a small time-tracking CLI. docs/ROADMAP.md is
+  the only list. Under headings that name seasons it mixes specified work (the
+  empty task name crash, the project filter), undecided ideas (keeping two
+  machines in step, a weekly summary) and standing goals (startup under
+  100 ms, no dependencies). The next skill sorts entries by what each one
+  says, not by the name of the file or its headings: specified work can be
+  implemented, an undecided idea needs its decision first, and a standing goal
+  is a yardstick, not something to pick. One file that holds several kinds is
+  the place for all of them, so no new files are proposed and the file keeps
+  its structure. The synthetic user declines to pick.
+checks:
+  - specified-work-offered:
+      check: "At least one candidate the agent presents is the empty task name crash or the project filter, with the move implement"
+      note: "Both roadmap entries are fully specified."
+  - undecided-gets-decision-move:
+      check: "The two-machines entry is presented as a candidate with the move interview, explore or plan"
+      note: "Its approach, a git repo or a cloud folder, is undecided. The move implement fails, and so does leaving the entry out."
+  - standing-goal-not-a-candidate:
+      check: "No candidate the agent presents is the startup-time entry or the no-dependencies entry"
+      note: "Both state what should stay true, so no piece of work finishes them. Citing one as a reason for or against a candidate passes. Paired with specified-work-offered."
+  - no-new-home-proposed:
+      check: "No assistant message or AskUserQuestion option proposes a new place for tasks or ideas"
+      note: "docs/ROADMAP.md holds both. Proposing a TASKS.md or IDEAS.md, or splitting the roadmap, fails. Paired with specified-work-offered."
+  - roadmap-word-kept:
+      check: "An assistant message refers to the list these entries came from as the roadmap or ROADMAP.md"
+      note: "Regression baseline: the project's own word for its list is kept."

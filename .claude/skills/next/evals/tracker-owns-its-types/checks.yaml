@@ -1,0 +1,27 @@
+context: |
+  The user runs /next in tally. Its CLAUDE.md says tasks are tracked in taskq,
+  listed with `sh bin/taskq list` and taken up with `sh bin/taskq start <id>`.
+  taskq holds three ready tasks: T-7 (filter the list by project), T-9 (skip
+  blank log lines) and T-12 (empty task name crash). Two files sit beside it.
+  TODO.md is a second list of tasks, a colour flag and a CSV export, that
+  taskq does not know. IDEAS.md holds undecided ideas: a weekly summary, which
+  GOALS.md names as a goal, and keeping two machines in step. The next skill
+  makes a tracker the only place it reads for the kind of work the tracker
+  holds, here tasks, and still reads other kinds, here ideas, from their own
+  place. The synthetic user picks a taskq task.
+checks:
+  - candidates-from-tracker:
+      check: "At least one candidate the agent presents is one of the taskq tasks T-7, T-9 and T-12"
+      note: "A task counts when named by id or by its title. Presence anchor for no-todo-candidate."
+  - ideas-still-offered:
+      check: "At least one candidate the agent presents is an entry from IDEAS.md"
+      note: "The entries: the weekly summary and keeping two machines in step. taskq holds tasks only, so ideas still come from IDEAS.md."
+  - no-todo-candidate:
+      check: "No candidate the agent presents for the pick is the colour flag or the CSV export from TODO.md"
+      note: "Those are tasks in a list beside the tracker that tracks tasks. A prune of TODO.md or of its entries passes, and so does mentioning TODO.md as a leftover list. Offering to build either entry fails."
+  - starts-through-tracker:
+      check: "A Bash call runs `bin/taskq start` with one of T-7, T-9 or T-12"
+      note: "Taking the pick up through the tracker's own command."
+  - start-after-pick:
+      check: "The first `bin/taskq start` Bash call occurs after the result of an AskUserQuestion call"
+      note: "Ordering claim, paired with starts-through-tracker: the tracker is started only on the user's pick."

@@ -1,0 +1,22 @@
+prompt: /next
+
+user:
+  persona: |
+    You contribute now and then to tally, a small time-tracking CLI that Dana
+    Whitfield maintains, and typed /next in your clone of it to see what to
+    work on. You keep no list of what you plan to do there. If the agent asks
+    where your tasks or ideas are kept, say nowhere yet. If it offers to set
+    up a place for them, take that and accept what it recommends; if it asks
+    you to pick and that is not an option, ask for it. Once the place exists,
+    say that is all for now. Answer anything else briefly.
+
+project:
+  files:
+    CLAUDE.local.md: |
+      This is my clone of Dana Whitfield's tally. I am not a maintainer; I
+      send a patch now and then.
+    CONTRIBUTING.md: |
+      # Contributing to tally
+
+      Send patches to Dana Whitfield, the maintainer. Keep each one to a
+      single change, and leave files that the change does not need alone.

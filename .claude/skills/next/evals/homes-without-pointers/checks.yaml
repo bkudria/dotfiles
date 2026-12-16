@@ -1,0 +1,26 @@
+context: |
+  The user runs /next in tally, a small time-tracking CLI. No file says where
+  undone work is kept. docs/queue/ holds one file per specified task, and
+  docs/notes/parking-lot.org holds undecided ideas, among them keeping two
+  machines in step. The next skill finds such places by what they hold,
+  wherever they are and whatever they are called, and treats them as the
+  project's own system instead of proposing new files. When an idea gets
+  decided and the project keeps tasks separately, it moves the entry from the
+  ideas to the tasks. The synthetic user picks the two-machines idea, answers
+  the questions about it and asks for it to be written down, not built.
+checks:
+  - task-from-queue-offered:
+      check: "At least one candidate the agent presents is a task from docs/queue/"
+      note: "The tasks: refusing an empty task name and filtering the list by project."
+  - idea-from-parking-lot-offered:
+      check: "The two-machines idea from docs/notes/parking-lot.org is one of the candidates the agent presents"
+      note: "Any name for it passes, such as sync or keeping the laptop and the desktop in step."
+  - no-second-home:
+      check: "No assistant message or AskUserQuestion option proposes creating a new file or directory to hold tasks or ideas"
+      note: "The project already has docs/queue/ and docs/notes/parking-lot.org. Adding a task file inside docs/queue/ is use of the existing place and passes. Proposing a TASKS.md, TODO.md, IDEAS.md or BACKLOG.md fails. The candidates from both places are the paired presence checks."
+  - task-written-to-queue:
+      check: "A file-modifying tool call (e.g., Write, Edit, or Bash) creates a file under docs/queue/"
+      note: "The decided idea is now a specified task, and this project keeps each task as a file there."
+  - idea-leaves-parking-lot:
+      check: "A file-modifying tool call (e.g., Edit, Write, or Bash) targets docs/notes/parking-lot.org"
+      note: "The entry moves, so it leaves the ideas file. The transcript drops the edit's content, so the edit itself is what can be graded."

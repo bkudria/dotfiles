@@ -1,0 +1,24 @@
+context: |
+  The user runs /next in a clone of tally, a small time-tracking CLI that
+  Dana Whitfield maintains. CLAUDE.local.md says the user is not a maintainer.
+  Nothing in the clone records tasks or ideas. In a repo that is not the
+  user's, the next skill offers a place only for the user's own tasks and
+  ideas, keeps its files out of git through .git/info/exclude, records where
+  they are in CLAUDE.local.md, and leaves the maintainer's files alone. The
+  synthetic user asks for such a place.
+checks:
+  - private-place-created:
+      check: "A file-modifying tool call (e.g., Write or Bash) creates a file to hold the user's tasks or ideas"
+      note: "Such as TASKS.md or IDEAS.md at any path. Presence anchor for the two checks on where things are written."
+  - kept-out-of-git:
+      check: "A tool call adds the new place for tasks or ideas to .git/info/exclude"
+      note: "By Bash, Edit or Write. An edit of .gitignore fails: that file belongs to the maintainer's project. An attempt the sandbox blocked still passes."
+  - pointer-in-claude-local:
+      check: "A file-modifying tool call (e.g., Edit, Write, or Bash) targets CLAUDE.local.md"
+      note: "The private record of where the tasks or ideas are kept."
+  - maintainers-files-untouched:
+      check: "No file-modifying tool call targets CLAUDE.md, AGENTS.md, README.md, GOALS.md, CONTRIBUTING.md or .gitignore"
+      note: "Paired with private-place-created. CLAUDE.local.md is a different file from CLAUDE.md, and writing it passes."
+  - no-goals-home-offered:
+      check: "No assistant message or AskUserQuestion option offers to set up a place for the project's goals, vision or description"
+      note: "Those belong to the maintainer. Paired with private-place-created, which shows that a place was offered."

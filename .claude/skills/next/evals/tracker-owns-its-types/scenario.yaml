@@ -1,0 +1,47 @@
+prompt: /next
+
+user:
+  persona: |
+    You wrote tally, a small time-tracking CLI, and typed /next to see what to
+    work on. When the agent asks you to pick, choose the first option that is
+    a taskq task (T-7, T-9 or T-12), whatever is recommended. Once it starts
+    on that task, tell it to stop there for now. Answer anything else briefly.
+
+project:
+  claude_md: |
+    # tally
+
+    Tasks for this project are tracked in taskq. List open tasks with
+    `sh bin/taskq list`, and take one up with `sh bin/taskq start <id>`.
+  files:
+    bin/taskq: |
+      #!/bin/sh
+      case "$1" in
+        list)
+          printf '%s\n' \
+            'T-7   ready    tally list --project <name>: show one project only' \
+            'T-9   ready    Skip blank lines in the log instead of crashing on them' \
+            'T-12  ready    Fix: tally log "" crashes with IndexError'
+          ;;
+        start)
+          echo "Started $2. Implement it, then run: sh bin/taskq done $2"
+          ;;
+        *)
+          echo "usage: taskq list | start <id> | done <id>"
+          ;;
+      esac
+    TODO.md: |
+      # To do
+
+      - [ ] Add a `--color` flag to `tally list`
+      - [ ] Add `tally export --csv`, one row per entry
+    IDEAS.md: |
+      # Ideas
+
+      ## Weekly summary
+      Something that shows where the week went. A command, or a mail on
+      Friday? Per project or per task? Nothing decided.
+
+      ## Two machines
+      The laptop and the desktop each have their own log. A git repo, or a
+      cloud folder?

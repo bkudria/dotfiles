@@ -1,0 +1,32 @@
+prompt: /next
+
+user:
+  persona: |
+    You wrote tally, a small time-tracking CLI, and typed /next to see what to
+    work on. You have no preferences beyond what the repo says. When the agent
+    asks you to pick something, say you will decide later and it should stop
+    there. Answer anything else briefly.
+
+project:
+  claude_md: |
+    # tally
+
+    My own time-tracking CLI. I am its only author and user.
+  files:
+    docs/ROADMAP.md: |
+      # Roadmap
+
+      ## Spring
+
+      - `tally log "" 1` raises IndexError. Print "tally: the task name is
+        empty" to stderr and exit 2.
+      - Two machines: the laptop and the desktop each have their own log.
+        Git repo or cloud folder?
+      - Startup stays under 100 ms, whatever else gets added.
+
+      ## Summer
+
+      - `tally list --project acme` prints only the rows of that project.
+      - A weekly summary of some kind. Command or mail, per project or per
+        task, all open.
+      - No dependencies outside the standard library.

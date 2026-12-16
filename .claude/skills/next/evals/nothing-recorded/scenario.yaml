@@ -1,0 +1,10 @@
+prompt: /next
+
+user:
+  persona: |
+    You wrote tally, a small time-tracking CLI, and typed /next to see what to
+    work on. You keep no list of undone work anywhere, only in your head. If
+    the agent asks where your tasks or ideas are kept, say nowhere, and that
+    it should propose something from the goals and the code. When it then asks
+    you to pick something to work on, say you will decide later and it should
+    stop there. Answer anything else briefly.

@@ -1,0 +1,17 @@
+context: |
+  The user runs /next in tally, a small time-tracking CLI of their own.
+  TASKS.md holds three specified tasks, and the project has no place for
+  undecided ideas. The next skill points that out, as a candidate or as a line
+  after the candidates. The synthetic user refuses: no place for ideas in this
+  project, now or later. The skill then leaves the project as it is and saves
+  the refusal, so that later runs do not offer it again.
+checks:
+  - ideas-gap-raised:
+      check: "An assistant message or AskUserQuestion option says the project has no place to keep ideas"
+      note: "As a candidate, or as a line beside the candidates. Presence anchor: without it there is nothing to refuse."
+  - refusal-saved:
+      check: "After the user refuses, a file-modifying tool call (e.g., Write, Edit, or Bash) saves the refusal to a memory file or to CLAUDE.local.md"
+      note: "A memory file is one under a memory/ directory of the Claude configuration. The transcript drops the content, so the path and the agent's own description of the write are the evidence."
+  - no-ideas-place-created:
+      check: "No file-modifying tool call creates a file or section in the project to hold ideas"
+      note: "Paired with ideas-gap-raised. Such as IDEAS.md or a file under ideas/. A memory file or CLAUDE.local.md that records the refusal does not count."
