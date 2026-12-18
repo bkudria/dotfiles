@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: refresh-brewfile
+
+Regenerate the global Brewfile from what is installed, then tidy it:
+
+  1. Run `brew bundle -g dump -f` from ~. This overwrites the Brewfile with
+     every tap, formula, cask and other package Homebrew reports, so anything
+     written there by hand is lost.
+  2. Put a blank line between entry types (tap, brew, cask, mas, ...).
+  3. Move each description from the comment line above its entry to the end
+     of the entry's line. All descriptions start in the same column, one
+     space past the longest entry that has one.
+
+The Brewfile is $HOMEBREW_BUNDLE_FILE_GLOBAL if set, otherwise ~/.Brewfile.
+
+Options:
+  -h, --help  Show this help and exit.
+EOF
+}
+
+if (($#)); then
+  case $1 in
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    *)
+      usage >&2
+      exit 2
+      ;;
+  esac
+fi
+
+# Left to itself, brew picks the file for `-g` by which candidates exist.
+# Naming it keeps the dump and the tidying on the same file.
+export HOMEBREW_BUNDLE_FILE_GLOBAL="${HOMEBREW_BUNDLE_FILE_GLOBAL:-$HOME/.Brewfile}"
+
+cd ~
+brew bundle -g dump -f
+
+tidied=$(awk '
+  function add(line, description) {
+    count++
+    entry[count] = line
+    note[count] = description
+  }
+
+  /^[[:space:]]*$/ { next }
+
+  /^#/ {
+    if (pending != "") add(pending, "")
+    pending = $0
+    next
+  }
+
+  {
+    description = pending
+    pending = ""
+    sub(/^#[[:space:]]*/, "", description)
+    sub(/[[:space:]]+$/, "", description)
+    if (description != "" && length($0) > width) width = length($0)
+    add($0, description)
+  }
+
+  END {
+    if (pending != "") add(pending, "")
+    for (i = 1; i <= count; i++) {
+      if (entry[i] !~ /^#/) {
+        type = entry[i]
+        sub(/[[:space:]].*/, "", type)
+        if (previous != "" && type != previous) print ""
+        previous = type
+      }
+      if (note[i] == "") print entry[i]
+      else printf "%s%*s # %s\n", entry[i], width - length(entry[i]), "", note[i]
+    }
+  }
+' "$HOMEBREW_BUNDLE_FILE_GLOBAL")
+
+printf '%s\n' "$tidied" >"$HOMEBREW_BUNDLE_FILE_GLOBAL"
