@@ -25,6 +25,7 @@ end) as $name |
  end) as $effort |
 ([$effort, (if .derived.ultracode == true then "⋔" else empty end)]
   | map(select(. != "")) | join(" ")) as $badges |
-# Trailing space pads the badges from the segment edge; ZWNJ (\u200C) keeps
-# ccstatusline's whitespace-trimmer from eating the space.
-if $badges == "" then $name else $name + " " + $badges + " \u200C" end
+# A trailing braille blank (\u2800) pads the badges from the segment edge. It
+# draws as an empty cell without being whitespace, which ccstatusline trims, or
+# an invisible character, which Claude Code spells out as its code point.
+if $badges == "" then $name else $name + " " + $badges + "\u2800" end
