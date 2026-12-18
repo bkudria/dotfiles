@@ -16,6 +16,8 @@ Regenerate the global Brewfile from what is installed, then tidy it:
      space past the longest entry that has one. A description that would run
      past column 140 wraps between words and continues in that column on the
      lines below; a single word too long to fit stays whole.
+  4. Start the file with the Emacs mode line `# -*- mode: ruby -*-` and a
+     blank line, so Emacs opens it in ruby-mode.
 
 The Brewfile is $HOMEBREW_BUNDLE_FILE_GLOBAL if set, otherwise ~/.Brewfile.
 
@@ -70,6 +72,7 @@ tidied=$(awk -v limit=140 '
 
   END {
     if (pending != "") add(pending, "")
+    print "# -*- mode: ruby -*-\n"
     for (i = 1; i <= count; i++) {
       if (entry[i] !~ /^#/) {
         type = entry[i]
