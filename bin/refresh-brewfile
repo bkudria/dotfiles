@@ -10,7 +10,7 @@ Regenerate the global Brewfile from what is installed, then tidy it:
   1. Run `brew bundle -g dump -f` from ~. This overwrites the Brewfile with
      every tap, formula, cask and other package Homebrew reports, so anything
      written there by hand is lost.
-  2. Put a blank line between entry types (tap, brew, cask, mas, ...).
+  2. Put three blank lines between entry types (tap, brew, cask, mas, ...).
   3. Move each description from the comment line above its entry to the end
      of the entry's line. All descriptions start in the same column, one
      space past the longest entry that has one. A description that would run
@@ -74,7 +74,7 @@ tidied=$(awk -v limit=140 '
       if (entry[i] !~ /^#/) {
         type = entry[i]
         sub(/[[:space:]].*/, "", type)
-        if (previous != "" && type != previous) print ""
+        if (previous != "" && type != previous) printf "\n\n\n"
         previous = type
       }
       if (note[i] == "") {
