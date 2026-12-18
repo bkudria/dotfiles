@@ -13,7 +13,9 @@ Regenerate the global Brewfile from what is installed, then tidy it:
   2. Put a blank line between entry types (tap, brew, cask, mas, ...).
   3. Move each description from the comment line above its entry to the end
      of the entry's line. All descriptions start in the same column, one
-     space past the longest entry that has one.
+     space past the longest entry that has one. A description that would run
+     past column 140 wraps between words and continues in that column on the
+     lines below; a single word too long to fit stays whole.
 
 The Brewfile is $HOMEBREW_BUNDLE_FILE_GLOBAL if set, otherwise ~/.Brewfile.
 
@@ -42,7 +44,7 @@ export HOMEBREW_BUNDLE_FILE_GLOBAL="${HOMEBREW_BUNDLE_FILE_GLOBAL:-$HOME/.Brewfi
 cd ~
 brew bundle -g dump -f
 
-tidied=$(awk '
+tidied=$(awk -v limit=140 '
   function add(line, description) {
     count++
     entry[count] = line
@@ -75,8 +77,21 @@ tidied=$(awk '
         if (previous != "" && type != previous) print ""
         previous = type
       }
-      if (note[i] == "") print entry[i]
-      else printf "%s%*s # %s\n", entry[i], width - length(entry[i]), "", note[i]
+      if (note[i] == "") {
+        print entry[i]
+        continue
+      }
+      line = sprintf("%s%*s #", entry[i], width - length(entry[i]), "")
+      words = split(note[i], word, " ")
+      for (w = 1; w <= words; w++) {
+        has_words = length(line) > width + 2
+        if (has_words && length(line) + 1 + length(word[w]) > limit) {
+          print line
+          line = sprintf("%*s #", width, "")
+        }
+        line = line " " word[w]
+      }
+      print line
     }
   }
 ' "$HOMEBREW_BUNDLE_FILE_GLOBAL")
