@@ -17,6 +17,7 @@
 (package! evil-textobj-line)
 ;; (package! mini-frame)
 (package! jsonnet-mode)
+(package! jq-mode)
 (package! protobuf-mode)
 (package! mermaid-mode)
 ;; (package! topspace)
@@ -24,6 +25,7 @@
 ;; (package! magit-filenotify)
 (package! move-text)
 (package! valign)
+(package! typst-ts-mode)
 
 ;; To install a package directly from a remote git repo, you must specify a
 ;; `:recipe'. You'll find documentation on what `:recipe' accepts here:
@@ -52,6 +54,12 @@
   :recipe (:type git :repo "https://github.com/bkudria/yuescript-mode"))
 
 (package! auto-dark)
+
+(package! allium-mode
+  :recipe (:host github :repo "juxt/allium-mode"))
+
+(package! gptel-magit
+  :recipe (:host github :repo "ragnard/gptel-magit"))
 
 ;; You can override the recipe of a built in package without having to specify
 ;; all the properties for `:recipe'. These will inherit the rest of its recipe

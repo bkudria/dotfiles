@@ -259,6 +259,35 @@
    gptel-default-mode #'org-mode
    ))
 
+(use-package! gptel-magit
+  :after gptel
+  :hook (magit-mode . gptel-magit-install)
+  :config
+  (setq gptel-magit-backend (alist-get "Claude"
+                                       gptel--known-backends
+                                       nil nil #'equal)
+        gptel-magit-model 'claude-sonnet-4-5
+        gptel-magit-commit-prompt
+        "You are an expert at writing Git commits. Your job is to write a short clear commit message that summarizes the changes.
+
+The commit message should be structured as follows:
+
+    <type>(<optional scope>): <description>
+
+    [optional body]
+
+- Commits MUST be prefixed with a type, which consists of one of the followings words: build, chore, ci, docs, feat, fix, perf, refactor, style, test
+- The type feat MUST be used when a commit adds a new feature
+- The type fix MUST be used when a commit represents a bug fix
+- An optional scope MAY be provided after a type. A scope is a phrase describing a section of the codebase enclosed in parenthesis, e.g., fix(parser):
+- A description MUST immediately follow the type/scope prefix. The description is a short description of the code changes, e.g., fix(parser): handle extra spaces in arrays
+- The whole subject line (type, scope, colon, description together) MUST be 45 characters or fewer. This is a hard limit; if you cannot fit a meaningful description within 45 characters including the prefix, shorten or omit the scope, or use a terser description.
+- The description MUST begin with a lowercase letter
+- Do not end the subject line with any punctuation
+- A longer commit body MAY be provided after the short description, providing additional contextual information about the code changes. The body MUST begin one blank line after the description.
+- Use the imperative mood in the subject line
+- Keep the body short and concise (omit it entirely if not useful)"))
+
 ;; Apply vertico-posframe customizations after the package loads
 (after! vertico-posframe
   (load! "vertico-posframe-custom.el")
@@ -283,6 +312,12 @@
     ;; idea, if only for performance reasons.
     (add-hook hook #'auto-dark-mode -95)
     (add-hook hook #'load-better-gruvbox -96)))
+
+
+(use-package! allium-mode
+  :mode "\\.allium\\'")
+
+(use-package! typst-ts-mode)
 
 (load-better-gruvbox)
 

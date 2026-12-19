@@ -55,7 +55,10 @@ Use if you've installed new language modes during your session."
                (not markdown-hide-markup))
       (setq markdown-hide-markup t)
       (add-to-invisibility-spec 'markdown-markup)
-      (font-lock-flush (window-start) (window-end nil t))))
+      (setq-local adaptive-wrap-extra-indent 1)
+      (if (eq (window-buffer) (current-buffer))
+          (font-lock-flush (window-start) (window-end nil t))
+        (font-lock-flush))))
 
   (defun bk/markdown-ensure-markup-shown ()
     "Ensure markdown markup is shown in current buffer."
@@ -63,7 +66,10 @@ Use if you've installed new language modes during your session."
                markdown-hide-markup)
       (setq markdown-hide-markup nil)
       (remove-from-invisibility-spec 'markdown-markup)
-      (font-lock-flush (window-start) (window-end nil t))))
+      (setq-local adaptive-wrap-extra-indent 0)
+      (if (eq (window-buffer) (current-buffer))
+          (font-lock-flush (window-start) (window-end nil t))
+        (font-lock-flush))))
 
   (defun bk/markdown-sync-markup-to-evil-state ()
     "Sync markup visibility to current evil state."
@@ -71,6 +77,8 @@ Use if you've installed new language modes during your session."
       (if (memq evil-state '(insert replace))
           (bk/markdown-ensure-markup-shown)
         (bk/markdown-ensure-markup-hidden))))
+
+  (add-hook 'markdown-mode-hook #'adaptive-wrap-prefix-mode)
 
   (add-hook 'markdown-mode-hook
             (defun bk/markdown-setup-evil-markup-hiding ()
