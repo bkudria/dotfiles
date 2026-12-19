@@ -190,7 +190,7 @@
     "type": "command",
     "command": "~/.config/ccstatusline/scripts/dispatch.sh",
     "padding": 0,
-    "refreshInterval": 1
+    "refreshInterval": 2
   },
   "enabledPlugins": {
     "allium@juxt-plugins": true,

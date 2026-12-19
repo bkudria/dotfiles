@@ -113,7 +113,7 @@ repository_name() {
 # at the push's epoch second, for the dashboards to label sessions by;
 # repository_name is left out outside a repository. It pushes when the name
 # changes and hourly otherwise, so a view of any hour finds a sample; a
-# failed push retries after five minutes. This runs every second, so the
+# failed push retries after five minutes. This runs on every refresh, so the
 # common path reads one cache file with builtins and forks nothing.
 report_session_name() {
   [[ $session_id =~ ^[A-Za-z0-9-]+$ ]] && [ -n "$session_name" ] || return 0
