@@ -198,6 +198,24 @@ report_usage() {
 }
 report_usage || true
 
+# The quotas in Claude Code's copy of /usage, as usage-windows.jq lists them,
+# for the weekly segment: the input has no model's own quota, and in an idle
+# session none newer than its last response. Every refresh hands them over,
+# so they are kept in a file of their own, made again only once
+# ~/.claude.json changes.
+usage_windows="$cache_root/usage-windows.json"
+extract_usage_windows() {
+  local claude="$HOME/.claude.json" tmp="$usage_windows.$$"
+  [ -f "$claude" ] || return 0
+  [ -f "$usage_windows" ] && [ ! "$claude" -nt "$usage_windows" ] && return 0
+  mkdir -p "$cache_root"
+  jq -c -L "$(dirname "${BASH_SOURCE[0]}")" \
+    'include "usage-windows"; [.cachedUsageUtilization // {} | usage_windows]' "$claude" >"$tmp" 2>/dev/null &&
+    mv "$tmp" "$usage_windows" || rm -f "$tmp"
+}
+extract_usage_windows || true
+[ -f "$usage_windows" ] || usage_windows=/dev/null
+
 if [ "${pct:-0}" -ge 20 ]; then
   config="$HOME/.config/ccstatusline/settings-20.json"
 elif [ "${pct:-0}" -ge 15 ]; then
@@ -213,5 +231,7 @@ ultracode=$(ultracode_state) || ultracode=false
 
 printf '%s' "$input" |
   jq -c --arg effort "$default_effort" --argjson ultracode "${ultracode:-false}" \
-    '. + {derived: {default_effort: (if $effort == "" then null else $effort end), ultracode: $ultracode}}' |
+    --slurpfile usage_windows "$usage_windows" \
+    '. + {derived: {default_effort: (if $effort == "" then null else $effort end), ultracode: $ultracode,
+      usage_windows: ($usage_windows[0] // [])}}' |
   ccstatusline --config "$config"
