@@ -56,7 +56,6 @@ path=(
     "$HOME/bin"
     "$HOME/.emacs.doom/bin"
     "$HOME/.cargo/bin"
-    "/usr/local/opt/node@16/bin"
     $path
 )
 
@@ -69,4 +68,4 @@ unsetopt flow_control
 bindkey -r '^[q' '^[Q' '^Q'
 bindkey '^S' push-line
 
-source /opt/homebrew/Library/Homebrew/command-not-found/handler.sh
+[[ -f /opt/homebrew/Library/Homebrew/command-not-found/handler.sh ]] && source /opt/homebrew/Library/Homebrew/command-not-found/handler.sh
