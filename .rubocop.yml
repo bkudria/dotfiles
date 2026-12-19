@@ -1,2 +1,13 @@
-Metrics/LineLength:
+plugins:
+  - rubocop-performance
+  - rubocop-thread_safety
+  - rubocop-rspec
+AllCops:
+  NewCops: enable
+  TargetRubyVersion: 3.4
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Layout/LineLength:
   Max: 120
