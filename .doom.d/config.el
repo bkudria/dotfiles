@@ -40,6 +40,16 @@
 
 (load-better-gruvbox)
 
+;; Evil re-applies its stored cursor color on every `select-window', and Emacs
+;; mirrors that into the frame's `cursor' face. Doom reads the face back when a
+;; theme loads, but other theme hooks can select a window first, and face
+;; customizations are applied later still. Recompute the face from its spec and
+;; read it again once everything else has run.
+(add-hook! 'doom-load-theme-hook :depth 100
+  (defun bk/resync-evil-cursor-color-h ()
+    (custom-theme-recalc-face 'cursor)
+    (+evil-update-cursor-color-h)))
+
 ;; If you use `org' and don't want your org files in the default location below,
 ;; change `org-directory'. It must be set before org loads!
 (setq org-directory "~")
