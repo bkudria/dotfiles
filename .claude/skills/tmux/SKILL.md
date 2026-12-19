@@ -1,6 +1,6 @@
 ---
 name: tmux
-description: Drive an interactive program or TUI in a private tmux server: start, type, send keys, read the screen, wait, stop. Use when a program needs a terminal, prompts for input, or must be driven by keys.
+description: 'Drive an interactive program or TUI in a private tmux server: start, type, send keys, read the screen, wait, stop. Use when a program needs a terminal, prompts for input, or must be driven by keys.'
 allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/drive *)
 ---
 
