@@ -172,6 +172,7 @@
 
 
 (use-package! org-modern
+  :defer t
   :config
   (defun bk/set-org-modern-todo-faces ()
     "Set org-modern-todo-faces using doom-color."

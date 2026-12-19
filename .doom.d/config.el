@@ -108,11 +108,33 @@
 
 
 (use-package! markdown-mode
+  :defer t
   :config
   (add-hook 'markdown-mode-hook #'valign-mode)
   )
 
 (use-package! claude-code
+  :defer t
+  :init
+  ;; claude-code exports its keymap as a variable alone, which a key binding
+  ;; can't autoload, so this command stands in for the keymap until `:config'
+  ;; binds the real one over it.
+  (defun bk/claude-code-load-and-replay-keys ()
+    "Load claude-code, then replay the keys that ran this command."
+    (interactive)
+    (require 'claude-code)
+    (let ((keys (this-command-keys-vector)))
+      (unless (keymapp (key-binding keys))
+        (user-error "Loading claude-code did not bind its keymap to %s"
+                    (key-description keys)))
+      (setq unread-command-events
+            (mapcar (lambda (event) (cons t event))
+                    (listify-key-sequence keys)))))
+
+  (map! :leader
+        :prefix "c"
+        :desc "+claude" "c" #'bk/claude-code-load-and-replay-keys)
+
   :config
   ;; optional IDE integration with Monet
   (add-hook 'claude-code-process-environment-functions #'monet-start-server-function)
@@ -156,6 +178,7 @@
 
 
 (use-package! dired
+  :defer t
   :config
   (setq dired-kill-when-opening-new-dired-buffer 't)
   )
@@ -166,7 +189,7 @@
   :hook prog-mode)
 
 (use-package! dimmer
-  :config (dimmer-mode))
+  :hook (doom-first-input . dimmer-mode))
 
 (use-package evil-extra-operator
   :bind
@@ -176,11 +199,8 @@
    ("gl" . evil-operator-clone)
    ))
 
-(use-package! evil-surround
-  :config (global-evil-surround-mode 1))
-
 (use-package! evil-matchit
-  :config (global-evil-matchit-mode 1))
+  :hook (doom-first-input . global-evil-matchit-mode))
 
 (use-package evil-replace-with-register
   :bind
@@ -190,6 +210,7 @@
    ("gr" . evil-replace-with-register)))
 
 (use-package emacs-everywhere
+  :defer t
   :bind
   (:map emacs-everywhere-mode-map
         ("C-c C-c" . (lambda ()(interactive) (setq emacs-everywhere--contents nil) (emacs-everywhere-finish))))
@@ -210,6 +231,7 @@
         ))
 
 (use-package! doom-modeline
+  :defer t
   :config
   (setq doom-modeline-buffer-file-name-style 'truncate-with-project)
   (setq doom-modeline-buffer-encoding 'nondefault)
@@ -219,6 +241,7 @@
   (setq doom-modeline-hud-min-height 1))
 
 (use-package! lsp-mode
+  :defer t
   :config
   (setq lsp-auto-guess-root 't)
   (setq lsp-disabled-clients '(semgrep-ls rubocop-ls))
@@ -232,12 +255,14 @@
 (setq-hook! '(css-mode-hook css-ts-mode-hook) +format-with 'prettier)
 
 (use-package! evil-textobj-line
+  :after-call doom-first-input-hook
   :config
   (setq evil-textobj-line-i-key "l")
   (setq evil-textobj-line-a-key "l")
   )
 
 (use-package! dirvish
+  :hook (doom-first-input . dirvish-peek-mode)
   :custom
   (dirvish-quick-access-entries
    '(
@@ -245,7 +270,6 @@
      ("c" "~/code/"                     "Code")
      ("t" "~/templates/"                "Templates")))
   :config
-  (dirvish-peek-mode)
   (setq dirvish-default-layout
         (if (> (frame-pixel-width) (frame-pixel-height))
             '(1 0.08 0.618)   ; landscape
@@ -292,5 +316,3 @@
 
 (use-package! allium-mode
   :mode "\\.allium\\'")
-
-(use-package! typst-ts-mode)
