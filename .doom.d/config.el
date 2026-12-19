@@ -224,6 +224,13 @@
   (setq lsp-disabled-clients '(semgrep-ls rubocop-ls))
   )
 
+;; The CSS language server doesn't advertise formatting to lsp-mode, so the
+;; format module's `lsp' formatter would silently do nothing on save. Setting
+;; `+format-with' first keeps `+lsp' from switching to it. scss-mode and
+;; less-css-mode run `css-mode-hook' too, hence the generic `prettier', which
+;; picks its parser from the file name.
+(setq-hook! '(css-mode-hook css-ts-mode-hook) +format-with 'prettier)
+
 (use-package! evil-textobj-line
   :config
   (setq evil-textobj-line-i-key "l")
