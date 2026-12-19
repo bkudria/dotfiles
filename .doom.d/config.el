@@ -232,6 +232,12 @@
   (add-hook 'after-save-hook 'magit-after-save-refresh-status)
   (setq magit-revision-show-gravatars '("^Author:     " . "^Commit:     ")))
 
+(after! gptel
+  (setq gptel-magit-backend (gptel-make-anthropic "Claude"
+                              :stream t
+                              :key #'gptel-api-key-from-auth-source)
+        gptel-magit-model 'claude-sonnet-5-5))
+
 ;; Apply vertico-posframe customizations after the package loads
 (after! vertico-posframe
   (load! "vertico-posframe-custom.el")
