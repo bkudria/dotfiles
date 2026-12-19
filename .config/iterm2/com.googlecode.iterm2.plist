@@ -28,10 +28,43 @@
 	<true/>
 	<key>ChaseAnchoredScreen</key>
 	<false/>
+	<key>ClaudeCodeTriggersInstalled</key>
+	<true/>
+	<key>ClaudeCodeWorkgroupUpsellSuppressed</key>
+	<true/>
 	<key>ClosingTmuxWindowKillsTmuxWindows</key>
 	<true/>
 	<key>ClosingTmuxWindowKillsTmuxWindows_selection</key>
 	<integer>1</integer>
+	<key>CodeReviewSavedPrompts</key>
+	<data>
+	W3sibmFtZSI6IkRlZmF1bHQiLCJ0ZXh0IjoiUmV2aWV3IHRoZSBwZW5kaW5nIGNoYW5n
+	ZXMgaW4gdGhpcyByZXBvLiBGbGFnIGlzc3VlcyBhIGNhcmVmdWwgbWFpbnRhaW5lciB3
+	b3VsZCBibG9jayBvbiBiZWZvcmUgbWVyZ2UsIGluIHJvdWdobHkgdGhpcyBvcmRlcjpc
+	biAgMS4gQ29ycmVjdG5lc3Mg4oCUIGxvZ2ljIGVycm9ycywgYnJva2VuIGludmFyaWFu
+	dHMsIG1pc3NlZCBlZGdlIGNhc2VzLCBvZmYtYnktb25lLCByYWNlcywgbGlmZXRpbWVc
+	L21lbW9yeSBidWdzLCBlcnJvciBwYXRocyB0aGF0IHN3YWxsb3cgZmFpbHVyZXMuXG4g
+	IDIuIFNlY3VyaXR5IOKAlCBpbmplY3Rpb24sIGF1dGhuXC9hdXRoeiBtaXN0YWtlcywg
+	c2VjcmV0IGhhbmRsaW5nLCB1bnNhZmUgZGVzZXJpYWxpemF0aW9uLCB1bnNhZmUgZGVm
+	YXVsdHMsIFRPQ1RPVS5cbiAgMy4gUmVsaWFiaWxpdHkgJiBwZXJmb3JtYW5jZSDigJQg
+	YmxvY2tpbmcgdGhlIHdyb25nIHRocmVhZCwgdW5ib3VuZGVkIHJlc291cmNlIHVzZSwg
+	YWNjaWRlbnRhbCBPKE7CsiksIHJldHJpZXMgd2l0aG91dCBiYWNrb2ZmLCBzaWxlbnQg
+	ZmFpbHVyZSBwYXRocy5cbiAgNC4gQ29udHJhY3QgcmlzayDigJQgYmVoYXZpb3IgY2hh
+	bmdlcyBjYWxsZXJzIHJlbHkgb24sIHNpbGVudGx5IGNoYW5nZWQgZGVmYXVsdHMsIGJy
+	b2tlbiBiYWNrd2FyZCBjb21wYXRpYmlsaXR5LCBtaXNzaW5nIG1pZ3JhdGlvbnMuXG5c
+	bkZvciBlYWNoIGZpbmRpbmcgY2l0ZSBgZmlsZTpsaW5lYCwgZXhwbGFpbiAqd2h5KiBp
+	dCBpcyB3cm9uZyAobm90IHdoYXQgdGhlIGNvZGUgZG9lcyksIGFuZCBwcm9wb3NlIGEg
+	Y29uY3JldGUgZml4IHdoZW4gb25lIGlzIG9idmlvdXMuIEJlIGNhbGlicmF0ZWQ6IGlm
+	IGEgZmluZGluZyBpcyBub3QgaGlnaC1jb25maWRlbmNlLCBzYXkgc28gb3Igc2tpcCBp
+	dC4gVmVyaWZ5IGNsYWltcyBhZ2FpbnN0IHRoZSBhY3R1YWwgY29kZSByYXRoZXIgdGhh
+	biBpbmZlcnJpbmcgZnJvbSBuYW1lcy5cblxuU2tpcCBwdXJlIHN0eWxlLCBmb3JtYXR0
+	aW5nLCBuYW1pbmcsIGFuZCBhbnl0aGluZyBhIGxpbnRlciBvciBDSSBhbHJlYWR5IGVu
+	Zm9yY2VzLlxuXG5JZiB5b3UgZmluZCBub3RoaW5nIHdvcnRoIGZpeGluZywgc2F5IHNv
+	IHBsYWlubHkuIiwidXVpZCI6IjZBNDE3Rjc2LTU3QjUtNEEzMC05MzY5LUVFOTY4MTky
+	QjFDOCJ9XQ==
+	</data>
+	<key>CopySelection</key>
+	<true/>
 	<key>Custom Color Presets</key>
 	<dict>
 		<key>gruvbox-dark</key>
@@ -725,9 +758,13 @@
 	<true/>
 	<key>DynamicProfilesPath</key>
 	<string></string>
+	<key>EnableAPIServer</key>
+	<true/>
+	<key>EnableDivisionView</key>
+	<true/>
 	<key>GlobalKeyMap</key>
 	<dict>
-		<key>0xd-0x20000-0x24</key>
+		<key>0xd-0x20000-0x24-0x1</key>
 		<dict>
 			<key>Action</key>
 			<integer>12</integer>
@@ -755,14 +792,20 @@
 			<string></string>
 		</dict>
 	</dict>
+	<key>HTMLTabTitles</key>
+	<false/>
 	<key>HapticFeedbackForEsc</key>
 	<false/>
 	<key>HideTab</key>
+	<false/>
+	<key>HideTabNumber</key>
 	<false/>
 	<key>HotkeyMigratedFromSingleToMulti</key>
 	<true/>
 	<key>IRMemory</key>
 	<integer>4</integer>
+	<key>LeftTabBarWidth</key>
+	<real>425</real>
 	<key>MinimalDeslectedColoredTabAlpha</key>
 	<real>0.5</real>
 	<key>NeverWarnAboutShortLivedSessions_42B290F5-D7EC-43BD-A33C-C45313AD5E15</key>
@@ -1832,6 +1875,8 @@
 			<string>IosevkaNF 24</string>
 			<key>Option Key Sends</key>
 			<integer>2</integer>
+			<key>Place Prompt at First Column</key>
+			<true/>
 			<key>Prompt Before Closing 2</key>
 			<false/>
 			<key>Right Option Key Sends</key>
@@ -1932,8 +1977,12 @@
 			<false/>
 			<key>Show Offscreen Command line</key>
 			<true/>
-			<key>Show Status Bar</key>
+			<key>Show Offscreen Command line for Current Command</key>
 			<true/>
+			<key>Show Rich Tab Content</key>
+			<true/>
+			<key>Show Status Bar</key>
+			<false/>
 			<key>Show Timestamps</key>
 			<integer>2</integer>
 			<key>Silence Bell</key>
@@ -2255,14 +2304,96 @@
 			</dict>
 			<key>Sync Title</key>
 			<false/>
+			<key>Tab Content Layout</key>
+			<array>
+				<dict>
+					<key>id</key>
+					<string>builtin.title</string>
+					<key>size</key>
+					<string>large</string>
+				</dict>
+				<dict>
+					<key>id</key>
+					<string>builtin.directory</string>
+					<key>size</key>
+					<string>large</string>
+				</dict>
+				<dict>
+					<key>id</key>
+					<string>builtin.job</string>
+					<key>size</key>
+					<string>large</string>
+				</dict>
+				<dict>
+					<key>id</key>
+					<string>builtin.statusDetail</string>
+					<key>lines</key>
+					<integer>3</integer>
+					<key>size</key>
+					<string>large</string>
+				</dict>
+			</array>
+			<key>Tab Content Lines</key>
+			<dict/>
 			<key>Tags</key>
 			<array/>
 			<key>Terminal Type</key>
 			<string>xterm-256color</string>
 			<key>Thin Strokes</key>
 			<integer>1</integer>
+			<key>Timestamps Style</key>
+			<integer>2</integer>
+			<key>Tmux Newline</key>
+			<false/>
 			<key>Transparency</key>
 			<real>0.0</real>
+			<key>Triggers</key>
+			<array>
+				<dict>
+					<key>action</key>
+					<string>iTermEnterWorkgroupTrigger</string>
+					<key>contentregex</key>
+					<string></string>
+					<key>disabled</key>
+					<false/>
+					<key>eventParams</key>
+					<dict>
+						<key>jobName</key>
+						<string>claude</string>
+					</dict>
+					<key>matchType</key>
+					<integer>113</integer>
+					<key>parameter</key>
+					<string>builtin.claudeCode</string>
+					<key>partial</key>
+					<false/>
+					<key>regex</key>
+					<string></string>
+				</dict>
+				<dict>
+					<key>action</key>
+					<string>iTermExitWorkgroupTrigger</string>
+					<key>contentregex</key>
+					<string></string>
+					<key>disabled</key>
+					<false/>
+					<key>eventParams</key>
+					<dict>
+						<key>jobName</key>
+						<string>claude</string>
+						<key>leaderOnly</key>
+						<true/>
+					</dict>
+					<key>matchType</key>
+					<integer>114</integer>
+					<key>parameter</key>
+					<string></string>
+					<key>partial</key>
+					<false/>
+					<key>regex</key>
+					<string></string>
+				</dict>
+			</array>
 			<key>Unicode Normalization</key>
 			<integer>0</integer>
 			<key>Unlimited Scrollback</key>
@@ -2368,6 +2499,8 @@
 	<true/>
 	<key>ShowFullScreenTabBar</key>
 	<true/>
+	<key>ShowPaneTitlesEvenIfOnlyOnePane</key>
+	<false/>
 	<key>SmartPlacement</key>
 	<true/>
 	<key>SoundForEsc</key>
@@ -2376,6 +2509,20 @@
 	<real>24</real>
 	<key>StatusBarPosition</key>
 	<integer>0</integer>
+	<key>StatusMergeWorkgroups</key>
+	<false/>
+	<key>StatusPriorityAddedBackground</key>
+	<true/>
+	<key>StatusPriorityAddedDoneAndError</key>
+	<true/>
+	<key>StatusPriorityEntries</key>
+	<data>
+	W3sicGF0dGVybiI6IndhaXQiLCJub3RpZnkiOmZhbHNlfSx7InBhdHRlcm4iOiJkb25l
+	Iiwibm90aWZ5IjpmYWxzZX0seyJwYXR0ZXJuIjoiZXJyb3IiLCJub3RpZnkiOmZhbHNl
+	fSx7InBhdHRlcm4iOiJ3b3JrIiwibm90aWZ5IjpmYWxzZX0seyJwYXR0ZXJuIjoiYmFj
+	a2dyb3VuZCIsIm5vdGlmeSI6ZmFsc2V9LHsicGF0dGVybiI6ImlkbGUiLCJub3RpZnki
+	OmZhbHNlfV0=
+	</data>
 	<key>StretchTabsToFillBar</key>
 	<true/>
 	<key>TabStyle</key>
@@ -2384,12 +2531,24 @@
 	<integer>5</integer>
 	<key>TabViewType</key>
 	<integer>1</integer>
+	<key>TabsHaveCloseButton</key>
+	<true/>
 	<key>TerminalMargin</key>
 	<integer>50</integer>
 	<key>TerminalVMargin</key>
 	<integer>50</integer>
+	<key>TmuxSyncClipboard</key>
+	<true/>
 	<key>TmuxTitlePrefix</key>
 	<string>⌑ </string>
+	<key>ToolbeltFont</key>
+	<string>Iosevka</string>
+	<key>ToolbeltFontSize</key>
+	<real>24</real>
+	<key>ToolbeltTools</key>
+	<array>
+		<string>Profiles</string>
+	</array>
 	<key>UseBorder</key>
 	<false/>
 	<key>UseCustomTabBarFontSize</key>
@@ -2402,6 +2561,10 @@
 	<false/>
 	<key>WordCharacters</key>
 	<string>/-+\~_.</string>
+	<key>Workgroups</key>
+	<data>
+	W10=
+	</data>
 	<key>findMode_iTerm</key>
 	<integer>4</integer>
 	<key>kCPKSelectionViewPreferredModeKey</key>
