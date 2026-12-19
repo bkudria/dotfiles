@@ -58,9 +58,6 @@
 (package! allium-mode
   :recipe (:host github :repo "juxt/allium-mode"))
 
-(package! gptel-magit
-  :recipe (:host github :repo "ragnard/gptel-magit"))
-
 ;; You can override the recipe of a built in package without having to specify
 ;; all the properties for `:recipe'. These will inherit the rest of its recipe
 ;; from Doom or MELPA/ELPA/Emacsmirror:
