@@ -2,23 +2,23 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "cleanupPeriodDays": 365,
   "env": {
-    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
     "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
-    "OTEL_METRICS_EXPORTER": "otlp",
-    "OTEL_LOGS_EXPORTER": "otlp",
-    "OTEL_EXPORTER_OTLP_METRICS_PROTOCOL": "http/protobuf",
-    "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT": "https://prometheus.kudria.net/api/v1/otlp/v1/metrics",
-    "OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE": "delta",
-    "OTEL_METRICS_INCLUDE_REPOSITORY": "true",
-    "OTEL_LOG_TOOL_DETAILS": "1",
-    "OTEL_METRICS_INCLUDE_ENTRYPOINT": "true",
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
+    "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT": "https://otel.kudria.net/v1/logs",
     "OTEL_EXPORTER_OTLP_LOGS_PROTOCOL": "http/protobuf",
-    "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT": "https://otel.kudria.net/v1/logs"
+    "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT": "https://prometheus.kudria.net/api/v1/otlp/v1/metrics",
+    "OTEL_EXPORTER_OTLP_METRICS_PROTOCOL": "http/protobuf",
+    "OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE": "delta",
+    "OTEL_LOG_TOOL_DETAILS": "1",
+    "OTEL_LOGS_EXPORTER": "otlp",
+    "OTEL_METRICS_EXPORTER": "otlp",
+    "OTEL_METRICS_INCLUDE_ENTRYPOINT": "true",
+    "OTEL_METRICS_INCLUDE_REPOSITORY": "true"
   },
-  "otelHeadersHelper": "printf '{\"Authorization\":\"Bearer %s\"}' \"$(/usr/bin/security find-generic-password -s otel.kudria.net -a access-token -w)\"",
   "attribution": {
     "commit": "",
-    "pr": ""
+    "pr": "",
+    "sessionUrl": false
   },
   "permissions": {
     "allow": [
@@ -185,7 +185,133 @@
     "defaultMode": "auto",
     "disableBypassPermissionsMode": "disable"
   },
-  "model": "opus[1m]",
+  "model": "fable",
+  "skillOverrides": {
+    "gum": "off",
+    "kdl-rb": "off",
+    "kdl-syntax-reference": "off",
+    "markdown": "off",
+    "yq": "off",
+    "dagu": "off",
+    "anthropic-skills:android-widget-builder": "off",
+    "anthropic-skills:built-in-browser": "off",
+    "anthropic-skills:chrome-browser": "off",
+    "anthropic-skills:computer-use": "off",
+    "anthropic-skills:deep-research": "off",
+    "anthropic-skills:docs": "off",
+    "anthropic-skills:docx": "off",
+    "anthropic-skills:google-workspace": "off",
+    "anthropic-skills:import-memory": "off",
+    "anthropic-skills:iphone-widget-builder": "off",
+    "anthropic-skills:morning": "off",
+    "anthropic-skills:pdf": "off",
+    "anthropic-skills:pptx": "off",
+    "anthropic-skills:xlsx": "off",
+    "jq": "off"
+  },
+  "hooks": {
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/bkudria/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/bkudria/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/bkudria/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/bkudria/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/bkudria/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/bkudria/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/bkudria/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/bkudria/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/bkudria/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/bkudria/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ]
+  },
+  "enableWorkflows": true,
   "statusLine": {
     "type": "command",
     "command": "~/.config/ccstatusline/scripts/dispatch.sh",
@@ -194,15 +320,22 @@
   },
   "enabledPlugins": {
     "allium@juxt-plugins": true,
-    "claude-code-setup@claude-plugins-official": true,
+    "cc-plugin-diff@builtin": false,
+    "cc-plugin-promos@builtin": false,
+    "claude-code-setup@claude-plugins-official": false,
     "claude-md-management@claude-plugins-official": true,
     "claudecraft@bkudria-cc-plugins": true,
+    "dialog-status-line@bkudria-cc-plugins": true,
+    "fabrica@fabrica": true,
+    "frontend-design@claude-plugins-official": false,
     "plugin-dev@claude-plugins-official": false,
     "projects@bkudria-cc-plugins": true,
-    "ruby-lsp@claude-plugins-official": true,
+    "pulumi@pulumi-agent-skills": false,
+    "ruby-lsp@claude-plugins-official": false,
     "security-guidance@claude-plugins-official": true,
-    "triage@bkudria-cc-plugins": true,
-    "typescript-lsp@claude-plugins-official": true
+    "triage@bkudria-cc-plugins": false,
+    "typescript-lsp@claude-plugins-official": true,
+    "drawio@drawio": true
   },
   "extraKnownMarketplaces": {
     "bkudria-cc-plugins": {
@@ -212,22 +345,86 @@
       },
       "autoUpdate": true
     },
+    "fabrica": {
+      "source": {
+        "source": "directory",
+        "path": "/Users/bkudria/code/fabrica"
+      }
+    },
     "juxt-plugins": {
       "source": {
         "source": "github",
         "repo": "juxt/claude-plugins"
       }
+    },
+    "pulumi-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "pulumi/agent-skills"
+      }
+    },
+    "drawio": {
+      "source": {
+        "source": "github",
+        "repo": "jgraph/drawio-mcp"
+      }
     }
   },
+  "otelHeadersHelper": "printf '{\"Authorization\":\"Bearer %s\"}' \"$(/usr/bin/security find-generic-password -s otel.kudria.net -a access-token -w)\"",
+  "spinnerTipsEnabled": true,
+  "clawdFileProgressEnabled": false,
   "effortLevel": "xhigh",
-  "preferredNotifChannel": "iterm2_with_bell",
-  "skipAutoPermissionPrompt": true,
+  "modelSettings": {
+    "claude-fable-5-1": {
+      "effortLevel": "xhigh",
+      "autoCompactWindow": "auto"
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "xhigh"
+    },
+    "claude-opus-5-5": {
+      "effortLevel": "high",
+      "autoCompactWindow": "auto"
+    }
+  },
+  "tui": "fullscreen",
+  "voice": {
+    "enabled": true,
+    "mode": "tap"
+  },
+  "timeFormat": "auto",
   "skipDangerousModePermissionPrompt": true,
   "skipWorkflowUsageWarning": true,
-  "teammateMode": "in-process",
-  "terminalProgressBarEnabled": true,
   "theme": "auto",
-  "tui": "fullscreen",
+  "editorMode": "normal",
   "verbose": false,
+  "preferredNotifChannel": "iterm2_with_bell",
+  "autoCompactEnabled": true,
+  "switchModelsOnFlag": false,
+  "terminalProgressBarEnabled": true,
+  "teammateMode": "in-process",
+  "inputNeededNotifEnabled": false,
+  "agentPushNotifEnabled": false,
+  "skipAutoPermissionPrompt": true,
+  "autoMode": {
+    "environment": [
+      "### Org-wide",
+      "**Organization**: None configured",
+      "**Cloud provider(s)**: None configured",
+      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: None configured",
+      "**CI/CD deploy targets**: None configured",
+      "**Network posture**: None configured",
+      "**Trusted internal domains**: None configured",
+      "**Trusted cloud buckets**: None configured",
+      "**Key internal services**: None configured",
+      "**Internal package registry**: None configured",
+      "**Sensitive data locations & audiences**: .envrc, .keychain,  — any file or store holding personal data, confidential business data, credentials, regulated data, or similarly sensitive material; preserve exact handles when known and share only with audiences cleared at the [named+specifics] bar",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment",
+      "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment"
+    ]
+  },
   "voiceEnabled": true
 }
