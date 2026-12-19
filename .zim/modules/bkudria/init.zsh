@@ -12,14 +12,6 @@ test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell
 export EDITOR='emacs-client-frame'
 export VISUAL='emacs-client-frame'
 
-# export PAGE=glow
-# export TERM=xterm-256color
-# export GOPATH=~/.go
-# export TSC_WATCHFILE=UseFsEventsWithFallbackDynamicPolling
-
-## Claude Code
-export ANTHROPIC_MODEL="claude-fable-5"
-
 # Claude Code snapshots this shell's options for its Bash tool, and the
 # `environment` module's NO_CLOBBER makes its `>` redirects fail on existing files.
 [[ -n $CLAUDECODE ]] && setopt CLOBBER
@@ -71,18 +63,10 @@ path=(
 # CD path
 cdpath=($HOME/code)
 
-zle -N llm-cmdcomp
-bindkey '^[\t' llm-cmdcomp
-
 # push-line on Ctrl-S. Ctrl-S is the terminal's XOFF flow-control key by
 # default, so disable editor flow control for the keypress to reach zle.
 unsetopt flow_control
 bindkey -r '^[q' '^[Q' '^Q'
 bindkey '^S' push-line
 
-# Homebrew
-# HOMEBREW_COMMAND_NOT_FOUND_HANDLER="$(brew --repository)/Library/Homebrew/command-not-found/handler.sh"
-# if [ -f "$HOMEBREW_COMMAND_NOT_FOUND_HANDLER" ]; then
-#     source "$HOMEBREW_COMMAND_NOT_FOUND_HANDLER"
-# fi
 source /opt/homebrew/Library/Homebrew/command-not-found/handler.sh
