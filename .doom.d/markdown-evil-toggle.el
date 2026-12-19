@@ -4,7 +4,7 @@
 ;;
 ;; Author: Benjamin Kudria <ben@kudria.net>
 ;; Keywords: markdown, evil, convenience
-;; Version: 1.0.0
+;; Version: 1.1.0
 ;; Package-Requires: ((emacs "27.1") (markdown-mode "2.3") (evil "1.0.0"))
 
 ;;; Commentary:
@@ -13,11 +13,19 @@
 ;; - Normal/Visual mode: Markup is hidden (clean reading view)
 ;; - Insert/Replace mode: Markup is shown (editing view)
 ;;
-;; Performance optimizations:
+;; It works in `markdown-mode', the modes derived from it, and
+;; `markdown-ts-mode'.
+;;
+;; Performance optimizations in `markdown-mode':
 ;; - Window-only font-lock flush (not entire buffer)
 ;; - Memoized `markdown-get-lang-mode` for code block fontification
 
 ;;; Code:
+
+(defvar markdown-hide-markup)
+(defvar markdown-ts-hide-markup)
+(defvar adaptive-wrap-extra-indent)
+(defvar evil-state)
 
 (after! markdown-mode
   ;; === Performance: Memoize markdown-get-lang-mode ===
@@ -43,53 +51,60 @@ Use if you've installed new language modes during your session."
     (interactive)
     (let ((count (hash-table-count bk/markdown-lang-mode-cache)))
       (clrhash bk/markdown-lang-mode-cache)
-      (message "Cleared %d cached markdown language mode entries" count)))
+      (message "Cleared %d cached markdown language mode entries" count))))
 
-  ;; === Evil State Markup Toggle ===
-  ;; Hide markup in normal mode, show in insert mode.
-  ;; Uses window-only font-lock-flush for performance.
+;; === Evil State Markup Toggle ===
+;; Hide markup in normal mode, show in insert mode.
 
-  (defun bk/markdown-ensure-markup-hidden ()
-    "Ensure markdown markup is hidden in current buffer."
-    (when (and (derived-mode-p 'markdown-mode)
-               (not markdown-hide-markup))
-      (setq markdown-hide-markup t)
-      (add-to-invisibility-spec 'markdown-markup)
-      (setq-local adaptive-wrap-extra-indent 1)
+(defun bk/markdown-markup-hidden-p ()
+  "Return non-nil if markdown markup is hidden in the current buffer."
+  (if (derived-mode-p 'markdown-ts-mode)
+      markdown-ts-hide-markup
+    markdown-hide-markup))
+
+(defun bk/markdown-set-markup-hidden (hidden)
+  "Hide markdown markup in the current buffer if HIDDEN is non-nil, else show it."
+  (when (and (derived-mode-p 'markdown-mode 'markdown-ts-mode)
+             (xor hidden (bk/markdown-markup-hidden-p)))
+    (if (derived-mode-p 'markdown-ts-mode)
+        ;; `markdown-ts-mode' marks markup invisible only while fontifying
+        ;; with hiding on, so the whole buffer has to be fontified again,
+        ;; which its own command arranges.
+        (markdown-ts-toggle-hide-markup)
+      (setq markdown-hide-markup hidden)
+      (if hidden
+          (add-to-invisibility-spec 'markdown-markup)
+        (remove-from-invisibility-spec 'markdown-markup))
       (if (eq (window-buffer) (current-buffer))
           (font-lock-flush (window-start) (window-end nil t))
-        (font-lock-flush))))
+        (font-lock-flush)))
+    (setq-local adaptive-wrap-extra-indent (if hidden 1 0))))
 
-  (defun bk/markdown-ensure-markup-shown ()
-    "Ensure markdown markup is shown in current buffer."
-    (when (and (derived-mode-p 'markdown-mode)
-               markdown-hide-markup)
-      (setq markdown-hide-markup nil)
-      (remove-from-invisibility-spec 'markdown-markup)
-      (setq-local adaptive-wrap-extra-indent 0)
-      (if (eq (window-buffer) (current-buffer))
-          (font-lock-flush (window-start) (window-end nil t))
-        (font-lock-flush))))
+(defun bk/markdown-ensure-markup-hidden ()
+  "Ensure markdown markup is hidden in current buffer."
+  (bk/markdown-set-markup-hidden t))
 
-  (defun bk/markdown-sync-markup-to-evil-state ()
-    "Sync markup visibility to current evil state."
-    (when (derived-mode-p 'markdown-mode)
-      (if (memq evil-state '(insert replace))
-          (bk/markdown-ensure-markup-shown)
-        (bk/markdown-ensure-markup-hidden))))
+(defun bk/markdown-ensure-markup-shown ()
+  "Ensure markdown markup is shown in current buffer."
+  (bk/markdown-set-markup-hidden nil))
 
-  (add-hook 'markdown-mode-hook #'adaptive-wrap-prefix-mode)
+(defun bk/markdown-sync-markup-to-evil-state ()
+  "Sync markup visibility to current evil state."
+  (bk/markdown-set-markup-hidden (not (memq evil-state '(insert replace)))))
 
-  (add-hook 'markdown-mode-hook
-            (defun bk/markdown-setup-evil-markup-hiding ()
-              "Setup evil state-dependent markup hiding for markdown."
-              (add-hook 'evil-normal-state-entry-hook #'bk/markdown-ensure-markup-hidden nil t)
-              (add-hook 'evil-visual-state-entry-hook #'bk/markdown-ensure-markup-hidden nil t)
-              (add-hook 'evil-insert-state-entry-hook #'bk/markdown-ensure-markup-shown nil t)
-              (add-hook 'evil-replace-state-entry-hook #'bk/markdown-ensure-markup-shown nil t)
-              (add-hook 'evil-local-mode-hook #'bk/markdown-sync-markup-to-evil-state nil t)
-              (when (bound-and-true-p evil-local-mode)
-                (bk/markdown-sync-markup-to-evil-state)))))
+(defun bk/markdown-setup-evil-markup-hiding ()
+  "Setup evil state-dependent markup hiding for markdown."
+  (add-hook 'evil-normal-state-entry-hook #'bk/markdown-ensure-markup-hidden nil t)
+  (add-hook 'evil-visual-state-entry-hook #'bk/markdown-ensure-markup-hidden nil t)
+  (add-hook 'evil-insert-state-entry-hook #'bk/markdown-ensure-markup-shown nil t)
+  (add-hook 'evil-replace-state-entry-hook #'bk/markdown-ensure-markup-shown nil t)
+  (add-hook 'evil-local-mode-hook #'bk/markdown-sync-markup-to-evil-state nil t)
+  (when (bound-and-true-p evil-local-mode)
+    (bk/markdown-sync-markup-to-evil-state)))
+
+(add-hook! '(markdown-mode-hook markdown-ts-mode-hook)
+           #'adaptive-wrap-prefix-mode
+           #'bk/markdown-setup-evil-markup-hiding)
 
 (provide 'markdown-evil-toggle)
 ;;; markdown-evil-toggle.el ends here
