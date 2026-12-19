@@ -2,11 +2,6 @@
 
 ;; Place your private configuration here! Remember, you do not need to run 'doom
 ;; sync' after modifying this file!
-;;
-(defun load-better-gruvbox ()
-  "loads custom faces"
-  (load! "better-gruvbox.el")
-  )
 
 (setq evil-respect-visual-line-mode t)
 
@@ -33,12 +28,24 @@
 ;; There are two ways to load a theme. Both assume the theme is installed and
 ;; available. You can either set `doom-theme' or manually load a theme with the
 ;; `load-theme' function. This is the default:
-(setq doom-theme 'doom-gruvbox
-      doom-gruvbox-dark-variant "medium"
-      doom-gruvbox-light-variant "hard"
-      )
+(setq doom-theme '(doom-gruvbox . doom-gruvbox-light) ; (DARK . LIGHT)
+      doom-gruvbox-dark-variant "soft"
+      doom-gruvbox-light-variant "hard")
 
-(load-better-gruvbox)
+(load! "better-gruvbox")
+
+;; Doom picks the half of `doom-theme' that matches the system appearance at
+;; startup, but does not follow later changes. This Emacs build reports them
+;; here. `load-theme' rather than `enable-theme', because doom-themes sets the
+;; palette behind `doom-color' only when a theme's file is evaluated.
+(add-hook! 'ns-system-appearance-change-functions
+  (defun bk/match-system-appearance-h (appearance)
+    (pcase doom-theme
+      (`(,dark . ,light)
+       (let ((theme (if (eq appearance 'dark) dark light)))
+         (unless (custom-theme-enabled-p theme)
+           (mapc #'disable-theme custom-enabled-themes)
+           (load-theme theme t)))))))
 
 ;; Evil re-applies its stored cursor color on every `select-window', and Emacs
 ;; mirrors that into the frame's `cursor' face. Doom reads the face back when a
@@ -253,32 +260,7 @@
   (load! "vertico-posframe-custom.el")
   (my-vertico-posframe-setup))
 
-(use-package! auto-dark
-  :defer t
-  :init
-  (setq! auto-dark-dark-theme  'doom-gruvbox
-         doom-gruvbox-dark-variant "soft"
-         auto-dark-light-theme 'doom-gruvbox-light
-         doom-gruvbox-light-variant "hard")
-
-  ;; Inspired by doom-ui.el.
-  ;; Note that server-after-make-frame-hook also avoids the issues with an early
-  ;; start of the emacs daemon using systemd, which causes problems with the
-  ;; DBus connection that auto-dark mode relies upon.
-  (let ((hook (if (daemonp)
-                  'server-after-make-frame-hook
-                'after-init-hook)))
-    ;; Depth -95 puts this before doom-init-theme-h, which sounds like a good
-    ;; idea, if only for performance reasons.
-    (add-hook hook #'auto-dark-mode -95)
-    (add-hook hook #'load-better-gruvbox -96)))
-
-
 (use-package! allium-mode
   :mode "\\.allium\\'")
 
 (use-package! typst-ts-mode)
-
-(load-better-gruvbox)
-
-

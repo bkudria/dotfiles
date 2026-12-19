@@ -53,8 +53,6 @@
 (package! yuescript
   :recipe (:type git :repo "https://github.com/bkudria/yuescript-mode"))
 
-(package! auto-dark)
-
 (package! allium-mode
   :recipe (:host github :repo "juxt/allium-mode"))
 
