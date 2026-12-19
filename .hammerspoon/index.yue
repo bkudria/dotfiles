@@ -84,6 +84,7 @@ timed "configure hyperspace", ->
     '1': -> clock::showDate!
     '2': -> hs.shortcuts.run "OCR -> Clipboard"
     "\"": nil -- A11y
+    "=": nil -- Dictation
     'left': -> App.current!::left!
     'right': -> App.current!::right!
     'up': -> App.current!::up!
@@ -195,7 +196,7 @@ timed "configure siri remote", ->
     tapright: App.current!::rRight
 
     back: App.current!::rBack
-    screen: App.current!::rScreen
+    screen: App.current!::toggleVideo
 
     playpause: App.current!::rPlayPause
     mute: App.current!::rMute
@@ -204,7 +205,7 @@ timed "configure siri remote", ->
     minus: App.current!::rMinus
 
     microphone: App.current!::toggleAudio
-    power: App.current!::toggleVideo
+    power: App.current!::rPower
   }
 
 timed "start remaining modules", ->
@@ -219,7 +220,11 @@ timed "start remaining modules", ->
 
 
 timed "install URL handler", ->
-  hs.urlevent.httpCallback = (scheme, host, params, fullURL, senderPID) -> apps.Chrome.openBackgroundURL(fullURL)
+  hs.urlevent.httpCallback = (scheme, host, params, fullURL, senderPID) ->
+    if scheme == "file"
+      apps.Chrome.openURL(fullURL)
+    else
+      apps.Chrome.openBackgroundURL(fullURL)
   hs.urlevent.setDefaultHandler("http")
 
 timeLogger.i("⏰ #{timeDeltaFrom epochTime} total")

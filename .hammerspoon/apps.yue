@@ -57,7 +57,7 @@ class App
     if @apps!.Zoom::isRunning!
       @apps!.Zoom::toggleVideo!
     elseif @apps!.Chrome::isRunning!
-      @apps!.Chrome::rPower!
+      @apps!.Chrome::rScreen!
 
 
 class Chrome extends App
@@ -112,6 +112,20 @@ class Chrome extends App
       end if
     ]]
     hs.eventtap.keyStroke({}, 'tab', 200000, @app!) -- switch focus to page
+
+  @openURL: (url) ->
+    hs.osascript.applescript [[
+      if running of application "Google Chrome" then
+        tell application "Google Chrome"
+          if window 1 exists then
+            tell window 1
+              make new tab
+              set URL of active tab to "]]..url..[["
+            end tell
+          end if
+        end tell
+      end if
+    ]]
 
 class Island extends Chrome
   id: 'io.island.Island'
