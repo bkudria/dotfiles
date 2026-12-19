@@ -255,11 +255,7 @@
 (setq-hook! '(css-mode-hook css-ts-mode-hook) +format-with 'prettier)
 
 (use-package! evil-textobj-line
-  :after-call doom-first-input-hook
-  :config
-  (setq evil-textobj-line-i-key "l")
-  (setq evil-textobj-line-a-key "l")
-  )
+  :after-call doom-first-input-hook)
 
 (use-package! dirvish
   :hook (doom-first-input . dirvish-peek-mode)
