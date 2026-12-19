@@ -252,6 +252,29 @@
           '(3 0.15 0)))        ; portrait
   )
 
+;; undo-tree writes its history with `prin1', and one record that `read'
+;; rejects makes the whole file fail to load. Records hold such values in text
+;; properties on deleted text (markdown-mode keeps the buffer in its match
+;; data), in the old value of a property change, and in the arguments of an
+;; `apply' record (yasnippet passes a live snippet). Doom strips properties
+;; from deleted text only as records enter the tree, which misses the records
+;; undo-tree takes straight from an undo or redo, and those that
+;; `combine-change-calls' nests.
+(after! undo-tree
+  (defun bk/undo-tree-readable-record (record)
+    "Return RECORD as `read' will accept it, or nil if it has no such form."
+    (pcase record
+      (`(,(and (pred stringp) text) . ,position)
+       (cons (substring-no-properties text) position))
+      (`(apply ,delta ,beg ,end undo--wrap-and-run-primitive-undo ,from ,to ,records)
+       `(apply ,delta ,beg ,end undo--wrap-and-run-primitive-undo ,from ,to
+         ,(delq nil (mapcar #'bk/undo-tree-readable-record records))))
+      ((or `(nil . ,_) `(apply . ,_))
+       (and (ignore-errors (read (prin1-to-string record)) t)
+            record))
+      (_ record)))
+  (add-hook 'undo-tree-pre-save-element-functions #'bk/undo-tree-readable-record))
+
 (after! magit
   (add-hook 'after-save-hook 'magit-after-save-refresh-status)
   (setq magit-revision-show-gravatars '("^Author:     " . "^Commit:     ")))
