@@ -163,23 +163,20 @@
 (add-hook! '(markdown-mode-hook markdown-ts-mode-hook) #'valign-mode)
 
 
-(defun evil-join-reverse ()
+(defun bk/evil-join-reverse ()
   "Join current line with previous line, placing previous line after current."
   (interactive)
   (when (> (line-number-at-pos) 1)
-    ;; Save the previous line content
     (let ((prev-line (save-excursion
                        (forward-line -1)
                        (string-trim (thing-at-point 'line t)))))
-      ;; Delete the previous line
       (save-excursion
         (forward-line -1)
         (delete-region (line-beginning-position) (1+ (line-end-position))))
-      ;; Append previous line content to current line
       (end-of-line)
       (insert " " prev-line))))
 
-(map! :n "K" #'evil-join-reverse)
+(map! :n "K" #'bk/evil-join-reverse)
 
 (move-text-default-bindings)
 
@@ -216,12 +213,19 @@
    :map evil-visual-state-map
    ("gr" . evil-replace-with-register)))
 
-(use-package emacs-everywhere
-  :defer t
-  :bind
-  (:map emacs-everywhere-mode-map
-        ("C-c C-c" . (lambda ()(interactive) (setq emacs-everywhere--contents nil) (emacs-everywhere-finish))))
-  :config
+(after! emacs-everywhere
+  ;; `emacs-everywhere-finish' aborts, without copying or pasting, when the
+  ;; text is the same as when the buffer opened. Forgetting that text makes it
+  ;; go through regardless.
+  (defun bk/emacs-everywhere-finish-and-paste ()
+    "Finish and paste the buffer's text, even if it was not edited."
+    (interactive)
+    (setq emacs-everywhere--contents nil)
+    (emacs-everywhere-finish))
+
+  (map! :map emacs-everywhere-mode-map
+        "C-c C-c" #'bk/emacs-everywhere-finish-and-paste)
+
   (remove-hook 'emacs-everywhere-init-hooks #'emacs-everywhere-insert-selection)
   (remove-hook 'emacs-everywhere-init-hooks #'emacs-everywhere-set-frame-position)
   (setq emacs-everywhere-markdown-windows '(".*"))
@@ -233,9 +237,7 @@
           (width . 100)
           (height . 15)
           (left . 0.25)
-          (top . 0.4)
-          )
-        ))
+          (top . 0.4))))
 
 (use-package! doom-modeline
   :defer t
