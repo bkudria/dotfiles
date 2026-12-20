@@ -203,3 +203,8 @@
 ;; If you're a dark-mode user who suffers from the "flash of white Emacs" when
 ;; you first open Emacs, uncomment this (and adjust the color as you like).
 ;; (add-to-list 'initial-frame-alist '(background-color . "#000000"))
+
+;; Evil reads this once, as it loads, to bind j, k, 0, $ and V to their
+;; screen-line versions in `visual-line-mode'. Doom loads evil before
+;; config.el, so it is set here.
+(setq evil-respect-visual-line-mode t)

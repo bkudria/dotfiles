@@ -109,7 +109,6 @@
 
 (load! "better-gruvbox")
 (load! "markdown-evil-toggle.el")
-(setq evil-respect-visual-line-mode t)
 (setq confirm-kill-emacs 'nil)
 (setq initial-frame-alist '((fullscreen . maximized)))
 (setq server-client-instructions 'nil)
