@@ -43,13 +43,6 @@
 (package! golden
   :recipe (:type git :repo "https://git.sr.ht/~wklew/golden"))
 
-(package! monet
-  :recipe (:type git :repo "https://github.com/stevemolitor/monet"))
-
-(package! claude-code
-  :recipe (:type git :host github :repo "stevemolitor/claude-code.el" :branch "main" :depth 1
-           :files ("*.el" (:exclude "images/*"))))
-
 (package! yuescript
   :recipe (:type git :repo "https://github.com/bkudria/yuescript-mode"))
 

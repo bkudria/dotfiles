@@ -165,48 +165,6 @@
   (add-hook 'markdown-mode-hook #'valign-mode)
   )
 
-(use-package! claude-code
-  :defer t
-  :init
-  ;; claude-code exports its keymap as a variable alone, which a key binding
-  ;; can't autoload, so this command stands in for the keymap until `:config'
-  ;; binds the real one over it.
-  (defun bk/claude-code-load-and-replay-keys ()
-    "Load claude-code, then replay the keys that ran this command."
-    (interactive)
-    (require 'claude-code)
-    (let ((keys (this-command-keys-vector)))
-      (unless (keymapp (key-binding keys))
-        (user-error "Loading claude-code did not bind its keymap to %s"
-                    (key-description keys)))
-      (setq unread-command-events
-            (mapcar (lambda (event) (cons t event))
-                    (listify-key-sequence keys)))))
-
-  (map! :leader
-        :prefix "c"
-        :desc "+claude" "c" #'bk/claude-code-load-and-replay-keys)
-
-  :config
-  ;; optional IDE integration with Monet
-  (add-hook 'claude-code-process-environment-functions #'monet-start-server-function)
-
-  (monet-mode 1)
-
-  (setq claude-code-terminal-backend 'vterm)
-
-
-  (claude-code-mode)
-
-  (map! :leader
-        :prefix "c"
-        :desc "+claude" "c" claude-code-command-map)
-
-  ;; Optionally define a repeat map so that "M" will cycle thru Claude auto-accept/plan/confirm modes after invoking claude-code-cycle-mode / C-c M.
-  ;; :bind
-  ;; (:repeat-map my-claude-code-map ("M" . claude-code-cycle-mode))
-  )
-
 
 (defun evil-join-reverse ()
   "Join current line with previous line, placing previous line after current."
