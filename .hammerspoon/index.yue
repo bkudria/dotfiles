@@ -79,9 +79,7 @@ timed "load & init modules", ->
 --
 timed "configure hyperspace", ->
   Hyper!::space{
-    '`': -> clock::show!
     'tab': typer::autocomplete_word
-    '1': -> clock::showDate!
     '2': -> hs.shortcuts.run "OCR -> Clipboard"
     "\"": nil -- A11y
     "=": nil -- Dictation
