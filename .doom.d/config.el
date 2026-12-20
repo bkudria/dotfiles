@@ -299,6 +299,11 @@
   (add-hook 'after-save-hook 'magit-after-save-refresh-status)
   (setq magit-revision-show-gravatars '("^Author:     " . "^Commit:     ")))
 
+;; The summary names every variable an .envrc changes, which wraps across the
+;; echo area when there are many.
+(after! envrc
+  (setq envrc-show-summary-in-minibuffer nil))
+
 (after! gptel
   (setq gptel-magit-backend (gptel-make-anthropic "Claude"
                               :stream t
