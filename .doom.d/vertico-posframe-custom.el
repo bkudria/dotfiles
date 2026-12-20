@@ -127,8 +127,5 @@ Called by `window-size-change-functions' with an ignored parameter."
   ;; Update vertico-count when frame size changes
   (add-hook 'window-size-change-functions #'vertico-posframe-portrait--update-count))
 
-;; For backward compatibility
-(defalias 'my-vertico-posframe-setup 'vertico-posframe-portrait-setup)
-
 (provide 'vertico-posframe-custom)
 ;;; vertico-posframe-custom.el ends here

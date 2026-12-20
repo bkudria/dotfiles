@@ -241,7 +241,6 @@
   :defer t
   :config
   (setq doom-modeline-buffer-file-name-style 'truncate-with-project)
-  (setq doom-modeline-buffer-encoding 'nondefault)
   (setq doom-modeline-height 36)
   (setq doom-modeline-hud t)
   (setq doom-modeline-percent-position nil)
@@ -317,10 +316,6 @@
                               :key #'gptel-api-key-from-auth-source)
         gptel-magit-model 'claude-sonnet-5-5))
 
-;; Apply vertico-posframe customizations after the package loads
 (after! vertico-posframe
   (load! "vertico-posframe-custom.el")
-  (my-vertico-posframe-setup))
-
-(use-package! allium-mode
-  :mode "\\.allium\\'")
+  (vertico-posframe-portrait-setup))
