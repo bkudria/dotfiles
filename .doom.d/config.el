@@ -178,7 +178,8 @@
 
 (map! :n "K" #'bk/evil-join-reverse)
 
-(move-text-default-bindings)
+(map! "M-<up>"   #'move-text-up
+      "M-<down>" #'move-text-down)
 
 
 (use-package! dired
