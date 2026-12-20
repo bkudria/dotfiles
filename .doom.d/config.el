@@ -96,6 +96,30 @@
 
 (global-subword-mode)
 
+;; Doom's "…" is two cells wide in Iosevka Nerd Font, but Emacs counts it as
+;; one, which throws off which-key's column padding. With no ellipsis, a label
+;; over `which-key-max-description-length' is cut off without a mark.
+(setq which-key-ellipsis "")
+
+;; which-key lays a popup out as short and wide as fits on one page, so capping
+;; the columns is what makes it taller. The height limit is raised so that long
+;; keymaps still fit on one page.
+(setq which-key-max-description-length 40
+      which-key-max-display-columns 4
+      which-key-side-window-max-height 0.45)
+
+;; Doom abbreviates a command's prefix in which-key labels but keeps its
+;; separator, showing `evil-goto-line' as the ellipsis plus "-goto-line". Drop
+;; the separator too.
+(defadvice! bk/which-key-abbreviate-whole-prefix-a (spec)
+  "Replace the prefix of SPEC's description with `which-key-ellipsis'."
+  :override #'doom-which-key-truncate-prefixes
+  (save-match-data
+    (if (string-match (string-join doom-which-key-trim-prefixes "\\|") (cdr spec))
+        (cons (car spec)
+              (concat which-key-ellipsis (substring (cdr spec) (match-end 0))))
+      spec)))
+
 (map!
  :leader
  :desc "directory" "-"     #'dirvish
