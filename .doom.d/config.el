@@ -3,36 +3,45 @@
 ;; Place your private configuration here! Remember, you do not need to run 'doom
 ;; sync' after modifying this file!
 
-(setq evil-respect-visual-line-mode t)
-
-(load! "markdown-evil-toggle.el")
-
 ;; Some functionality uses this to identify you, e.g. GPG configuration, email
-;; clients, file templates and snippets.
+;; clients, file templates and snippets. It is optional.
 (setq user-full-name "Benjamin Kudria"
       user-mail-address "ben@kudria.net")
 
-;; Doom exposes five (optional) variables for controlling fonts in Doom. Here
-;; are the three important ones:
+;; Doom exposes five (optional) variables for controlling fonts in Doom:
 ;;
-;; + `doom-font'
-;; + `doom-variable-pitch-font'
-;; + `doom-big-font' -- used for `doom-big-font-mode'; use this for
+;; - `doom-font' -- the primary font to use
+;; - `doom-variable-pitch-font' -- a non-monospace font (where applicable)
+;; - `doom-big-font' -- used for `doom-big-font-mode'; use this for
 ;;   presentations or streaming.
+;; - `doom-symbol-font' -- for symbols
+;; - `doom-serif-font' -- for the `fixed-pitch-serif' face
 ;;
-;; They all accept either a font-spec, font string ("Input Mono-12"), or xlfd
-;; font string. You generally only need these two:
+;; See 'C-h v doom-font' for documentation and more examples of what they
+;; accept. For example:
+;;
 (setq doom-font (font-spec :family "Iosevka Nerd Font" :size 28 :weight 'regular)
       doom-variable-pitch-font (font-spec :family "Iosevka Aile" :size 28))
-
+;;
+;; If you or Emacs can't find your font, use 'M-x describe-font' to look them
+;; up, `M-x eval-region' to execute elisp code, and 'M-x doom/reload-font' to
+;; refresh your font settings. If Emacs still can't find your font, it likely
+;; wasn't installed correctly. Font issues are rarely Doom issues!
+;;
 ;; There are two ways to load a theme. Both assume the theme is installed and
 ;; available. You can either set `doom-theme' or manually load a theme with the
 ;; `load-theme' function. This is the default:
+;; (setq doom-theme 'doom-one)
+;; Specify both a dark and light theme, like so and Doom will choose which one
+;; to load based on your system light/dark setting:
+;;
 (setq doom-theme '(doom-gruvbox . doom-gruvbox-light) ; (DARK . LIGHT)
       doom-gruvbox-dark-variant "soft"
       doom-gruvbox-light-variant "hard")
+;;
+;; If you want more pro-active theme switching based on OS light/dark mode, look
+;; up the `auto-dark' package.
 
-(load! "better-gruvbox")
 
 ;; Doom picks the half of `doom-theme' that matches the system appearance at
 ;; startup, but does not follow later changes. This Emacs build reports them
@@ -82,6 +91,9 @@
 ;; You can also try 'gd' (or 'C-c c d') to jump to their definition and see how
 ;; they are implemented.
 
+(load! "better-gruvbox")
+(load! "markdown-evil-toggle.el")
+(setq evil-respect-visual-line-mode t)
 (setq confirm-kill-emacs 'nil)
 (setq initial-frame-alist '((fullscreen . maximized)))
 (setq server-client-instructions 'nil)
