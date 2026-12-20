@@ -91,10 +91,7 @@ timed "configure hyperspace", ->
     ';': -> hs.eventtap.keyStroke( {'cmd', 'ctrl'} , 'space' )
     '[': -> hs.eventtap.keyStroke( {'cmd', 'shift'} , '/' )
     '-': nil -- Notification Center
-    'b': apps.Chrome
-    'c': apps.NotionCalendar
     'd': nil -- Dash
-    'e': apps.Emacs
     'g': Hyper(name: 'Selected Text', afterAction: (hyper) -> hyper.modal::exit!)::space{
       'u': -> hs.eventtap.keyStrokes(string.upper(selectedText!))
       'l': Hyper(name: 'Link', afterAction: (hyper) -> hyper.modal::exit!)::space{
@@ -113,10 +110,6 @@ timed "configure hyperspace", ->
         -- 't': -> matte::chooseTab((tab) -> hs.eventtap.keyStrokes(tab['title']) if tab)
       }
     }
-    'k': apps.Slack
-    'l': apps.Island
-    'n': apps.Notion
-    'r': apps.Reeder
     's': Hyper(name: 'System', afterAction: (hyper) -> hyper.modal::exit!)::space{
       'delete': hs.caffeinate.systemSleep
       'up': -> cloak::uncloak!
@@ -131,7 +124,6 @@ timed "configure hyperspace", ->
       ',': actions::editConfig
       'escape': (hyper) -> hyper.modal::exit!
     }
-    't': apps.iTerm
     'v': ->
         paster::select!
     'w': Hyper(name: 'Window', afterAction: (hyper) -> hyper.modal::exit!)::space{
@@ -151,7 +143,6 @@ timed "configure hyperspace", ->
 
       'escape': (hyper) -> hyper.modal::exit!
     }
-    'z': apps.Zoom
   }
 
 extensions::start{
