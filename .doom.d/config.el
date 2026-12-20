@@ -158,11 +158,9 @@
  )
 
 
-(use-package! markdown-mode
-  :defer t
-  :config
-  (add-hook 'markdown-mode-hook #'valign-mode)
-  )
+;; `markdown-ts-mode' counts `markdown-mode' as a parent but does not run its
+;; hook, so each mode needs its own entry.
+(add-hook! '(markdown-mode-hook markdown-ts-mode-hook) #'valign-mode)
 
 
 (defun evil-join-reverse ()
