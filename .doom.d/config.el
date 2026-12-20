@@ -108,10 +108,10 @@
     (+evil-update-cursor-color-h)))
 
 (load! "better-gruvbox")
-(load! "markdown-evil-toggle.el")
-(setq confirm-kill-emacs 'nil)
+(load! "markdown-evil-toggle")
+(setq confirm-kill-emacs nil)
 (setq initial-frame-alist '((fullscreen . maximized)))
-(setq server-client-instructions 'nil)
+(setq server-client-instructions nil)
 (setq-default fill-column 140)
 (setq-default tab-width 2)
 (setq-default standard-indent 2)
@@ -154,8 +154,7 @@
 
  :prefix "f"
  :desc "yank file path from project"     "y" #'+default/yank-buffer-path-relative-to-project
- :desc "yank file path"                  "Y" #'+default/yank-buffer-path
- )
+ :desc "yank file path"                  "Y" #'+default/yank-buffer-path)
 
 
 ;; `markdown-ts-mode' counts `markdown-mode' as a parent but does not run its
@@ -182,11 +181,8 @@
       "M-<down>" #'move-text-down)
 
 
-(use-package! dired
-  :defer t
-  :config
-  (setq dired-kill-when-opening-new-dired-buffer 't)
-  )
+(after! dired
+  (setq dired-kill-when-opening-new-dired-buffer t))
 
 
 (use-package! rainbow-identifiers
@@ -196,18 +192,17 @@
 (use-package! dimmer
   :hook (doom-first-input . dimmer-mode))
 
-(use-package evil-extra-operator
+(use-package! evil-extra-operator
   :bind
   (:map evil-normal-state-map
    ("gl" . evil-operator-clone)
    :map evil-visual-state-map
-   ("gl" . evil-operator-clone)
-   ))
+   ("gl" . evil-operator-clone)))
 
 (use-package! evil-matchit
   :hook (doom-first-input . global-evil-matchit-mode))
 
-(use-package evil-replace-with-register
+(use-package! evil-replace-with-register
   :bind
   (:map evil-normal-state-map
    ("gr" . evil-replace-with-register)
@@ -240,21 +235,16 @@
           (left . 0.25)
           (top . 0.4))))
 
-(use-package! doom-modeline
-  :defer t
-  :config
+(after! doom-modeline
   (setq doom-modeline-buffer-file-name-style 'truncate-with-project)
   (setq doom-modeline-height 36)
   (setq doom-modeline-hud t)
   (setq doom-modeline-percent-position nil)
   (setq doom-modeline-hud-min-height 1))
 
-(use-package! lsp-mode
-  :defer t
-  :config
-  (setq lsp-auto-guess-root 't)
-  (setq lsp-disabled-clients '(semgrep-ls rubocop-ls))
-  )
+(after! lsp-mode
+  (setq lsp-auto-guess-root t)
+  (setq lsp-disabled-clients '(semgrep-ls rubocop-ls)))
 
 ;; The CSS language server doesn't advertise formatting to lsp-mode, so the
 ;; format module's `lsp' formatter would silently do nothing on save. Setting
@@ -270,16 +260,14 @@
   :hook (doom-first-input . dirvish-peek-mode)
   :custom
   (dirvish-quick-access-entries
-   '(
-     ("d" "~/Downloads/"                "Downloads")
+   '(("d" "~/Downloads/"                "Downloads")
      ("c" "~/code/"                     "Code")
      ("t" "~/templates/"                "Templates")))
   :config
   (setq dirvish-default-layout
         (if (> (frame-pixel-width) (frame-pixel-height))
             '(1 0.08 0.618)   ; landscape
-          '(3 0.15 0)))        ; portrait
-  )
+          '(3 0.15 0))))      ; portrait
 
 ;; undo-tree writes its history with `prin1', and one record that `read'
 ;; rejects makes the whole file fail to load. Records hold such values in text
@@ -305,7 +293,7 @@
   (add-hook 'undo-tree-pre-save-element-functions #'bk/undo-tree-readable-record))
 
 (after! magit
-  (add-hook 'after-save-hook 'magit-after-save-refresh-status)
+  (add-hook 'after-save-hook #'magit-after-save-refresh-status)
   (setq magit-revision-show-gravatars '("^Author:     " . "^Commit:     ")))
 
 ;; The summary names every variable an .envrc changes, which wraps across the
@@ -320,5 +308,5 @@
         gptel-magit-model 'claude-sonnet-5-5))
 
 (after! vertico-posframe
-  (load! "vertico-posframe-custom.el")
+  (load! "vertico-posframe-custom")
   (vertico-posframe-portrait-setup))
