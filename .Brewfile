@@ -1,6 +1,7 @@
 # -*- mode: ruby -*-
 
 tap "d12frosted/emacs-plus", trusted: true
+tap "hammerspoon/tap"
 tap "juxt/allium"
 tap "yqrashawn/goku"
 
@@ -149,6 +150,7 @@ cask "font-victor-mono-nerd-font"                          # Victor Mono patched
 cask "ghostty"                                             # Terminal emulator that uses platform-native UI and GPU acceleration
 cask "google-chrome"                                       # Web browser
 cask "hammerspoon"                                         # Desktop automation application
+cask "hammerspoon/tap/hammerspoon2", trusted: true         # Desktop automation, scripted in JavaScript
 cask "hazeover"                                            # Windows manager and desktop organiser
 cask "iterm2"                                              # Terminal emulator as alternative to Apple's Terminal app
 cask "karabiner-elements"                                  # Keyboard customiser
