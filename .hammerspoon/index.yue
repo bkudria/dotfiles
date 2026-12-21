@@ -41,7 +41,7 @@ timed "load & init modules", ->
 
   screens = require("screens")!
 
-  cloak = require("cloak")!
+  -- cloak = require("cloak")!
 
   extensions = require("extensions")!
 
@@ -64,9 +64,9 @@ timed "load & init modules", ->
 
   typer = require("typer")(yasnippets(apps.Emacs)) -- TODO lazy load, clean up typer
 
-  clipper = require("clipper")!
+  -- clipper = require("clipper")!
 
-  paster = require("paster")(clipper, typer)
+  -- paster = require("paster")(clipper, typer)
 
   Hyper = require("hyper")
 
@@ -174,22 +174,22 @@ timed "configure hyperspace", ->
 
 timed "start remaining modules", ->
   screens::start!
-  cloak::start!
+  -- cloak::start!
   typer::start!
-  clipper::start!
+  -- clipper::start!
   thrust::start!
   deck::start!
   -- matte::start!
   -- gates::start!
 
 
-timed "install URL handler", ->
-  hs.urlevent.httpCallback = (scheme, host, params, fullURL, senderPID) ->
-    if scheme == "file"
-      apps.Chrome.openURL(fullURL)
-    else
-      apps.Chrome.openBackgroundURL(fullURL)
-  hs.urlevent.setDefaultHandler("http")
+-- timed "install URL handler", ->
+--   hs.urlevent.httpCallback = (scheme, host, params, fullURL, senderPID) ->
+--     if scheme == "file"
+--       apps.Chrome.openURL(fullURL)
+--     else
+--       apps.Chrome.openBackgroundURL(fullURL)
+--   hs.urlevent.setDefaultHandler("http")
 
 timeLogger.i("⏰ #{timeDeltaFrom epochTime} total")
 
