@@ -1,25 +1,13 @@
-style = {
-  strokeColor: {alpha: 0}
-  fillColor: {hex: "#282828", alpha: 0.9}
-  radius: 10
-  textSize: 200
-  textColor: {hex: "#fb4934"}
-  textFont: "Futura Bold"
-  textStyle: {paragraphStyle: {alignment: 'center'}}
-}
-
 class Clock extends Drive
   icon: "🕰️"
   onNew: =>
     @timer = nil
-    @time = os.date("%H:%M")
 
   onStart: =>
     @updateState!
     nextHour = (os.date('*t').hour + 1) % 24
     @updateState! if (nextHour > 11) and (nextHour < 14)
     @timer = hs.timer.doAt("#{nextHour}:00", ->
-      @show!
       @restart!)
 
     @caffeinateWatcher = hs.caffeinate.watcher.new((event) ->
@@ -29,14 +17,6 @@ class Clock extends Drive
       if event == hs.caffeinate.watcher.screensDidUnlock
         @logger.i('unlock!')
     )\start!
-
-  show: =>
-    @time = os.date("%H:%M")
-    hs.alert(@time, style, (hs.screen.mainScreen! or hs.screen.primaryScreen!))
-
-  showDate: =>
-    date = os.date("%A\n%B %d")
-    hs.alert(date, style, hs.screen.mainScreen!)
 
   updateState: =>
     sunrise = os.date("%H:%M", hs.location.sunrise(37.76, -122.42, -7))
