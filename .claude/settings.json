@@ -185,7 +185,7 @@
     "defaultMode": "auto",
     "disableBypassPermissionsMode": "disable"
   },
-  "model": "fable",
+  "model": "opus",
   "skillOverrides": {
     "gum": "off",
     "kdl-rb": "off",
@@ -373,6 +373,9 @@
   "otelHeadersHelper": "printf '{\"Authorization\":\"Bearer %s\"}' \"$(/usr/bin/security find-generic-password -s otel.kudria.net -a access-token -w)\"",
   "spinnerTipsEnabled": true,
   "clawdFileProgressEnabled": false,
+  "spellcheck": {
+    "enabled": true
+  },
   "effortLevel": "xhigh",
   "modelSettings": {
     "claude-fable-5-1": {
@@ -383,7 +386,7 @@
       "effortLevel": "xhigh"
     },
     "claude-opus-5-5": {
-      "effortLevel": "high",
+      "effortLevel": "medium",
       "autoCompactWindow": "auto"
     }
   },
