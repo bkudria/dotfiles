@@ -103,16 +103,16 @@ timed "configure hyperspace", ->
     --     -- 't': -> matte::chooseTab((tab) -> hs.eventtap.keyStrokes(tab['title']) if tab)
     --   }
     -- }
-    's': Hyper(name: 'System', afterAction: (hyper) -> hyper.modal::exit!)::space{
+    'a': Hyper(name: 'System', afterAction: (hyper) -> hyper.modal::exit!)::space{
       -- 'delete': hs.caffeinate.systemSleep
-      'up': -> cloak::uncloak!
-      'down': -> cloak::maybeCloak!
+      -- 'up': -> cloak::uncloak!
+      -- 'down': -> cloak::maybeCloak!
       'c': hs.toggleConsole
       -- 'h': actions::hybridMode
-      'l': hs.caffeinate.startScreensaver
+      -- 'l': hs.caffeinate.startScreensaver
       'r': -> loader::reload!
-      's': actions::normalMode
-      'w': actions::mediaMode
+      -- 's': actions::normalMode
+      -- 'w': actions::mediaMode
       -- 'f': actions::toggleMovieMode
       -- ',': actions::editConfig
       'escape': (hyper) -> hyper.modal::exit!
