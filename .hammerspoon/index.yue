@@ -119,23 +119,6 @@ timed "configure hyperspace", ->
     }
     'v': ->
         paster::select!
-    'w': Hyper(name: 'Window', afterAction: (hyper) -> hyper.modal::exit!)::space{
-      'left': -> actions::moveToScreenLeft!
-      'right': -> actions::moveToScreenRight!
-      'space': -> actions::maximize!
-
-      'a': -> actions::moveToScreen(nil, 1)
-      'd': -> actions::moveToScreen(nil, 3)
-      'h': -> actions::moveToScreenLeft!
-      'l': -> actions::moveToScreenRight!
-      'm': -> actions::maximize!
-      's': -> actions::moveToScreen(nil, 2)
-      'w': -> actions::maximize!
-      'z': -> hs.window.focusedWindow!::toggleZoom!
-      '`': -> hs.hints.windowHints(hs.window.filter.default::getWindows!)
-
-      'escape': (hyper) -> hyper.modal::exit!
-    }
   }
 
 extensions::start{
