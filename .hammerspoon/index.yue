@@ -82,15 +82,8 @@ timed "configure hyperspace", ->
     'tab': typer::autocomplete_word
     '2': -> hs.shortcuts.run "OCR -> Clipboard"
     "\"": nil -- A11y
-    "=": nil -- Dictation
-    'left': -> App.current!::left!
-    'right': -> App.current!::right!
-    'up': -> App.current!::up!
-    'down': -> App.current!::down!
     ']': nil -- Siri
-    ';': -> hs.eventtap.keyStroke( {'cmd', 'ctrl'} , 'space' )
     '[': -> hs.eventtap.keyStroke( {'cmd', 'shift'} , '/' )
-    '-': nil -- Notification Center
     'd': nil -- Dash
     'g': Hyper(name: 'Selected Text', afterAction: (hyper) -> hyper.modal::exit!)::space{
       'u': -> hs.eventtap.keyStrokes(string.upper(selectedText!))
