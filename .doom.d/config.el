@@ -270,6 +270,17 @@
 (use-package! evil-textobj-line
   :after-call doom-first-input-hook)
 
+;; Enabling the global mode visits every buffer in turn, and by default waits for
+;; direnv in the first one that has an environment. A buffer killed during that
+;; wait makes the rest of the loop fail. Buffers visited without waiting get their
+;; environment when direnv finishes.
+(after! envrc
+  (defadvice! bk/envrc-global-mode-without-waiting-a (fn &rest args)
+    "Enable `envrc-global-mode' without blocking on direnv."
+    :around #'envrc-global-mode
+    (dlet ((envrc-async t))
+      (apply fn args))))
+
 (use-package! dirvish
   :hook (doom-first-input . dirvish-peek-mode)
   :custom
