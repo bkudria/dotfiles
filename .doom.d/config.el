@@ -184,6 +184,20 @@
 (after! dired
   (setq dired-kill-when-opening-new-dired-buffer t))
 
+;; `diff-hl-dired-mode' marks only the rows of the listing, but asks git for every
+;; untracked file at any depth, and processing that list blocks Emacs. The home
+;; directory is a repo with tens of thousands of them.
+(after! diff-hl-dired
+  (defadvice! bk/diff-hl-dired-collapse-untracked-a (args)
+    "Have git list a wholly untracked directory as one entry for diff-hl-dired."
+    :filter-args #'vc-git-command
+    (pcase args
+      (`(,(and (pred bufferp)
+               (app buffer-name (pred (string-prefix-p " *diff-hl-dired*"))))
+         ,_ ,_ "ls-files" "-z" "-o" "--exclude-standard" "--")
+       (append (butlast args) '("--directory" "--no-empty-directory" "--")))
+      (_ args))))
+
 
 (use-package! rainbow-identifiers
   :custom  (rainbow-identifiers-choose-face-function 'rainbow-identifiers-cie-l*a*b*-choose-face)
