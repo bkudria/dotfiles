@@ -295,7 +295,21 @@
   (setq dirvish-default-layout
         (if (> (frame-pixel-width) (frame-pixel-height))
             '(1 0.08 0.618)   ; landscape
-          '(3 0.15 0))))      ; portrait
+          '(3 0.15 0)))       ; portrait
+
+  ;; Dirvish visits a directory with `find-alternate-file' when
+  ;; `dired-kill-when-opening-new-dired-buffer' is set, then kills the listing it
+  ;; came from without checking that it isn't the one just opened.
+  (defadvice! bk/dirvish-keep-reopened-listing-a (args)
+    "Keep the current listing when the entry to find is its own directory."
+    :filter-args #'dirvish--find-entry
+    (pcase-let ((`(,find-fn ,entry) args))
+      (if (and (eq find-fn 'find-alternate-file)
+               (derived-mode-p 'dired-mode)
+               (equal (file-name-as-directory (expand-file-name entry))
+                      (expand-file-name default-directory)))
+          (list 'find-file entry)
+        args))))
 
 ;; undo-tree writes its history with `prin1', and one record that `read'
 ;; rejects makes the whole file fail to load. Records hold such values in text
