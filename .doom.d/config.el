@@ -288,6 +288,9 @@
    '(("d" "~/Downloads/"                "Downloads")
      ("c" "~/code/"                     "Code")
      ("t" "~/templates/"                "Templates")))
+  ;; Longer than the pause before a held key repeats, so that scrolling through a
+  ;; listing previews only the entry it stops on.
+  (dirvish-input-debounce 0.3)
   :config
   (setq dirvish-default-layout
         (if (> (frame-pixel-width) (frame-pixel-height))
