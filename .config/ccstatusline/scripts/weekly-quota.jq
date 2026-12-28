@@ -8,6 +8,8 @@
 # Empty output hides the segment until a week under way is reported.
 now as $now |
 def under_way: select(.reset > $now);
+# A symbol drawn wider than a cell covers the space after it, so it brings another.
+def model_label: {fable: "◈ "}[.] // (.[:1] | ascii_upcase) + .[1:];
 (.derived.usage_windows // [] | map(under_way | .used = (.used * 1000 | round / 10))) as $copy |
 [ (.rate_limits.seven_day // {} | select(.used_percentage != null and .resets_at != null)
     | {used: .used_percentage, reset: .resets_at} | under_way),
@@ -20,7 +22,7 @@ def under_way: select(.reset > $now);
  end) as $reset |
 [ "7d \(.used | floor)%",
   ($copy[] | select(.window | startswith("seven_day_"))
-    | "\(.window | ltrimstr("seven_day_") | (.[:1] | ascii_upcase) + .[1:]) \(.used | floor)%"),
+    | "\(.window | ltrimstr("seven_day_") | model_label) \(.used | floor)%"),
   # The space after ↻ takes the overflow of fonts that draw it wider than a cell.
   "↻ \($reset)"
 ] | join(" ")

@@ -65,7 +65,7 @@ $ segment '{derived: {usage_windows: [{window: "seven_day", used: 0.9, reset: ($
 0
 ```
 
-A model with a weekly quota of its own follows the week, under its name. Only
+A model with a weekly quota of its own follows the week, under its symbol. Only
 the copy has these.
 
 ```scrut
@@ -73,7 +73,15 @@ $ segment '{rate_limits: {seven_day: {used_percentage: 38.2, resets_at: ($now + 
 >   derived: {usage_windows: [{window: "five_hour", used: 0.115, reset: ($now + 7200)},
 >     {window: "seven_day", used: 0.38, reset: ($now + 185400)},
 >     {window: "seven_day_fable", used: 0.422, reset: ($now + 185400)}]}}'
-7d 38% Fable 42% ↻ 2d3h
+7d 38% ◈  42% ↻ 2d3h
+```
+
+A model without a symbol goes by its name.
+
+```scrut
+$ segment '{derived: {usage_windows: [{window: "seven_day", used: 0.38, reset: ($now + 185400)},
+>     {window: "seven_day_opus", used: 0.422, reset: ($now + 185400)}]}}'
+7d 38% Opus 42% ↻ 2d3h
 ```
 
 A model's week that has reset is left out, like the week itself.
