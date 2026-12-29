@@ -267,6 +267,10 @@
 ;; picks its parser from the file name.
 (setq-hook! '(css-mode-hook css-ts-mode-hook) +format-with 'prettier)
 
+;; The remark language server rewrites `-' bullets to `*' and, lacking GFM
+;; support, escapes the brackets of task list checkboxes.
+(setq-hook! '(markdown-mode-hook markdown-ts-mode-hook) +format-with 'prettier-markdown)
+
 (use-package! evil-textobj-line
   :after-call doom-first-input-hook)
 
