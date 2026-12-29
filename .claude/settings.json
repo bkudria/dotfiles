@@ -188,11 +188,7 @@
   "model": "opus",
   "skillOverrides": {
     "gum": "off",
-    "kdl-rb": "off",
-    "kdl-syntax-reference": "off",
     "markdown": "off",
-    "yq": "off",
-    "dagu": "off",
     "anthropic-skills:android-widget-builder": "off",
     "anthropic-skills:built-in-browser": "off",
     "anthropic-skills:chrome-browser": "off",
