@@ -22,7 +22,7 @@
 ;; accept. For example:
 ;;
 (setq doom-font (font-spec :family "Iosevka Nerd Font" :size 28 :weight 'regular)
-      doom-variable-pitch-font (font-spec :family "Iosevka Aile" :size 28))
+      doom-variable-pitch-font (font-spec :family "Iosevka Etoile" :size 28))
 ;;
 ;; If you or Emacs can't find your font, use 'M-x describe-font' to look them
 ;; up, `M-x eval-region' to execute elisp code, and 'M-x doom/reload-font' to
@@ -108,7 +108,7 @@
     (+evil-update-cursor-color-h)))
 
 (load! "better-gruvbox")
-(load! "markdown-evil-toggle")
+;; (load! "markdown-evil-toggle")
 (setq confirm-kill-emacs nil)
 (setq initial-frame-alist '((fullscreen . maximized)))
 (setq server-client-instructions nil)
@@ -160,6 +160,42 @@
 ;; `markdown-ts-mode' counts `markdown-mode' as a parent but does not run its
 ;; hook, so each mode needs its own entry.
 (add-hook! '(markdown-mode-hook markdown-ts-mode-hook) #'valign-mode)
+
+;; Doom remaps these modes to `markdown-ts-mode' in `major-mode-remap-defaults',
+;; which this variable overrides.
+(use-package! markdown-modern
+  :defer t
+  :init
+  (dolist (mode '(markdown-mode gfm-mode))
+    (setf (alist-get mode major-mode-remap-alist) 'markdown-modern-mode))
+  ;; It indents wrapped lines itself, and the prefix that `adaptive-wrap' puts
+  ;; on each line would hide that indentation.
+  (add-to-list '+word-wrap-visual-modes 'markdown-modern-mode)
+  :config
+  ;; Defines the faces that better-gruvbox.el makes this package's inherit from.
+  (require 'markdown-mode)
+  (require 'visual-fill-column)
+
+  (defun bk/markdown-modern-center-h ()
+    "Center the text column, leaving line numbers and indentation out of it."
+    (when (derived-mode-p 'markdown-modern-mode)
+      (setq-local visual-fill-column-center-text t
+                  visual-fill-column-width markdown-modern-text-width
+                  visual-fill-column-extra-text-width
+                  (cons (+ markdown-modern-left-margin
+                           (if display-line-numbers
+                               (+ 2 (line-number-display-width))
+                             0))
+                        0))
+      (if visual-fill-column-mode
+          (visual-fill-column-adjust)
+        (visual-fill-column-mode))))
+
+  (add-hook 'markdown-modern-mode-hook #'bk/markdown-modern-center-h)
+  ;; Runs after `+word-wrap-adapt-to-line-numbers-h', which makes room for the
+  ;; line numbers on the right, pushing the text off center.
+  (add-hook! '(visual-fill-column-mode-hook display-line-numbers-mode-hook)
+             :depth 90 #'bk/markdown-modern-center-h))
 
 
 (defun bk/evil-join-reverse ()
@@ -269,7 +305,8 @@
 
 ;; The remark language server rewrites `-' bullets to `*' and, lacking GFM
 ;; support, escapes the brackets of task list checkboxes.
-(setq-hook! '(markdown-mode-hook markdown-ts-mode-hook) +format-with 'prettier-markdown)
+(setq-hook! '(markdown-mode-hook markdown-ts-mode-hook markdown-modern-mode-hook)
+  +format-with 'prettier-markdown)
 
 (use-package! evil-textobj-line
   :after-call doom-first-input-hook)

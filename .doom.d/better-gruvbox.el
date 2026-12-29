@@ -170,6 +170,36 @@
   `(markdown-link-face       :background ,(doom-color 'bg) :foreground ,(doom-color 'blue) :weight medium :underline t)
   )
 
+;; The theme blocks above style the `markdown-mode' faces, so inheriting from
+;; those covers light and dark at once.
+(custom-set-faces!
+  '(markdown-modern-heading-1 :inherit markdown-header-face-1)
+  '(markdown-modern-heading-2 :inherit markdown-header-face-2)
+  '(markdown-modern-heading-3 :inherit markdown-header-face-3)
+  '(markdown-modern-heading-4 :inherit markdown-header-face-4)
+  '(markdown-modern-heading-5 :inherit markdown-header-face-5)
+  '(markdown-modern-heading-6 :inherit markdown-header-face-6)
+  '(markdown-modern-bold :inherit markdown-bold-face)
+  '(markdown-modern-italic :inherit markdown-italic-face)
+  '(markdown-modern-bold-italic :inherit (markdown-bold-face markdown-italic-face))
+  '(markdown-modern-inline-code :inherit (markdown-inline-code-face fixed-pitch))
+  '(markdown-modern-code-block :inherit (markdown-code-face fixed-pitch) :extend t)
+  '(markdown-modern-code-block-language :inherit markdown-language-keyword-face :height 0.85)
+  '(markdown-modern-link :inherit markdown-link-face)
+  '(markdown-modern-link-url :inherit markdown-url-face :height 0.9)
+  '(markdown-modern-image-alt :inherit (markdown-markup-face italic))
+  '(markdown-modern-blockquote :inherit markdown-blockquote-face)
+  '(markdown-modern-blockquote-marker :inherit markdown-markup-face :weight bold)
+  '(markdown-modern-list-bullet :inherit (markdown-list-face fixed-pitch))
+  '(markdown-modern-list-number :inherit markdown-list-face :weight bold)
+  '(markdown-modern-task-unchecked :inherit (markdown-markup-face fixed-pitch))
+  '(markdown-modern-task-checked :inherit (success fixed-pitch))
+  '(markdown-modern-task-done-text :inherit markdown-markup-face :strike-through t)
+  '(markdown-modern-table-border :inherit (markdown-markup-face fixed-pitch))
+  '(markdown-modern-table-edit :inherit (markdown-code-face markdown-modern-table) :extend t)
+  '(markdown-modern-hr :inherit markdown-markup-face)
+  '(markdown-modern-delimiter :inherit markdown-markup-face))
+
 
 (use-package! org-modern
   :defer t
