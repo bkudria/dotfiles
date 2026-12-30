@@ -172,6 +172,8 @@
   ;; on each line would hide that indentation.
   (add-to-list '+word-wrap-visual-modes 'markdown-modern-mode)
   :config
+  (setq markdown-modern-join-paragraph-lines t)
+
   ;; Defines the faces that better-gruvbox.el makes this package's inherit from.
   (require 'markdown-mode)
   (require 'visual-fill-column)
