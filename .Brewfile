@@ -17,6 +17,7 @@ brew "awscli"                                              # Official Amazon AWS
 brew "node"                                                # Open-source, cross-platform JavaScript runtime environment
 brew "bash-language-server"                                # Language Server for Bash
 brew "bat"                                                 # Clone of cat(1) with syntax highlighting and Git integration
+brew "betterleaks"                                         # Secrets scanner built for configurability and speed
 brew "btop"                                                # Resource monitor. C++ version and continuation of bashtop and bpytop
 brew "freetype"                                            # Software library to render fonts
 brew "glib"                                                # Core application library for C
