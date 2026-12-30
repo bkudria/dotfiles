@@ -29,7 +29,6 @@ brew "coreutils"                                           # GNU File, Shell, an
 brew "deno"                                                # Secure runtime for JavaScript and TypeScript
 brew "direnv"                                              # Load/unload environment variables based on $PWD
 brew "entr"                                                # Run arbitrary commands when files change
-brew "expect"                                              # Program that can automate interactive applications
 brew "eza"                                                 # Modern, maintained replacement for ls
 brew "fclones"                                             # Efficient Duplicate File Finder
 brew "fd"                                                  # Simple, fast and user-friendly alternative to find
@@ -149,7 +148,6 @@ cask "font-iosevka-nerd-font"                              # Iosevka patched wit
 cask "font-victor-mono-nerd-font"                          # Victor Mono patched with Nerd Fonts developer icons
 cask "ghostty"                                             # Terminal emulator that uses platform-native UI and GPU acceleration
 cask "google-chrome"                                       # Web browser
-cask "hammerspoon"                                         # Desktop automation application
 cask "hammerspoon/tap/hammerspoon2", trusted: true         # Desktop automation, scripted in JavaScript
 cask "hazeover"                                            # Windows manager and desktop organiser
 cask "iterm2"                                              # Terminal emulator as alternative to Apple's Terminal app
