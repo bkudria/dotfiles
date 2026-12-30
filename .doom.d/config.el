@@ -182,6 +182,7 @@
     "Center the text column, leaving line numbers and indentation out of it."
     (when (derived-mode-p 'markdown-modern-mode)
       (setq-local visual-fill-column-center-text t
+                  visual-fill-column-fringes-outside-margins nil
                   visual-fill-column-width markdown-modern-text-width
                   visual-fill-column-extra-text-width
                   (cons (+ markdown-modern-left-margin
